@@ -13,8 +13,8 @@
   },
   "amazon-ads-newsroom": {
     "lastSuccessAt": "2026-09-24T16:27:30.323Z",
-    "lastFailureAt": "2026-12-19T11:27:45.248Z",
-    "failureCount": 80,
+    "lastFailureAt": "2026-12-19T16:29:20.228Z",
+    "failureCount": 81,
     "lastError": "页面未发现符合规则的官方内容链接"
   }
 }
