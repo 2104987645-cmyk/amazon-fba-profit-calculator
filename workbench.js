@@ -31,10 +31,6 @@
 
   const calculator = document.querySelector('.app-shell');
   const calculatorFooter = document.querySelector('body > footer');
-  const knowledgeRuntime = window.KnowledgeBrowserRuntime && typeof window.KnowledgeBrowserRuntime.createBrowserKnowledgeRuntime === 'function'
-    ? window.KnowledgeBrowserRuntime.createBrowserKnowledgeRuntime()
-    : null;
-  if (knowledgeRuntime) window.KnowledgeQueryRuntime = knowledgeRuntime;
   const shell = document.createElement('div');
   shell.className = 'workbench-shell';
   shell.innerHTML = `
@@ -116,7 +112,6 @@
     profitHost.hidden = route.type !== 'profit';
     if (window.InventoryModule) window.InventoryModule.unmount();
     if (window.ProfitabilityModule) window.ProfitabilityModule.unmount();
-    if (window.KnowledgePage) window.KnowledgePage.unmount();
     view.querySelectorAll('.route-page:not(#profitModule)').forEach(node => node.remove());
     if (route.type === 'dashboard') {
       view.insertAdjacentHTML('afterbegin', dashboardMarkup());
@@ -148,15 +143,8 @@
       knowledgeHost.className = 'route-page';
       view.prepend(knowledgeHost);
       const libraryHost = document.createElement('div');
-      const qa = document.createElement('details');
-      qa.className = 'ol-qa';
-      const summary = document.createElement('summary');
-      summary.textContent = '运营知识问答';
-      const qaHost = document.createElement('div');
-      qa.append(summary, qaHost);
-      knowledgeHost.append(libraryHost, qa);
+      knowledgeHost.append(libraryHost);
       if (window.OperationsLibraryUI) window.OperationsLibraryUI.mount(libraryHost);
-      window.KnowledgePage.mount(qaHost, knowledgeRuntime || {});
     }
     else if (route.type !== 'profit') view.insertAdjacentHTML('afterbegin', placeholderMarkup(route));
     closeMenu();
