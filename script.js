@@ -165,9 +165,10 @@
   }
 
   function calculateMain() {
+    window.FbaFeeUI?.sync();
     const base = getBase();
     const result = Engine.calculate(base);
-    const target = window.TargetPrice.solveTargetPrice(base, document.querySelector('#targetMargin').value);
+    const target = (window.FbaFeeUI?.solveTarget || window.TargetPrice.solveTargetPrice)(base, document.querySelector('#targetMargin').value);
     out('targetPrice', target.price === null ? '无法达到' : displayAmount(target.price, result));
     out('targetPriceNote', target.reason || `预计单件净利润 ${displayAmount(target.netProfit, result)}，净利率 ${percent(target.netMargin)}`);
     renderSummary(result); renderSensitivity(base); renderCostDetail(result);

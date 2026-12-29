@@ -66,12 +66,29 @@
           <label class="field"><span>国际运费</span><div class="input-wrap"><b>¥</b><input id="freight" type="number" min="0" step="0.01" value="24"></div></label>
           <label class="field"><span>关税</span><div class="input-wrap"><b>¥</b><input id="duty" type="number" min="0" step="0.01" value="8"></div></label>
           <label class="field"><span>报关 / 清关费</span><div class="input-wrap"><b>¥</b><input id="customsClearance" type="number" min="0" step="0.01" value="5"></div></label>
-          <label class="field"><span>FBA 配送费</span><div class="input-wrap"><b data-currency-symbol>£</b><input id="fbaFee" type="number" min="0" step="0.01" value="0"></div><small>当前为手动输入，未来可由FBA Fee Engine自动计算。</small></label>
+          <label class="field"><span>FBA 配送费</span><div class="input-wrap"><b data-currency-symbol>£</b><input id="fbaFee" type="number" min="0" step="0.01" value="0"></div><small>当前为手动输入，可使用下方美国站 FBA 费用估算自动填入。</small></label>
           <label class="field"><span>单件仓储成本</span><div class="input-wrap"><b data-currency-symbol>£</b><input id="storageCost" type="number" min="0" step="0.01" value="0"></div></label>
           <label class="field"><span>其他变动成本</span><div class="input-wrap"><b data-currency-symbol>£</b><input id="otherVariableCost" type="number" min="0" step="0.01" value="0"></div></label>
           <label class="field"><span>退货率</span><div class="input-wrap"><input id="returnRate" type="number" min="0" max="100" step="0.1" value="3"><b>%</b></div></label>
           <label class="field"><span>平均单次退货损失</span><div class="input-wrap"><b data-currency-symbol>£</b><input id="averageLossPerReturn" type="number" min="0" step="0.01" value="0"></div><small>包括无法追回的FBA处理、退运、折损、退款损耗等预估金额。</small></label>
         </div>
+
+    <div class="section-heading spaced"><div><span>03A</span><h2>FBA 费用估算</h2></div></div>
+    <div class="field-grid">
+      <label class="field"><span>包装最长边（cm）</span><div class="input-wrap"><input id="fbaLength" type="number" min="0" step="any" placeholder="含包装"></div></label>
+      <label class="field"><span>包装中间边（cm）</span><div class="input-wrap"><input id="fbaWidth" type="number" min="0" step="any"></div></label>
+      <label class="field"><span>包装最短边（cm）</span><div class="input-wrap"><input id="fbaHeight" type="number" min="0" step="any"></div></label>
+      <label class="field"><span>包装后重量（kg）</span><div class="input-wrap"><input id="fbaWeight" type="number" min="0" step="any"></div></label>
+      <label class="field"><span>预计仓储天数</span><div class="input-wrap"><input id="fbaDays" type="number" min="0" max="365" step="1" value="30"></div></label>
+      <label class="field"><span>预计配送 / 入库日期</span><div class="input-wrap"><input id="fbaDate" type="date"></div></label>
+      <label class="field"><span>商品类型</span><div class="input-wrap"><select id="fbaKind"><option value="standard">普通非服装、非危险品</option><option value="special">服装、危险品或特殊商品</option></select></div></label>
+      <label class="field"><span>低价 FBA 资格</span><div class="input-wrap"><select id="fbaLowPrice"><option value="">请选择（售价低于 $10 时）</option><option value="yes">符合低价费率资格</option><option value="no">不符合低价费率资格</option></select></div></label>
+      <label class="field"><span>费用应用</span><div class="input-wrap"><input id="fbaAuto" type="checkbox" checked> 自动填入配送费和仓储费</div></label>
+    </div>
+    <div class="tax-note"><p id="fbaEstimateStatus" role="status">等待输入包装数据。</p>
+      <small>仅支持美国站普通标准尺寸。按折后售价估算，低价资格需自行确认。仓储按一件商品连续存放的基础费用估算，不含库龄、利用率附加费、入库配置费、税费及其他附加费。费用不代表最终账单。自动估算不可用时恢复手动费用，请核对输入。</small>
+      <p><a href="https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW" target="_blank" rel="noopener">美国配送费率</a> · <a href="https://sellercentral.amazon.com/help/hub/reference/external/GJ9NNG7RK4TU6E3Z" target="_blank" rel="noopener">仓储费说明</a> · 费率版本 2026-01-15 至 2027-01-14</p>
+    </div>
 
         <div class="section-heading spaced"><div><span>04</span><h2>广告参数</h2></div></div>
         <div class="field-grid">
@@ -174,7 +191,9 @@
   <script src="product-record.js?v=20260918-4"></script>
   <script src="calculator.js?v=20260917-1"></script>
   <script src="target-price.js?v=1"></script>
-  <script src="script.js?v=20260918-5"></script>
+  <script src="fba-fee-engine.js?v=20261229-1"></script>
+  <script src="fba-fee-ui.js?v=20261229-1"></script>
+  <script src="script.js?v=20261229-1"></script>
   <script src="inventory-engine.js?v=20260917-1"></script>
   <script src="inventory.js?v=20260917-1"></script>
   <script src="profitability-engine.js?v=20260917-1"></script>
