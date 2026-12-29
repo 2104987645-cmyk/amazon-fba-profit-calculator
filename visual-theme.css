@@ -164,3 +164,25 @@ body.sidebar-collapsed .workbench-brand strong:after{content:none}
 .planned-modules summary span{margin-left:10px;color:var(--muted);font-size:12px}
 .planned-modules[open] summary{margin-bottom:16px}
 .planned-modules .module-card{box-shadow:none;min-height:190px}
+
+.experience-page{width:min(1120px,calc(100% - 32px));margin:24px auto;color:var(--ink)}
+.experience-back{display:inline-block;color:var(--green);font-size:13px;margin-bottom:12px;text-decoration:none}
+.experience-hero{padding:clamp(22px,4vw,38px);border-radius:18px;background:linear-gradient(115deg,#12382a,#286448);color:#fff;box-shadow:var(--soft-shadow)}
+.experience-hero h1{font-size:clamp(26px,3vw,36px);margin:6px 0}
+.experience-hero p{line-height:1.7;color:#d7e8d6;margin:5px 0}
+.experience-hero .experience-kicker{font-size:10px;font-weight:750;letter-spacing:.16em;color:#c9e878}
+.experience-search{display:block;width:min(100%,520px);padding:12px 14px;margin:20px 0 12px;border:1px solid var(--edge);border-radius:10px;background:white;font:inherit;color:var(--ink)}
+.experience-filters{display:flex;flex-wrap:wrap;gap:8px}
+.experience-filters button{border:1px solid var(--edge);background:#fff;color:var(--green);padding:8px 13px;border-radius:20px;cursor:pointer;font:inherit;font-size:13px}
+.experience-filters button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.experience-count{color:var(--muted);font-size:13px}
+.experience-list{display:grid;gap:10px}
+.experience-card{background:white;border:1px solid var(--edge);border-radius:13px;box-shadow:var(--soft-shadow)}
+.experience-card summary{display:flex;align-items:center;gap:10px;padding:17px;cursor:pointer;list-style:none}
+.experience-card summary::-webkit-details-marker{display:none}
+.experience-card summary:after{content:'＋';margin-left:auto;color:var(--green)}
+.experience-card[open] summary:after{content:'−'}
+.experience-tag{flex:none;background:#e8f2e6;color:var(--green);font-size:12px;padding:4px 9px;border-radius:12px}
+.experience-answer{padding:0 18px 16px;line-height:1.8;color:#344a3c}
+.experience-answer p{margin:6px 0}
+.experience-action{background:#f0f5ed;border-left:3px solid #78a581;padding:10px 13px;border-radius:5px}
