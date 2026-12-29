@@ -14,3 +14,10 @@ test('every resource has a distinct local SVG illustration',()=>{
     assert.ok(decodeURIComponent(image).includes('<svg'));
   }
 });
+
+test('sourcing directory covers eight procurement categories',()=>{
+  const rows=context.CrossBorderResources.entries.filter(e=>e.group===5);
+  assert.equal(rows.length,25);
+  assert.equal(new Set(rows.map(e=>e.segment)).size,8);
+  for(const row of rows)assert.equal(new URL(row.url).protocol,'https:');
+});

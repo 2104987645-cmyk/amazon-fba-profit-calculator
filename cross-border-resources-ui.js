@@ -28,6 +28,7 @@
     '美国零售电商统计':['US','#527bb7','#334f86','chart'],
     'UNCTAD 数字经济数据':['UN','#3689a5','#246179','globe']
   };
+  Object.assign(art,{"1688":["1688","#27856a","#185744","box"],"义乌购":["YW","#4d79b9","#315486","box"],"多多批发":["DD","#c97932","#995019","box"],"中国制造网":["MIC","#8570ad","#58447c","box"],"世界工厂网":["GC","#39899a","#245b70","box"],"爱采购":["BQ","#27856a","#185744","box"],"网商园":["WSY","#4d79b9","#315486","shop"],"17网":["17","#c97932","#995019","shop"],"货捕头":["HB","#8570ad","#58447c","shop"],"四季星座网":["SJ","#39899a","#245b70","shop"],"搜款网":["SK","#27856a","#185744","shop"],"美美淘":["MM","#4d79b9","#315486","shop"],"生意网":["SY","#c97932","#995019","shop"],"购途网":["GT","#8570ad","#58447c","shop"],"挚爱母婴":["MY","#39899a","#245b70","box"],"玩具巴巴":["WJ","#27856a","#185744","box"],"全球纺织网":["TNC","#4d79b9","#315486","shop"],"91家纺网":["JF","#c97932","#995019","shop"],"NALA美妆网":["NALA","#8570ad","#58447c","box"],"京东工品汇":["MRO","#39899a","#245b70","box"],"西域":["XY","#27856a","#185744","box"],"赛盈":["SYE","#4d79b9","#315486","box"],"大件云仓":["DJ","#c97932","#995019","box"],"SDS定制选品":["SDS","#8570ad","#58447c","box"],"易芽":["EY","#39899a","#245b70","box"]});
   const drawings={
     news:'<rect x="24" y="29" width="28" height="22" rx="3"/><path d="M29 35h18M29 40h8M40 40h7M29 45h18"/>',
     document:'<path d="M29 27h15l7 7v18H29zM44 27v8h7M34 40h12M34 45h12"/>',
@@ -54,13 +55,14 @@
     const search=el('input','resource-search');search.type='search';search.placeholder='搜索平台、工具或关键词';search.setAttribute('aria-label','搜索跨境资源');
     header.append(intro,search);
     const tabs=el('nav','resource-tabs');tabs.setAttribute('aria-label','资源分类');
+    const sub=el('div','resource-subfilters');
     const count=el('p','resource-count');count.setAttribute('aria-live','polite');
     const sections=el('div','resource-sections');
-    const note=el('p','resource-note','官方、媒体与第三方来源分别标注。外部内容可能需要登录或付费，政策和费用以对应站点官方公告为准。');
-    page.append(header,tabs,count,sections,note);host.replaceChildren(page);
-    let selected=-1;const buttons=[];
+    const note=el('p','resource-note','官方、媒体与第三方来源分别标注。外部内容可能需要登录或付费。采购前核对商家资质、样品、起订量和售后条件。部分货源入口的可用性需自行核实。');
+    page.append(header,tabs,sub,count,sections,note);host.replaceChildren(page);
+    let selected=-1,segment='';const buttons=[];
     for(const [i,label] of [[-1,'全部'],...groups.map((g,i)=>[i,g])]){
-      const b=el('button','resource-tab',label);b.type='button';b.addEventListener('click',()=>{selected=i;render();});
+      const b=el('button','resource-tab',label);b.type='button';b.addEventListener('click',()=>{selected=i;segment='';render();});
       tabs.append(b);buttons.push([i,b]);
     }
     function card(e){
@@ -68,7 +70,7 @@
       if(!e.url.startsWith('#')){a.target='_blank';a.rel='noopener noreferrer';}
       const img=el('img','resource-illustration');img.src=illustration(e.title,e.group);img.alt='';img.width=60;img.height=60;
       const body=el('div','resource-card-body');
-      body.append(el('h3','',e.title),el('span','resource-source',e.source+' · '+e.type));
+      body.append(el('h3','',e.title),el('span','resource-source',e.segment?e.segment+' · '+e.type:e.source+' · '+e.type));
       const top=el('div','resource-card-top');top.append(img,body,el('span','resource-arrow',e.url.startsWith('#')?'→':'↗'));
       a.append(top,el('p','resource-description',e.description));
       a.setAttribute('aria-label',e.title+(e.url.startsWith('#')?'，打开站内功能':'，在新窗口打开'));
@@ -76,8 +78,19 @@
     }
     function render(){
       for(const [i,b] of buttons)b.setAttribute('aria-pressed',String(i===selected));
+      sub.replaceChildren();sub.hidden=selected!==5;
+      if(selected===5){
+        const segments=['',...new Set(entries.filter(e=>e.group===5).map(e=>e.segment))];
+        for(const name of segments){
+          const button=el('button','resource-subtab',name||'全部货源');button.type='button';
+          button.setAttribute('aria-pressed',String(segment===name));
+          button.addEventListener('click',()=>{segment=name;render();});sub.append(button);
+        }
+        const ref=el('a','resource-reference','参考货源目录 ↗');
+        ref.href='https://www.ckawl.com/source-of-goods/';ref.target='_blank';ref.rel='noopener noreferrer';sub.append(ref);
+      }
       const terms=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-      const results=entries.filter(e=>(selected===-1||e.group===selected)&&terms.every(t=>[e.title,e.description,e.source,e.type,e.keywords,groups[e.group]].join(' ').toLowerCase().includes(t)));
+      const results=entries.filter(e=>(selected===-1||e.group===selected)&&(!segment||e.segment===segment)&&terms.every(t=>[e.title,e.description,e.source,e.type,e.keywords,groups[e.group]].join(' ').toLowerCase().includes(t)));
       count.textContent='找到 '+results.length+' 个入口';
       sections.replaceChildren();
       groups.forEach((group,i)=>{
