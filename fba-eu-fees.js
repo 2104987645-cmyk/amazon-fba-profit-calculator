@@ -95,5 +95,29 @@
     return {fulfillment,storage:round(storage),storageExact:storage,base:round(base),surcharge,tier,billKg,dimKg,peak:peak&&['UK','DE'].includes(marketplace)&&!lowPrice&&(index<0||(marketplace==='UK'&&index>=7)),
       currency:marketplace==='UK'?'£':'€',band:lowPrice?'低价 FBA':'标准 FBA'};
   }
-  return {estimate,isEurope,threshold};
+  function referenceRows(input){
+    const {marketplace,date}=input;
+    if(!isEurope(marketplace)) return {error:'该站点暂无费率版本。'};
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||date<'2026-07-01'||date>'2027-01-14'||
+      Number.isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)
+      return {error:'欧洲费率版本适用 2026-07-01 至 2027-01-14。'};
+    if(marketplace==='DE'&&!['cep','local'].includes(input.germanProgram)) return {error:'请选择德国仓储计划。'};
+    const col=marketplace==='DE'?(input.germanProgram==='cep'?1:2):markets.indexOf(marketplace);
+    const peak=date>='2026-10-15', surcharge=date>='2026-11-02'?0.02:date>='2026-04-17'?0.015:0;
+    const rows=[];
+    function add(tier,limit,base){rows.push({tier,limit,base,total:round(base*(1+surcharge))});}
+    const envelopeWeights=[0.02,0.04,0.06,0.08,0.1,0.21,0.46,0.96,0.96];
+    envelopeWeights.forEach((w,i)=>{
+      let base=envelope[i][col];
+      if(peak&&col===0&&i>=7) base=i===7?2.79:3.01;
+      add('信封档 '+(i+1),'≤ '+w+' kg',base);
+    });
+    const smallLimits=[0.15,0.4,0.9,1.4,1.9,3.9], standardLimits=[0.15,0.4,0.9,1.4,1.9,2.9,3.9,5.9,8.9,11.9];
+    smallLimits.forEach((w,i)=>add('小包','≤ '+w+' kg',(peak&&col<3?peakSmall:smallRates)[i][col]));
+    standardLimits.forEach((w,i)=>add('标准包裹','≤ '+w+' kg',(peak&&col<3?peakStandard:standard)[i][col]));
+    low.forEach((row,i)=>add('低价 FBA · '+(i<9?'信封档 '+(i+1):'小包'),i<9?'≤ '+envelopeWeights[i]+' kg':i===9?'≤ 0.15 kg':'≤ 0.4 kg',row[col]));
+    return {rows,surcharge,currency:marketplace==='UK'?'£':'€',note:'同重量可能对应不同尺寸档。低价费率须满足商品类别、含税价格和包装尺寸条件。',
+      source:'https://m.media-amazon.com/images/G/02/sell/images/260630-FBA-Rate-Card-EN1.pdf',version:'2026-07-01 至 2027-01-14'};
+  }
+  return {estimate,isEurope,threshold,referenceRows};
 });

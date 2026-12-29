@@ -74,6 +74,25 @@
       tier:small?'小型标准尺寸':'大型标准尺寸',billLb,dimLb,peak,cubicFeet,
       band:['低于 $10','$10–$50 标准费率','高于 $50'][priceBand]};
   }
-  return {estimate};
+  function referenceRows(input){
+    if(eu&&eu.isEurope(input.marketplace)) return eu.referenceRows(input);
+    const {marketplace,date,price,lowPriceEligible}=input;
+    if(marketplace!=='US') return {error:'该站点暂无费率版本。'};
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||date<'2026-01-15'||date>'2027-01-14'||
+      Number.isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)
+      return {error:'美国费率版本适用 2026-01-15 至 2027-01-14。'};
+    const p=Number(price);
+    if(!Number.isFinite(p)||p<=0) return {error:'请输入有效成交价。'};
+    if(p<10&&typeof lowPriceEligible!=='boolean') return {error:'请确认美国低价 FBA 资格。'};
+    const col=p<10&&lowPriceEligible===true?0:p>50?2:1;
+    const peak=date>='2026-10-15', surcharge=date>='2026-04-17'?0.035:0;
+    const rows=[];
+    function add(tier,limit,base){rows.push({tier,limit,base,total:round(base*(1+surcharge))});}
+    smallWeights.forEach((w,i)=>add('小型标准尺寸','≤ '+w+' oz',(peak?smallPeak:smallNormal)[i][col]));
+    largeWeights.forEach((w,i)=>add('大型标准尺寸','≤ '+w+' oz',(peak?largePeak:largeNormal)[i][col]));
+    return {rows,surcharge,currency:'$',note:'仅列至 48 oz；更高重量按现有估算规则计算。尺寸、体积重与低价资格须同时满足。',
+      source:'https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW',version:'2026-01-15 至 2027-01-14'};
+  }
+  return {estimate,referenceRows};
 });
 
