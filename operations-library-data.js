@@ -105,5 +105,21 @@
     return entries.filter(e=>(!category||e.category===category)&&(!market||e.markets.includes(market)||e.markets.includes('GLOBAL')||(['DE','FR','IT','ES'].includes(market)&&e.markets.includes('EU')))&&
       (!source||e.source===source)&&terms.every(t=>[e.title,e.category,e.summary,e.check,e.group,e.reference].filter(Boolean).join(' ').toLowerCase().includes(t)));
   }
-  return {categories,entries,search,catalogUrl};
+  function addFiles(manifest){
+    if(!manifest||!/^operations-docs-[0-9]+-[0-9]+$/.test(manifest.tag||'')||!Array.isArray(manifest.files)) return 0;
+    let added=0;
+    for(const f of manifest.files){
+      if(!f||!/^\d+$/.test(String(f.id))||!/^operations-\d{4,}\.zip$/.test(f.archive||'')||
+        typeof f.title!=='string'||typeof f.member!=='string') continue;
+      const id='file-'+f.id;
+      if(entries.some(e=>e.id===id)) continue;
+      const category=categories[catalogMap[f.group]]||'运营工具';
+      const url='https://github.com/2104987645-cmyk/amazon-fba-profit-calculator/releases/download/'+manifest.tag+'/'+f.archive;
+      entries.push({id,category,title:f.title,source:'file',url,markets:['UNKNOWN'],reference:'已授权迁移',group:f.group,
+        summary:'原文件位于所属 ZIP 分包中。解压后查找对应文件。',member:f.member,size:f.size});
+      added++;
+    }
+    return added;
+  }
+  return {categories,entries,search,catalogUrl,addFiles};
 });

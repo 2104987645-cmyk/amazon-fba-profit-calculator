@@ -1,0 +1,63 @@
+name: Import authorized operations documents
+on:
+  workflow_dispatch:
+  push:
+    branches: [v3-core-rebuild]
+    paths: ['.github/workflows/import-authorized-documents.yml']
+permissions:
+  contents: write
+concurrency:
+  group: authorized-operations-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/v3-core-rebuild'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3-core-rebuild
+          fetch-depth: 0
+      - name: Check source authorization configuration
+        id: config
+        env:
+          SOURCE_CODE: ${{ secrets.AMZLINK_DOWNLOAD_CODE }}
+        run: |
+          if [ -z "$SOURCE_CODE" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Set repository secret AMZLINK_DOWNLOAD_CODE, then rerun all jobs."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download and verify authorized files
+        if: steps.config.outputs.ready == 'true'
+        env:
+          AMZLINK_DOWNLOAD_CODE: ${{ secrets.AMZLINK_DOWNLOAD_CODE }}
+          DOC_RELEASE_TAG: operations-docs-${{ github.run_id }}-${{ github.run_attempt }}
+          DOC_IMPORT_DIR: ${{ runner.temp }}/operations-import
+        run: python3 scripts/import_operations_docs.py
+      - name: Upload archives and publish release
+        if: steps.config.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: operations-docs-${{ github.run_id }}-${{ github.run_attempt }}
+          IMPORT_DIR: ${{ runner.temp }}/operations-import
+        run: |
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "运营资料 $TAG" --notes "Authorized document archives, grouped by source category. Each archive contains original files."
+          for archive in "$IMPORT_DIR"/operations-*.zip; do
+            gh release upload "$TAG" "$archive"
+          done
+          gh release edit "$TAG" --draft=false
+          cp "$IMPORT_DIR/manifest.json" operations-library-files.json
+      - name: Publish searchable manifest to development branch
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add operations-library-files.json
+          git commit -m "Publish authorized operations document index"
+          git fetch origin v3-core-rebuild
+          git rebase origin/v3-core-rebuild
+          git push origin HEAD:refs/heads/v3-core-rebuild
