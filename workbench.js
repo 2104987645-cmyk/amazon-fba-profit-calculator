@@ -35,13 +35,28 @@
     ['08', '决策中心', 'Decision Center', '未来汇总市场、竞争、VOC、利润和风险信息形成统一选品决策。', '/decision', false]
   ];
 
+  function brandMark() {
+    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#c9e878"/><path d="M9 15.5 20 9l11 6.5v12L20 34 9 27.5z" fill="#174b35"/><path d="m9 15.5 11 6.4 11-6.4M20 22v12M14 12.1l11 6.5" fill="none" stroke="#c9e878" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+  }
+  function dashboardArtwork() {
+    return `<svg viewBox="0 0 360 220" role="presentation" aria-hidden="true">
+      <g fill="none" stroke="#a8d5b5" stroke-width="1.1" opacity=".42">
+        <circle cx="193" cy="108" r="79"/><ellipse cx="193" cy="108" rx="43" ry="79"/>
+        <path d="M114 108h158M127 65h132M127 151h132M193 29v158"/>
+        <ellipse cx="193" cy="108" rx="133" ry="40" transform="rotate(-22 193 108)"/>
+      </g>
+      <g fill="#c9e878"><circle cx="95" cy="145" r="4"/><circle cx="251" cy="48" r="4"/><circle cx="279" cy="111" r="3"/></g>
+      <g transform="translate(33 35)"><rect width="69" height="51" rx="11" fill="#dceee0"/><path d="M13 38V13m0 25h44M19 31l10-10 8 5 15-15" stroke="#286346" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="52" cy="11" r="3" fill="#6f9b57"/></g>
+      <g transform="translate(241 136)"><path d="m0 17 36-17 36 17v34L36 69 0 51z" fill="#a8ce86"/><path d="m0 17 36 18 36-18M36 35v34" fill="none" stroke="#315d3e" stroke-width="2"/><path d="m17 8 36 18v13l-9 4V30L8 13z" fill="#e0edb7"/></g>
+    </svg>`;
+  }
   const calculator = document.querySelector('.app-shell');
   const calculatorFooter = document.querySelector('body > footer');
   const shell = document.createElement('div');
   shell.className = 'workbench-shell';
   shell.innerHTML = `
     <aside class="workbench-sidebar" id="workbenchSidebar">
-      <div class="workbench-brand"><strong>Amazon Seller Workbench</strong><span>亚马逊选品与运营工作台</span></div>
+      <div class="workbench-brand"><div class="brand-mark">${brandMark()}</div><div><strong>Amazon Seller Workbench</strong><span>亚马逊选品与运营工作台</span></div></div>
       <nav class="workbench-nav" aria-label="主导航">
         <a href="#/" data-route="/"><b>01</b><span>工作台<small>Dashboard</small></span></a>
         <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>即将推出</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>即将推出</em></a></div>
@@ -103,7 +118,7 @@
 
   function dashboardMarkup() {
     return `<section class="dashboard-page route-page">
-      <header class="dashboard-intro"><div><p>AMAZON SELLER WORKBENCH</p><h1>亚马逊选品与运营工作台</h1><span>从市场发现、产品研究、VOC、利润测算到采购决策的一体化工作台。</span></div><div class="dashboard-mark" aria-hidden="true">${moduleIcon(8)}</div></header>
+      <header class="dashboard-intro"><div><p>AMAZON SELLER WORKBENCH</p><h1>亚马逊选品与运营工作台</h1><span>从市场发现、产品研究、VOC、利润测算到采购决策的一体化工作台。</span></div><div class="dashboard-artwork" aria-hidden="true">${dashboardArtwork()}</div></header>
       <section class="dashboard-start"><div><small>开始新的产品研究</small><h2>选择下一步工作</h2></div><div><a class="button secondary dashboard-flow-link" href="#/knowledge/fba-flow">FBA 运营流程导航 →</a><a class="button secondary" href="#/resources">跨境资源导航</a><a class="button secondary" href="#/data/import">导入产品数据</a><a class="button primary" href="#/profit">打开利润模拟器</a></div></section>
       <section class="module-section"><div class="module-heading"><h2>工作模块</h2><span>利润、库存与广告经营分析工具</span></div><div class="module-grid">${modules.map((item,index) => `<article class="module-card ${item[5] ? 'is-available' : ''}"><div class="module-card-top"><span class="module-icon">${moduleIcon(index)}</span><span class="status ${item[5] ? 'available' : 'soon'}">${item[5] ? 'Available' : 'Coming Soon'}</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">${item[5] ? '打开工具' : '查看模块'}</a></article>`).join('')}</div></section>
       <div id="dashboardIntelligence" class="dashboard-intelligence-host"></div>
@@ -193,10 +208,42 @@
   }
 
   const desktopNav=()=>window.matchMedia('(min-width: 1101px)').matches;
-  const navIcons={'/':'⌂','/research/batch':'▦','/research/market':'◈','/products':'▤','/products/competitors':'◎','/products/voc':'◉','/products/lifecycle':'◷','/profit':'¥','/profitability':'↗','/tools':'⚙','/inventory':'▣','/resources':'⌘','/knowledge':'▧','/knowledge/training':'▥','/knowledge/fba-flow':'⇄','/decision':'◇','/data/import':'⇩'};
+  const navPaths={
+    '/':'M3 10 12 3l9 7v10h-6v-6H9v6H3z',
+    '/research/batch':'M3 4h8v7H3zM14 4h7v7h-7zM3 14h8v7H3zM14 14h7v7h-7z',
+    '/research/market':'M3 20h18M5 17l5-7 4 3 6-9M16 4h4v4',
+    '/products':'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+    '/products/competitors':'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l6 6',
+    '/products/voc':'M3 5h18v12H9l-5 4v-4H3zM7 9h10M7 13h6',
+    '/products/lifecycle':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 3',
+    '/profit':'M4 20h16M8 5l4 7 4-7M7 13h10M7 16h10M12 12v7',
+    '/profitability':'M3 20h18M5 16l5-5 4 3 6-9M16 5h4v4',
+    '/tools':'M14 5a5 5 0 0 0-6 7l-5 6 3 3 6-6a5 5 0 0 0 7-6l-4 3-3-3z',
+    '/inventory':'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
+    '/resources':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-6 5-6 13 0 18 6-5 6-13 0-18',
+    '/knowledge':'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14',
+    '/knowledge/training':'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+    '/knowledge/fba-flow':'M4 6h12l-3-3m3 3-3 3M20 18H8l3-3m-3 3 3 3',
+    '/decision':'M12 3l9 9-9 9-9-9zM9 12l2 2 4-5',
+    '/data/import':'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4'
+  };
   document.querySelectorAll('.workbench-nav a').forEach(a=>{
-    a.dataset.icon=navIcons[a.dataset.route]||'•';
-    a.title=a.textContent.trim();a.setAttribute('aria-label',a.title);
+    const label=a.textContent.trim();a.title=label;a.setAttribute('aria-label',label);
+    const symbol=document.createElement('span');symbol.className='nav-symbol';symbol.setAttribute('aria-hidden','true');
+    symbol.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(navPaths[a.dataset.route]||navPaths['/'])+'"/></svg>';
+    a.prepend(symbol);
+  });
+  document.querySelectorAll('.nav-group').forEach((group,index)=>{
+    const heading=group.querySelector('p');if(!heading)return;
+    const button=document.createElement('button');button.type='button';button.className='nav-group-toggle';button.textContent=heading.textContent;
+    const links=Array.from(group.querySelectorAll('a'));const key='workbench-group-'+index;
+    function setOpen(open){button.setAttribute('aria-expanded',String(open));links.forEach(a=>a.hidden=!open);}
+    let open=true;try{open=localStorage.getItem(key)!=='closed';}catch(_){}
+    if(links.some(a=>a.dataset.route===currentPath()))open=true;
+    setOpen(open);button.onclick=()=>{const next=button.getAttribute('aria-expanded')!=='true';setOpen(next);try{localStorage.setItem(key,next?'open':'closed');}catch(_){}};
+    heading.replaceWith(button);
+    group.addEventListener('click',e=>{if(e.target.closest('a'))setOpen(true);});
+    window.addEventListener('hashchange',()=>{if(links.some(a=>a.dataset.route===currentPath()))setOpen(true);});
   });
   function syncDesktopMenu(){
     if(desktopNav()){
@@ -222,4 +269,5 @@
   if (!location.hash) history.replaceState(null, '', '#/');
   renderRoute();
 })();
+
 
