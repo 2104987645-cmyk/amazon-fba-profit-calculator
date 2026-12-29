@@ -186,3 +186,8 @@ body.sidebar-collapsed .workbench-brand strong:after{content:none}
 .experience-answer{padding:0 18px 16px;line-height:1.8;color:#344a3c}
 .experience-answer p{margin:6px 0}
 .experience-action{background:#f0f5ed;border-left:3px solid #78a581;padding:10px 13px;border-radius:5px}
+
+
+.experience-pager{display:flex;align-items:center;justify-content:center;gap:16px;margin:24px 0;color:#38634f}
+.experience-pager button,.experience-list>button{border:1px solid #b7ccbf;background:#fff;color:#184c36;border-radius:10px;padding:9px 16px;cursor:pointer}
+.experience-pager button:disabled{opacity:.45;cursor:default}
