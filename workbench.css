@@ -20,3 +20,6 @@
 .module-art{display:block;width:48px;height:48px}
 .module-card h3{margin:15px 0 4px}
 @media(max-width:600px){.dashboard-mark .module-art{width:44px;height:44px}.module-art{width:42px;height:42px}}
+
+.nav-group a.nav-subitem{margin-left:10px;padding-left:12px;border-left:2px solid #8eb79a;border-radius:0 8px 8px 0}
+.dashboard-start .dashboard-flow-link{border-color:#b3d69d;color:#244d32;background:#e3f3cc;font-weight:750}

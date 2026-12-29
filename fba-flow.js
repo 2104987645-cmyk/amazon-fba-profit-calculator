@@ -114,6 +114,8 @@
     function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
     function link(label,url,external=false){const a=el('a','fba-flow-link',label);a.href=url;if(external){a.target='_blank';a.rel='noopener noreferrer';}return a;}
     const page=el('section','fba-flow');
+    const crumbs=el('nav','fba-flow-breadcrumb');crumbs.setAttribute('aria-label','当前位置');
+    crumbs.append(link('工作台','#/'),el('span','','/'),link('运营资料中心','#/knowledge'),el('span','','/'),el('strong','','FBA 运营流程'));
     const hero=el('header','fba-flow-hero');
     hero.append(el('p','fba-flow-kicker','FBA OPERATIONS'),el('h1','','FBA 运营流程导航'),el('p','','按阶段展开任务，勾选已完成事项。进度保存在当前浏览器。'));
     const bar=el('div','fba-flow-progress');
@@ -157,7 +159,7 @@
     reset.addEventListener('click',()=>{if(!checked.length||!confirm('清除当前浏览器的 FBA 流程勾选进度？'))return;checked=[];save();update();});
     const footer=el('div','fba-flow-footer');
     footer.append(link('返回运营资料中心','#/knowledge'),link('参考流程图 ↗','https://gitmind.cn/app/docs/mnch5jnt',true));
-    page.append(hero,bar,list,footer);host.replaceChildren(page);update();
+    page.append(crumbs,hero,bar,list,footer);host.replaceChildren(page);update();
   }
   return {stages,total,validState,mount};
 });

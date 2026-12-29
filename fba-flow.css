@@ -31,3 +31,8 @@
 .ol-flow-entry{display:flex;align-items:center;gap:8px;justify-content:center;padding:10px 14px;border-radius:9px;background:#fff;color:#194c33;font-size:15px;font-weight:750;text-decoration:none}
 .ol-flow-entry:hover{background:#e8f5e8}
 @media(max-width:600px){.fba-flow{width:calc(100% - 24px);margin-top:12px}.fba-flow-hero{padding:18px}.fba-flow-body{padding:0 14px 14px}.fba-flow-stage-head{padding:10px;gap:8px}.fba-flow-progress{gap:8px}}
+
+.fba-flow-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 12px;font-size:13px;color:#607466}
+.fba-flow-breadcrumb .fba-flow-link{font-weight:600;text-decoration:none}
+.fba-flow-breadcrumb .fba-flow-link:hover{text-decoration:underline}
+.fba-flow-breadcrumb strong{color:#244c34}
