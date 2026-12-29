@@ -99,7 +99,34 @@
     const textBody=el('article','kr-reflow');textBody.setAttribute('aria-label','本页正文');
     const imageWrap=el('div','kr-image-wrap');imageWrap.hidden=true;
     const picture=el('img','kr-page-image');picture.alt='笔记原页';picture.hidden=true;
-    const zoom=el('button','kr-secondary','放大原页');zoom.type='button';imageWrap.append(zoom,picture);
+    const zoom=el('button','kr-secondary','放大原页 ↗');zoom.type='button';imageWrap.append(zoom,picture);
+    picture.tabIndex=0;picture.setAttribute('role','button');picture.setAttribute('aria-label','打开原页大图');
+    const expand=el('button','kr-secondary','展开阅读'),outline=el('button','kr-secondary','收起目录');
+    expand.type=outline.type='button';readingTools.append(expand,outline);
+    const ratioLabel=el('label','kr-ratio','原页宽度 '),ratio=el('input');ratio.type='range';ratio.min='30';ratio.max='70';ratio.value='50';ratio.setAttribute('aria-label','调整原页栏宽度');ratioLabel.append(ratio);readingTools.append(ratioLabel);
+    const dialog=el('dialog','kr-original-dialog'),dialogBar=el('div','kr-dialog-bar'),dialogTitle=el('strong'),dialogImageArea=el('div','kr-dialog-image-area'),dialogImage=el('img','kr-dialog-image');
+    const dialogPrev=el('button','kr-secondary','上一页'),dialogNext=el('button','kr-secondary','下一页'),minus=el('button','kr-secondary','−'),plus=el('button','kr-secondary','＋'),fit=el('button','kr-secondary','适应宽度'),close=el('button','kr-secondary','关闭');
+    [dialogPrev,dialogNext,minus,plus,fit,close].forEach(b=>b.type='button');
+    minus.setAttribute('aria-label','缩小原页');plus.setAttribute('aria-label','放大原页');
+    const zoomLabel=el('span','kr-muted');dialogBar.append(dialogTitle,dialogPrev,dialogNext,minus,zoomLabel,plus,fit,close);dialogImageArea.append(dialogImage);dialog.append(dialogBar,dialogImageArea);page.append(dialog);
+    let dialogZoom=100,dialogSeq=0;
+    function setDialogZoom(v){dialogZoom=Math.max(50,Math.min(400,v));dialogImage.style.width=dialogZoom+'%';zoomLabel.textContent=dialogZoom+'%';}
+    async function showOriginal(){
+      const p=pageNumber,seq=++dialogSeq;dialogTitle.textContent='原始笔记 · 第 '+p+' 页';dialogPrev.disabled=p<=1;dialogNext.disabled=p>=meta.pages;dialogImage.removeAttribute('src');dialogImage.alt='原始笔记第 '+p+' 页';dialogImageArea.scrollTo(0,0);
+      try{const encoded=await fetchJson('pages/'+pageId(p)+'-image.json');if(seq===dialogSeq)dialogImage.src='data:image/webp;base64,'+encoded;}catch(_){dialogTitle.textContent+=' · 加载失败，请重试';}
+    }
+    function openOriginal(){if(!meta)return;setDialogZoom(100);dialog.showModal();showOriginal();}
+    zoom.onclick=openOriginal;picture.onclick=openOriginal;picture.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openOriginal();}};
+    close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{dialogSeq++;});
+    minus.onclick=()=>setDialogZoom(dialogZoom-25);plus.onclick=()=>setDialogZoom(dialogZoom+25);fit.onclick=()=>setDialogZoom(100);
+    dialogPrev.onclick=()=>{jump(pageNumber-1);showOriginal();};dialogNext.onclick=()=>{jump(pageNumber+1);showOriginal();};
+    ratio.oninput=()=>{panes.style.setProperty('--original-width',ratio.value+'fr');panes.style.setProperty('--text-width',(100-Number(ratio.value))+'fr');};
+    expand.onclick=()=>{const on=reader.classList.toggle('kr-expanded');document.body.classList.toggle('kr-reading-open',on);expand.textContent=on?'退出展开':'展开阅读';};
+    outline.onclick=()=>{const hidden=reader.classList.toggle('kr-no-outline');outline.textContent=hidden?'展开目录':'收起目录';};
+    const escapeReader=e=>{if(e.key==='Escape'&&!dialog.open&&reader.classList.contains('kr-expanded'))expand.click();};
+    document.addEventListener('keydown',escapeReader);
+    const cleanup=new MutationObserver(()=>{if(!reader.isConnected){document.body.classList.remove('kr-reading-open');document.removeEventListener('keydown',escapeReader);cleanup.disconnect();}});
+    cleanup.observe(document.body,{childList:true,subtree:true});
     const panes=el('div','kr-compare'),originalPane=el('section','kr-pane kr-original-pane'),textPane=el('section','kr-pane kr-text-pane');
     const originalHeading=el('h3','kr-pane-heading','原始笔记'),textHeading=el('h3','kr-pane-heading','清晰正文');
     originalPane.append(originalHeading,imageWrap);textPane.append(textHeading,textBody);panes.append(originalPane,textPane);
@@ -110,20 +137,19 @@
     let meta=null,grams=null,pageNumber=1,viewSeq=0,searchSeq=0,timer=null,resultLimit=100;
     const textCache=new Map();
     let viewMode='split',fontSize=18,zoomed=false;
-    try{const n=Number(localStorage.getItem('seller-notes-font-size'));if([16,18,20,22,24].includes(n))fontSize=n;}catch(_){}
+    try{const n=Number(localStorage.getItem('seller-notes-font-size'));if(n>=16&&n<=34&&n%2===0)fontSize=n;}catch(_){}
     function applySize(){
       textBody.style.fontSize=fontSize+'px';sizeLabel.textContent=fontSize+' px';
-      smaller.disabled=fontSize<=16;larger.disabled=fontSize>=24;
+      smaller.disabled=fontSize<=16;larger.disabled=fontSize>=34;
       try{localStorage.setItem('seller-notes-font-size',String(fontSize));}catch(_){}
     }
     smaller.onclick=()=>{fontSize=Math.max(16,fontSize-2);applySize();};
-    larger.onclick=()=>{fontSize=Math.min(24,fontSize+2);applySize();};
-    zoom.onclick=()=>{zoomed=!zoomed;imageWrap.classList.toggle('is-zoomed',zoomed);zoom.textContent=zoomed?'恢复适宽':'放大原页';};
+    larger.onclick=()=>{fontSize=Math.min(34,fontSize+2);applySize();};
     function applyMode(){
       originalPane.hidden=viewMode==='text';textPane.hidden=viewMode==='image';
       imageWrap.hidden=viewMode==='text';panes.classList.toggle('kr-single',viewMode!=='split');
       [splitMode,textMode,imageMode].forEach((b,i)=>b.setAttribute('aria-pressed',String(viewMode===['split','text','image'][i])));
-      smaller.hidden=larger.hidden=sizeLabel.hidden=viewMode==='image';
+      smaller.hidden=larger.hidden=sizeLabel.hidden=viewMode==='image';ratioLabel.hidden=viewMode!=='split';
     }
     function setMode(mode){
       viewMode=mode;applyMode();
@@ -516,4 +542,5 @@
     ]
   ]
 ]);});
+
 
