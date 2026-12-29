@@ -43,15 +43,15 @@
     const link=(label,href)=>{const n=el('a','kr-link',label);n.href=href;return n;};
     const page=el('section','kr-page'),crumb=el('nav','kr-crumb');
     crumb.setAttribute('aria-label','当前位置');crumb.append(link('运营资料中心','#/knowledge'),el('span','',' / 高阶运营知识库'));
-    const hero=el('header','kr-hero');hero.append(el('p','kr-kicker','AMAZON KNOWLEDGE LIBRARY'),el('h1','','高阶运营知识库'),el('p','','查阅站内专题，或在本机导入训练笔记，搜索完整原文并查看图表。'));
+    const hero=el('header','kr-hero');hero.append(el('p','kr-kicker','AMAZON KNOWLEDGE LIBRARY'),el('h1','','高阶运营知识库'),el('p','','查阅站内专题，或直接搜索完整训练笔记并查看原页。'));
     const tabs=el('nav','kr-tabs');tabs.setAttribute('aria-label','知识库视图');
-    const topicsTab=el('button','kr-tab','站内专题'),localTab=el('button','kr-tab','本地笔记全文');
+    const topicsTab=el('button','kr-tab','站内专题'),localTab=el('button','kr-tab','完整笔记');
     topicsTab.type=localTab.type='button';tabs.append(topicsTab,localTab);
     const topics=el('section','kr-panel'),local=el('section','kr-panel');
     let current='topics';
     function switchTab(which){current=which;topics.hidden=which!=='topics';local.hidden=which!=='local';topicsTab.setAttribute('aria-pressed',String(which==='topics'));localTab.setAttribute('aria-pressed',String(which==='local'));}
     topicsTab.onclick=()=>switchTab('topics');localTab.onclick=()=>switchTab('local');
-    const importShortcut=el('button','kr-hero-action','导入完整笔记');importShortcut.type='button';importShortcut.onclick=()=>switchTab('local');hero.append(importShortcut);
+    const importShortcut=el('button','kr-hero-action','查看完整笔记');importShortcut.type='button';importShortcut.onclick=()=>switchTab('local');hero.append(importShortcut);
     const topicSearch=el('input','kr-search');topicSearch.type='search';topicSearch.placeholder='搜索 CPC、关键词、售后等';topicSearch.setAttribute('aria-label','搜索站内专题');
     const cats=el('nav','kr-cats');cats.setAttribute('aria-label','专题分类');
     const count=el('p','kr-muted');count.setAttribute('aria-live','polite');
@@ -73,13 +73,14 @@
       if(!found.length)topicGrid.append(el('p','kr-muted','没有匹配的专题，请换一个关键词。'));
     }
     topicSearch.oninput=renderTopics;
-    const intro=el('div','kr-import');intro.append(el('h2','','导入本地 PDF'),el('p','','文件仅在当前浏览器处理。可搜索文字并查看原页，图片中的文字需要另行 OCR。'));
-    const file=el('input','kr-file');file.type='file';file.accept='.pdf,application/pdf';file.setAttribute('aria-label','选择本地 PDF');
-    const remember=el('button','kr-secondary','记住到此浏览器');remember.type='button';remember.disabled=true;
-    const forget=el('button','kr-secondary','清除本地保存');forget.type='button';
-    const restore=el('button','kr-secondary','恢复上次保存');restore.type='button';restore.hidden=true;
+    const intro=el('div','kr-import');
+    intro.append(el('h2','','亚马逊高阶训练营笔记'),el('p','','完整笔记可直接检索。目录页码跳转到 PDF 原页，查看图表时会加载原文件。'));
     const status=el('p','kr-muted');status.setAttribute('aria-live','polite');
-    const controls=el('div','kr-controls');controls.append(file,remember,restore,forget);intro.append(controls,status);local.append(intro);
+    const controls=el('div','kr-controls');
+    const preview=el('button','kr-secondary','查看原页图表');preview.type='button';
+    const prepare=el('button','kr-secondary','准备下载原 PDF');prepare.type='button';
+    const download=el('a','kr-link','下载完整 PDF');download.download='亚马逊高阶训练营笔记.pdf';download.hidden=true;
+    controls.append(preview,prepare,download);intro.append(controls,status);local.append(intro);
     const reader=el('div','kr-reader');reader.hidden=true;local.append(reader);
     const side=el('aside','kr-side'),docArea=el('section','kr-doc');reader.append(side,docArea);
     const docTitle=el('h2','kr-doc-title'),pageControls=el('div','kr-controls');
@@ -87,51 +88,74 @@
     const pageInput=el('input','kr-page-input');pageInput.type='number';pageInput.min='1';pageInput.setAttribute('aria-label','PDF 物理页码');
     const pageLabel=el('span','kr-muted');[prev,next].forEach(b=>b.type='button');
     pageControls.append(prev,pageInput,pageLabel,next);
-    const canvas=el('canvas','kr-canvas');canvas.setAttribute('aria-label','PDF 原页');
-    const textDetails=el('details','kr-text');textDetails.append(el('summary','','查看本页可检索文字'));
-    const textBody=el('pre');textDetails.append(textBody);
-    const openOriginal=el('a','kr-link','在浏览器中打开原 PDF ↗');openOriginal.target='_blank';openOriginal.rel='noopener';
-    docArea.append(docTitle,pageControls,openOriginal,canvas,textDetails);
-    const localSearch=el('input','kr-search');localSearch.type='search';localSearch.placeholder='搜索本地全文';localSearch.setAttribute('aria-label','搜索本地 PDF 全文');
+    const canvas=el('canvas','kr-canvas');canvas.hidden=true;canvas.setAttribute('aria-label','PDF 原页');
+    const textBody=el('pre','kr-page-text');
+    docArea.append(docTitle,pageControls,canvas,el('h3','','本页文字'),textBody);
+    const localSearch=el('input','kr-search');localSearch.type='search';localSearch.placeholder='搜索笔记全文';localSearch.setAttribute('aria-label','搜索笔记全文');
     const results=el('div','kr-results'),toc=el('div','kr-toc'),resultCount=el('p','kr-muted');
     side.append(localSearch,resultCount,results,el('h3','','文档目录'),toc);
-    let pdf=null,sourceFile=null,pages=[],pageNumber=1,objectUrl='',renderTask=null,renderSeq=0,loadSeq=0,resultLimit=100;
-    function db(){
-      return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(Error('浏览器不支持本地保存'));return;}
-        const request=indexedDB.open('seller-knowledge-local',1);
-        request.onupgradeneeded=()=>request.result.createObjectStore('files');
-        request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+    let index=null,indexPromise=null,pdf=null,pdfPromise=null,pageNumber=1,renderTask=null,renderSeq=0,resultLimit=100;
+    const asset=name=>new URL('./assets/notes/'+name,document.baseURI).href;
+    async function ensureIndex(){
+      if(index)return index;if(indexPromise)return indexPromise;
+      status.textContent='正在加载全文索引…';
+      indexPromise=(async()=>{
+        const response=await fetch(asset('index.json'));if(!response.ok)throw Error('索引加载失败');
+        const data=await response.json();if(!Array.isArray(data.pages)||!Array.isArray(data.contents))throw Error('索引格式错误');
+        index=data;reader.hidden=false;docTitle.textContent=data.title;showToc();showResults();jump(1);
+        status.textContent='已加载 '+data.pages.length+' 页文字、'+data.contents.length+' 条目录。';return data;
+      })().catch(e=>{status.textContent='全文索引加载失败，请刷新页面重试。';throw e;}).finally(()=>{indexPromise=null;});
+      return indexPromise;
     }
-    async function storage(action,value){
-      const d=await db();return new Promise((resolve,reject)=>{
-        const tx=d.transaction('files',action==='get'?'readonly':'readwrite'),s=tx.objectStore('files');
-        const request=action==='get'?s.get('current'):action==='put'?s.put(value,'current'):s.delete('current');
-        tx.oncomplete=()=>{d.close();resolve(request.result);};tx.onerror=()=>{d.close();reject(tx.error);};tx.onabort=()=>{d.close();reject(tx.error);};
-      });
+    async function ensurePdf(){
+      if(pdf)return pdf;if(pdfPromise)return pdfPromise;
+      pdfPromise=(async()=>{
+        const data=await ensureIndex();
+        const chunks=[];
+        for(let i=0;i<data.parts.length;i++){
+          status.textContent='正在下载原 PDF '+(i+1)+' / '+data.parts.length+' 部分…';
+          const response=await fetch(asset(data.parts[i]));if(!response.ok)throw Error('原文件下载失败');
+          chunks.push(await response.arrayBuffer());
+        }
+        const blob=new Blob(chunks,{type:'application/pdf'});if(blob.size!==data.size)throw Error('文件长度不符');
+        const bytes=new Uint8Array(await blob.arrayBuffer());
+        if(window.crypto&&crypto.subtle){
+          const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+          const hex=Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('');
+          if(hex!==data.sha256)throw Error('文件校验失败');
+        }
+        const lib=await import('./vendor/pdfjs/pdf.min.mjs');
+        lib.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.mjs',document.baseURI).href;
+        pdf=await lib.getDocument({data:bytes,isEvalSupported:false,useSystemFonts:true}).promise;
+        download.href=URL.createObjectURL(blob);download.hidden=false;prepare.hidden=true;
+        status.textContent='原 PDF 已加载，可查看原页或下载。';return pdf;
+      })().catch(e=>{status.textContent='原 PDF 加载失败，请稍后重试。';throw e;}).finally(()=>{pdfPromise=null;});
+      return pdfPromise;
     }
-    storage('get').then(v=>{restore.hidden=!v;}).catch(()=>{});
-    function jump(n){if(!pdf)return;pageNumber=Math.max(1,Math.min(pdf.numPages,Number(n)||1));renderPage();}
     async function renderPage(){
-      if(!pdf)return;const seq=++renderSeq;const doc=pdf,n=pageNumber;
+      if(!pdf)return;const seq=++renderSeq,n=pageNumber;
       if(renderTask){try{renderTask.cancel();}catch(_){}renderTask=null;}
-      pageInput.value=n;pageLabel.textContent='/ '+doc.numPages+' 页';prev.disabled=n===1;next.disabled=n===doc.numPages;
-      textBody.textContent=pages[n-1]||'本页暂无可提取文字。';
-      openOriginal.href=objectUrl+'#page='+n;
       try{
-        const p=await doc.getPage(n);if(seq!==renderSeq)return;
+        const p=await pdf.getPage(n);if(seq!==renderSeq)return;
         const base=p.getViewport({scale:1}),width=Math.min(1100,Math.max(280,docArea.clientWidth-24));
-        const scale=Math.min(2,width/base.width)*Math.min(2,window.devicePixelRatio||1);
-        const viewport=p.getViewport({scale});
-        canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-        canvas.style.width=Math.round(viewport.width/Math.min(2,window.devicePixelRatio||1))+'px';
+        const ratio=Math.min(2,window.devicePixelRatio||1),scale=Math.min(2,width/base.width)*ratio;
+        const viewport=p.getViewport({scale});canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+        canvas.style.width=Math.round(viewport.width/ratio)+'px';canvas.hidden=false;
         renderTask=p.render({canvas,canvasContext:canvas.getContext('2d'),viewport});
         await renderTask.promise;if(seq===renderSeq)renderTask=null;
-      }catch(e){if(e.name!=='RenderingCancelledException'&&seq===renderSeq)status.textContent='本页渲染失败，可点击打开原 PDF。';}
+      }catch(e){if(e.name!=='RenderingCancelledException'&&seq===renderSeq)status.textContent='原页渲染失败，可下载 PDF 查看。';}
+    }
+    function jump(n){
+      if(!index)return;pageNumber=Math.max(1,Math.min(index.pages.length,Number(n)||1));
+      pageInput.value=pageNumber;pageLabel.textContent='/ '+index.pages.length+' 页';
+      prev.disabled=pageNumber===1;next.disabled=pageNumber===index.pages.length;
+      textBody.textContent=index.pages[pageNumber-1]||'本页暂无可提取文字。';
+      if(pdf)renderPage();
     }
     function showResults(){
       results.replaceChildren();const q=localSearch.value.trim();
-      if(!q){resultCount.textContent=pdf?'已索引 '+pages.length+' / '+pdf.numPages+' 页':'导入后可搜索';return;}
-      const matches=[];pages.forEach((s,i)=>{const m=matchPage(s,q);if(m)matches.push([i+1,m]);});
+      if(!q){resultCount.textContent='共 '+index.pages.length+' 页';return;}
+      const matches=[];index.pages.forEach((s,i)=>{const m=matchPage(s,q);if(m)matches.push([i+1,m]);});
       resultCount.textContent='找到 '+matches.length+' 页，显示 '+Math.min(matches.length,resultLimit)+' 页';
       for(const [n,m] of matches.slice(0,resultLimit)){
         const b=el('button','kr-result');b.type='button';
@@ -141,48 +165,21 @@
       if(matches.length>resultLimit){const more=el('button','kr-secondary','显示更多结果');more.type='button';more.onclick=()=>{resultLimit+=100;showResults();};results.append(more);}
     }
     function showToc(){
-      toc.replaceChildren();const entries=parseContents(pages);
-      if(!entries.length){toc.append(el('p','kr-muted','未识别目录，可使用页码跳转。'));return;}
-      let section=null;
-      for(const item of entries){
+      toc.replaceChildren();let section=null;
+      for(const item of index.contents){
         if(/第[一二三四五六七八九十\d]+章/.test(item.title)){
-          section=el('details','kr-toc-section');section.append(el('summary','',item.title));toc.append(section);
+          section=el('details','kr-toc-section');section.append(el('summary','',item.title));
+          const b=el('button','kr-toc-item','跳到本章 · '+item.page);b.type='button';b.onclick=()=>jump(item.page);section.append(b);toc.append(section);
         }else{
           const b=el('button','kr-toc-item',item.title+' · '+item.page);b.type='button';b.onclick=()=>jump(item.page);(section||toc).append(b);
         }
       }
     }
-    async function loadFile(f){
-      const seq=++loadSeq;remember.disabled=true;status.textContent='正在打开本地文档…';
-      if(renderTask){try{renderTask.cancel();}catch(_){}renderTask=null;}
-      renderSeq++;if(pdf){await pdf.destroy().catch(()=>{});pdf=null;}if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl='';}
-      sourceFile=null;reader.hidden=true;pages=[];results.replaceChildren();toc.replaceChildren();
-      try{
-        const lib=await import('./vendor/pdfjs/pdf.min.mjs');
-        lib.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.mjs',document.baseURI).href;
-        const data=new Uint8Array(await f.arrayBuffer());if(seq!==loadSeq)return;
-        const doc=await lib.getDocument({data,isEvalSupported:false,useSystemFonts:true}).promise;
-        if(seq!==loadSeq){await doc.destroy();return;}
-        pdf=doc;sourceFile=f;objectUrl=URL.createObjectURL(f);pageNumber=1;
-        docTitle.textContent=f.name||'本地 PDF';reader.hidden=false;remember.disabled=false;
-        status.textContent='已打开 '+doc.numPages+' 页，正在建立全文索引…';renderPage();
-        for(let i=1;i<=doc.numPages;i++){
-          if(seq!==loadSeq)return;
-          const p=await doc.getPage(i),t=await p.getTextContent();pages.push(textOf(t.items));
-          if(i%25===0){status.textContent='正在索引 '+i+' / '+doc.numPages+' 页';showResults();}
-        }
-        if(seq!==loadSeq)return;
-        showToc();showResults();
-        status.textContent='索引完成，共 '+pages.length+' 页。'+(pages.some(s=>s.trim())?'':'未检测到文字层，请使用原页查看。');
-      }catch(e){if(seq===loadSeq)status.textContent='无法读取 PDF，请检查文件是否损坏或设有密码。';}
-    }
-    file.onchange=()=>{if(file.files[0])loadFile(file.files[0]);};
-    remember.onclick=async()=>{if(!sourceFile)return;try{await storage('put',sourceFile);restore.hidden=false;status.textContent='已保存在当前浏览器，可随时清除。';}catch(_){status.textContent='本地保存失败，可能是存储空间或权限限制。';}};
-    restore.onclick=async()=>{try{const f=await storage('get');if(f)loadFile(f);}catch(_){status.textContent='无法恢复本地文件。';}};
-    forget.onclick=async()=>{try{await storage('delete');restore.hidden=true;status.textContent='已清除浏览器保存的副本。';}catch(_){status.textContent='无法清除本地保存。';}};
+    preview.onclick=async()=>{try{await ensurePdf();await renderPage();}catch(_){}};
+    prepare.onclick=async()=>{try{await ensurePdf();}catch(_){}};
     prev.onclick=()=>jump(pageNumber-1);next.onclick=()=>jump(pageNumber+1);pageInput.onchange=()=>jump(pageInput.value);
-    localSearch.oninput=()=>{resultLimit=100;showResults();};
-    page.append(crumb,hero,tabs,topics,local);host.replaceChildren(page);switchTab('topics');renderTopics();
+    localSearch.oninput=()=>{if(index){resultLimit=100;showResults();}};
+    page.append(crumb,hero,tabs,topics,local);host.replaceChildren(page);switchTab('local');renderTopics();ensureIndex().catch(()=>{});
   }
   return {textOf,parseContents,matchPage,searchTopics,mount};
 })([

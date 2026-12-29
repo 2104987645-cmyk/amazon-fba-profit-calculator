@@ -40,3 +40,6 @@
 .kr-toc-section{border-bottom:1px solid #dce8dd;padding:5px 0}
 .kr-toc-section summary{cursor:pointer;font-size:13px;font-weight:700;color:#31543d;padding:5px}
 .kr-toc-section .kr-toc-item{display:block;width:calc(100% - 12px);margin:3px 0 3px 12px}
+
+.kr-page-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.75;color:#344e3c}
+.kr-doc h3{font-size:15px;margin:12px 0 4px}.kr-doc .kr-controls{margin:10px 0}.kr-page [hidden]{display:none!important}
