@@ -83,11 +83,28 @@
   profitHost.append(calculator, calculatorFooter);
   view.append(profitHost);
 
+  const moduleArt = [
+    ['#e2f2e7','#247448','M4 19V5M4 19h16M7 15l4-5 3 2 6-7'],
+    ['#e2edff','#3864aa','M4 18V6h16v12zM7 14l4-4 3 2 4-5M15 7h3v3'],
+    ['#f1e6fb','#8051a2','M4 5h7v7H4zM14 5h6v7h-6zM4 15h7v5H4zM14 15h6v5h-6z'],
+    ['#fff0d9','#a46522','M4 5h11l4 4v11H4zM15 5v5h4M7 13h7M7 16h5'],
+    ['#def1f0','#24747a','M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM14 14l6 6M7 10h6'],
+    ['#fce6ee','#a13c66','M4 19V9M9 19V5M14 19v-7M19 19V7M3 20h18'],
+    ['#dff1e3','#28734a','M12 3v18M16 7c-5-4-12 2-5 5s6 9-3 6M3 21h18'],
+    ['#ffebdf','#a25532','M3 8l9-5 9 5v10l-9 4-9-4zM3 8l9 5 9-5M12 13v9'],
+    ['#e6e8fc','#555daa','M4 19V5M4 19h16M7 15l4-4 3 2 6-7M16 6h4v4'],
+    ['#e0f0fa','#31728e','M12 3l8 4v5c0 5-4 8-8 10-4-2-8-5-8-10V7zM8 12l3 3 5-6']
+  ];
+  function moduleIcon(index) {
+    const [bg,fg,path]=moduleArt[index]||moduleArt[0];
+    return '<svg viewBox="0 0 48 48" aria-hidden="true" class="module-art"><rect width="48" height="48" rx="13" fill="'+bg+'"/><circle cx="41" cy="5" r="15" fill="'+fg+'" opacity=".09"/><path transform="translate(10 10) scale(1.16)" d="'+path+'" fill="none" stroke="'+fg+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
   function dashboardMarkup() {
     return `<section class="dashboard-page route-page">
-      <header class="dashboard-intro"><p>AMAZON SELLER WORKBENCH</p><h1>亚马逊选品与运营工作台</h1><span>从市场发现、产品研究、VOC、利润测算到采购决策的一体化工作台。</span></header>
+      <header class="dashboard-intro"><div><p>AMAZON SELLER WORKBENCH</p><h1>亚马逊选品与运营工作台</h1><span>从市场发现、产品研究、VOC、利润测算到采购决策的一体化工作台。</span></div><div class="dashboard-mark" aria-hidden="true">${moduleIcon(8)}</div></header>
       <section class="dashboard-start"><div><small>开始新的产品研究</small><h2>选择下一步工作</h2></div><div><a class="button secondary" href="#/resources">跨境资源导航</a><a class="button secondary" href="#/data/import">导入产品数据</a><a class="button primary" href="#/profit">打开利润模拟器</a></div></section>
-      <section class="module-section"><div class="module-heading"><h2>工作模块</h2><span>利润、库存与广告经营分析工具</span></div><div class="module-grid">${modules.map(item => `<article class="module-card ${item[5] ? 'is-available' : ''}"><div><b>${item[0]}</b><span class="status ${item[5] ? 'available' : 'soon'}">${item[5] ? 'Available' : 'Coming Soon'}</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">${item[5] ? '打开工具' : '查看模块'}</a></article>`).join('')}</div></section>
+      <section class="module-section"><div class="module-heading"><h2>工作模块</h2><span>利润、库存与广告经营分析工具</span></div><div class="module-grid">${modules.map((item,index) => `<article class="module-card ${item[5] ? 'is-available' : ''}"><div class="module-card-top"><span class="module-icon">${moduleIcon(index)}</span><span class="status ${item[5] ? 'available' : 'soon'}">${item[5] ? 'Available' : 'Coming Soon'}</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">${item[5] ? '打开工具' : '查看模块'}</a></article>`).join('')}</div></section>
       <div id="dashboardIntelligence" class="dashboard-intelligence-host"></div>
     </section>`;
   }

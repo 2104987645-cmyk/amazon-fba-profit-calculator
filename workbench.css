@@ -8,3 +8,15 @@
 @media(max-width:1000px){.profit-route .result-panel{position:static;top:auto}}
 @media(max-width:700px){.workbench-topbar{height:59px;padding:0 16px}.workbench-view{padding-bottom:28px}.dashboard-page,.placeholder-page{width:calc(100% - 28px)}.dashboard-intro{padding:38px 0 26px}.dashboard-intro h1{font-size:27px}.dashboard-start{display:block;padding:22px}.dashboard-start>div:last-child{margin-top:20px;display:grid}.module-heading{display:block}.module-heading>span{display:block;margin-top:7px}.module-grid{grid-template-columns:1fr}.module-card{min-height:210px}.placeholder-page{padding:30px 22px}.placeholder-page h1{font-size:25px}.placeholder-page dl div{grid-template-columns:1fr;gap:6px}.profit-route .app-shell{width:100%;margin-top:0}.tool-header{min-height:0;padding:17px 20px}.tool-header-title{align-items:flex-start}.tool-header-title h1{font-size:21px}.tool-header-meta{flex-wrap:wrap;justify-content:flex-end}.tool-header p{line-height:1.6}.scenario-heading{display:flex;flex-wrap:wrap}.scenario-actions{width:100%;margin:10px 0 0;justify-content:flex-start;flex-wrap:wrap}}
 @media(max-width:760px){.fx-field{grid-column:span 1}.fx-manual-toggle{display:flex;margin:9px 0 0}}
+
+/* Color illustrations for the dashboard modules. */
+.dashboard-intro{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.dashboard-intro p{margin:0;color:#1d7458;font-size:10px;font-weight:850;letter-spacing:.16em}
+.dashboard-intro span{color:#68736f;font-size:14px}
+.dashboard-mark{flex:none}
+.dashboard-mark .module-art{width:68px;height:68px}
+.module-card .module-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.module-icon{display:block;line-height:0}
+.module-art{display:block;width:48px;height:48px}
+.module-card h3{margin:15px 0 4px}
+@media(max-width:600px){.dashboard-mark .module-art{width:44px;height:44px}.module-art{width:42px;height:42px}}
