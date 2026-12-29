@@ -91,7 +91,8 @@
     catalog.setAttribute('aria-label','浏览第三方文档（在新窗口打开 amzlink.top）');
     const flow=el('a','ol-flow-entry','FBA 运营流程导航 →');flow.href='#/knowledge/fba-flow';
     const training=el('a','ol-flow-entry','高阶运营知识库 →');training.href='#/knowledge/training';
-    side.append(training,flow,catalog,el('p','ol-catalog-note','第三方目录将在新窗口打开'));
+    const experience=el('a','ol-flow-entry','运营经验问答 →');experience.href='#/knowledge/experience';
+    side.append(experience,training,flow,catalog,el('p','ol-catalog-note','第三方目录将在新窗口打开'));
     hero.append(copy,side);
     const categories=el('section','ol-category-section');
     const categoryHeader=el('div','ol-section-heading');categoryHeader.append(el('h2','','按主题浏览'),el('span','','选择一个运营领域'));
@@ -163,3 +164,4 @@
   }
   return {mount};
 });
+
