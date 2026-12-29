@@ -12,6 +12,7 @@
     '/profit': { type: 'profit', title: 'FBA真实利润模拟器', topbar: '利润与风险', context: 'FBA Profit Simulator' },
     '/profitability': { type: 'profitability', title: '广告与利润分析', topbar: '广告与利润', context: 'Advertising & Profitability' },
     '/inventory': { type: 'inventory', title: '库存与补货分析', topbar: '库存与补货', context: 'Inventory & Restock' },
+    '/knowledge/experience': { type: 'experience', title: '运营经验问答', topbar: '运营经验问答', context: 'Operations Q&A' },
     '/knowledge/training': { type: 'training', title: '高阶运营知识库', topbar: '高阶运营知识库', context: 'Operations Knowledge Library' },
     '/knowledge/fba-flow': { type: 'fba-flow', title: 'FBA 运营流程导航', topbar: 'FBA 运营流程', context: 'FBA Operations' },
     '/knowledge': { type: 'knowledge', title: 'Amazon运营资料中心', topbar: 'Amazon运营资料中心', context: 'Operations Library' },
@@ -33,6 +34,7 @@
     ['06','高阶运营知识库','Advanced Training Notes','检索训练笔记，双栏对照原页与清晰正文，按目录同步跳转。','/knowledge/training',true,11],
     ['07','FBA 运营流程导航','FBA Operations Guide','沿运营流程查找各阶段任务、关键检查点与相关工具。','/knowledge/fba-flow',true,12],
     ['08','跨境资源导航','Cross-Border Resources','按类别浏览跨境电商资源与常用平台入口。','/resources',true,9],
+    ['16','运营经验问答','Operations Q&A','按选品、广告、FBA等主题查阅经验建议与实践清单。','/knowledge/experience',true,10],
     ['09','批量选品分析','Batch Product Analysis','计划支持产品数据清洗、分类与筛选。','/research/batch',false,0],
     ['10','市场研究','Market Research','计划汇总需求趋势、市场规模与竞争结构。','/research/market',false,1],
     ['11','候选产品库','Product Library','计划集中管理候选产品与 Product ID / ASIN。','/products',false,3],
@@ -70,7 +72,7 @@
         <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>即将推出</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>即将推出</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>即将推出</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>即将推出</em></a></div>
         <div class="nav-group"><p>利润与风险</p><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
         <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
-        <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a></div>
+        <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a></div>
         <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心<small>即将推出</small></span></a>
         <div class="nav-group"><p>数据管理</p><a href="#/data/import" data-route="/data/import">数据导入<em>即将推出</em></a></div>
       </nav>
@@ -192,6 +194,10 @@
       view.prepend(resourceHost);
       window.CrossBorderResourcesUI.mount(resourceHost);
     }
+    else if (route.type === 'experience') {
+      const host=document.createElement('div');host.className='route-page';view.prepend(host);
+      window.OperationsExperience.mount(host);
+    }
     else if (route.type === 'training') {
       const trainingHost = document.createElement('div');
       trainingHost.className = 'route-page';
@@ -233,6 +239,7 @@
     '/inventory':'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
     '/resources':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-6 5-6 13 0 18 6-5 6-13 0-18',
     '/knowledge':'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14',
+    '/knowledge/experience':'M3 5h18v12H9l-5 4v-4H3zM7 9h10M7 13h6',
     '/knowledge/training':'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
     '/knowledge/fba-flow':'M4 6h12l-3-3m3 3-3 3M20 18H8l3-3m-3 3 3 3',
     '/decision':'M12 3l9 9-9 9-9-9zM9 12l2 2 4-5',
@@ -280,6 +287,7 @@
   if (!location.hash) history.replaceState(null, '', '#/');
   renderRoute();
 })();
+
 
 
 
