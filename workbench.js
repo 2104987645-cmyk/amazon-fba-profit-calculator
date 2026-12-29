@@ -13,6 +13,7 @@
     '/profitability': { type: 'profitability', title: '广告与利润分析', topbar: '广告与利润', context: 'Advertising & Profitability' },
     '/inventory': { type: 'inventory', title: '库存与补货分析', topbar: '库存与补货', context: 'Inventory & Restock' },
     '/knowledge': { type: 'knowledge', title: 'Amazon运营资料中心', topbar: 'Amazon运营资料中心', context: 'Operations Library' },
+    '/resources': { type: 'resources', title: '跨境资源导航', topbar: '跨境资源导航', context: 'Cross-Border Resources' },
     '/news': { type: 'news', title: 'Amazon政策与运营动态', topbar: '政策与运营动态', context: 'Amazon Policy & Seller Updates' },
     '/decision': { title: '决策中心', description: '未来汇总市场、竞争、VOC、利润和风险信息，形成统一选品决策。' },
     '/data/import': { title: '数据导入', description: '未来用于导入产品、市场和经营数据，并映射到统一 ProductRecord。' }
@@ -46,7 +47,7 @@
         <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>即将推出</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>即将推出</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>即将推出</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>即将推出</em></a></div>
         <div class="nav-group"><p>利润与风险</p><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
         <div class="nav-group"><p>运营管理</p><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
-        <div class="nav-group"><p>知识与情报</p><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a href="#/news" data-route="/news">Amazon政策与运营动态<span class="available-dot">可用</span><small>Policy &amp; Seller Updates</small></a></div>
+        <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a href="#/news" data-route="/news">Amazon政策与运营动态<span class="available-dot">可用</span><small>Policy &amp; Seller Updates</small></a></div>
         <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心<small>即将推出</small></span></a>
         <div class="nav-group"><p>数据管理</p><a href="#/data/import" data-route="/data/import">数据导入<em>即将推出</em></a></div>
       </nav>
@@ -85,7 +86,7 @@
   function dashboardMarkup() {
     return `<section class="dashboard-page route-page">
       <header class="dashboard-intro"><p>AMAZON SELLER WORKBENCH</p><h1>亚马逊选品与运营工作台</h1><span>从市场发现、产品研究、VOC、利润测算到采购决策的一体化工作台。</span></header>
-      <section class="dashboard-start"><div><small>开始新的产品研究</small><h2>选择下一步工作</h2></div><div><a class="button secondary" href="#/data/import">导入产品数据</a><a class="button primary" href="#/profit">打开利润模拟器</a></div></section>
+      <section class="dashboard-start"><div><small>开始新的产品研究</small><h2>选择下一步工作</h2></div><div><a class="button secondary" href="#/resources">跨境资源导航</a><a class="button secondary" href="#/data/import">导入产品数据</a><a class="button primary" href="#/profit">打开利润模拟器</a></div></section>
       <section class="module-section"><div class="module-heading"><h2>工作模块</h2><span>利润、库存与广告经营分析工具</span></div><div class="module-grid">${modules.map(item => `<article class="module-card ${item[5] ? 'is-available' : ''}"><div><b>${item[0]}</b><span class="status ${item[5] ? 'available' : 'soon'}">${item[5] ? 'Available' : 'Coming Soon'}</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">${item[5] ? '打开工具' : '查看模块'}</a></article>`).join('')}</div></section>
       <div id="dashboardIntelligence" class="dashboard-intelligence-host"></div>
     </section>`;
@@ -135,6 +136,12 @@
       profitabilityHost.className = 'route-page';
       view.prepend(profitabilityHost);
       window.ProfitabilityModule.mount(profitabilityHost);
+    }
+    else if (route.type === 'resources') {
+      const resourceHost = document.createElement('div');
+      resourceHost.className = 'route-page';
+      view.prepend(resourceHost);
+      window.CrossBorderResourcesUI.mount(resourceHost);
     }
     else if (route.type === 'news') {
       const newsHost = document.createElement('div');
