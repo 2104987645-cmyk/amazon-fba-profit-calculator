@@ -16,3 +16,5 @@
 .ol-qa summary{cursor:pointer;font-weight:700;color:#145a45}
 @media(max-width:850px){.ol-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ol-filters{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.operations-library,.ol-qa{width:calc(100% - 24px)}.ol-grid,.ol-filters{grid-template-columns:1fr}}
+
+.operations-library .ol-catalog-link{display:inline-block;margin:14px 0 4px;padding:12px 18px;background:#145a45;color:#fff;border-radius:8px;text-decoration:none;font-weight:600}.operations-library .ol-catalog-link:hover{background:#104735}
