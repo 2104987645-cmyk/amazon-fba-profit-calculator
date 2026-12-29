@@ -191,3 +191,5 @@ body.sidebar-collapsed .workbench-brand strong:after{content:none}
 .experience-pager{display:flex;align-items:center;justify-content:center;gap:16px;margin:24px 0;color:#38634f}
 .experience-pager button,.experience-list>button{border:1px solid #b7ccbf;background:#fff;color:#184c36;border-radius:10px;padding:9px 16px;cursor:pointer}
 .experience-pager button:disabled{opacity:.45;cursor:default}
+
+.experience-lock{max-width:480px;margin:24px auto;padding:26px;border:1px solid #c4d5ca;border-radius:20px;background:#fff;color:#174834}.experience-lock h2{margin:0 0 10px}.experience-lock p{line-height:1.6}.experience-lock button,.experience-lock-button{border:1px solid #246347;border-radius:10px;padding:10px 16px;background:#174834;color:white;cursor:pointer}.experience-lock button{margin-top:12px}.experience-lock-button{margin:12px 0}.experience-lock button:disabled{opacity:.6}
