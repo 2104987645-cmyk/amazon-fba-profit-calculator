@@ -151,7 +151,7 @@
       const qa = document.createElement('details');
       qa.className = 'ol-qa';
       const summary = document.createElement('summary');
-      summary.textContent = '打开原有运营知识问答';
+      summary.textContent = '运营知识问答';
       const qaHost = document.createElement('div');
       qa.append(summary, qaHost);
       knowledgeHost.append(libraryHost, qa);

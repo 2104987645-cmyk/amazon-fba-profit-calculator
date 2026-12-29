@@ -4,60 +4,109 @@
   root.OperationsLibraryUI=api;
 })(globalThis,function(data){
   'use strict';
+  const icons={
+    search:'M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM16 16l5 5',
+    book:'M4 5.5c3-1 5.5-.5 8 1.5 2.5-2 5-2.5 8-1.5v13c-3-1-5.5-.5-8 1.5-2.5-2-5-2.5-8-1.5zM12 7v13',
+    '选品研究':'M4 19V5M4 19h16M7 15l4-5 3 2 5-7',
+    'Listing 优化':'M5 4h11l3 3v13H5zM8 10h8M8 14h8',
+    '广告运营':'M4 10v4h4l8 4V6l-8 4zM8 14l2 5',
+    'FBA 物流':'M3 8l9-4 9 4v9l-9 4-9-4zM3 8l9 4 9-4M12 12v9',
+    '账户运营':'M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6zM9 12l2 2 4-5',
+    '品牌与合规':'M12 3l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z',
+    '促销增长':'M4 11l8-8h7l2 2v7l-8 8zM16 8h1',
+    '实操模板':'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
+    '税务与跨境':'M3 8h18M5 8v11M10 8v11M14 8v11M19 8v11M3 20h18M12 3l9 5H3z',
+    '运营工具':'M14 5a5 5 0 0 0-6 6l-5 6 3 3 6-5a5 5 0 0 0 6-6l-3 3-3-3z',
+    '其他平台':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'
+  };
   function mount(host){
     function el(tag,cls,text){
-      const node=document.createElement(tag);
-      if(cls) node.className=cls;
-      if(text!==undefined) node.textContent=text;
-      return node;
+      const n=document.createElement(tag);
+      if(cls) n.className=cls;
+      if(text!==undefined) n.textContent=text;
+      return n;
+    }
+    function icon(name){
+      const ns='http://www.w3.org/2000/svg';
+      const svg=document.createElementNS(ns,'svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+      svg.setAttribute('class','ol-line-icon');
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('d',icons[name]||icons.book);
+      path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');
+      path.setAttribute('stroke-width','1.7');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+      svg.append(path);return svg;
     }
     function external(label,url,cls){
-      const a=el('a',cls,label);
-      a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+      const a=el('a',cls,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
     }
-    const banner=el('section','ol-compact-banner');
-    const icon=el('span','ol-book-icon','▤');icon.setAttribute('aria-hidden','true');
-    const intro=el('div','ol-compact-intro');
-    intro.append(el('p','ol-kicker','OPERATIONS LIBRARY'),
-      el('h2','','Amazon 运营文档'),
-      el('p','','选品、广告、FBA、税务等资料，前往第三方文档中心浏览。'));
-    const action=el('div','ol-compact-action');
-    action.append(external('打开文档中心 ↗',data.catalogUrl,'ol-primary-link'),
-      el('small','','amzlink.top · 下载规则以原站为准'));
-    banner.append(icon,intro,action);
-    const details=el('details','ol-compact-details');
-    details.append(el('summary','','站内运营指南与检索'));
-    const body=el('div','ol-compact-body');
-    const filters=el('div','ol-compact-filters');
-    const search=el('input');search.type='search';search.placeholder='搜索运营指南';search.setAttribute('aria-label','搜索运营指南');
-    const category=el('select');category.setAttribute('aria-label','指南分类');
-    for(const [value,label] of [['','全部分类'],...data.categories.map(x=>[x,x])]){
-      const option=el('option','',label);option.value=value;category.append(option);
+    const page=el('section','ol-library-page');
+    const hero=el('header','ol-hero');
+    const copy=el('div','ol-hero-copy');
+    copy.append(el('p','ol-eyebrow','SELLER KNOWLEDGE BASE'),el('h1','','Amazon 运营知识库'),
+      el('p','ol-hero-description','从选品到履约，查找运营指南与实操清单。'));
+    const searchWrap=el('label','ol-search');
+    const search=el('input');search.type='search';search.placeholder='搜索广告、FBA、税务等主题';
+    search.setAttribute('aria-label','搜索站内运营指南');
+    searchWrap.append(icon('search'),search);copy.append(searchWrap);
+    const art=el('div','ol-hero-art');art.setAttribute('aria-hidden','true');
+    art.innerHTML='<svg viewBox="0 0 240 150" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="126" cy="75" r="68" stroke="#91bda9" stroke-opacity=".22"/><circle cx="126" cy="75" r="48" stroke="#91bda9" stroke-opacity=".22"/><g transform="translate(53 22) rotate(-10 65 50)"><rect x="8" y="12" width="116" height="90" rx="10" fill="#729d87"/><rect x="14" y="7" width="116" height="90" rx="10" fill="#a8c6ae"/><rect x="20" y="2" width="116" height="90" rx="10" fill="#e8f1db"/><rect x="31" y="15" width="29" height="25" rx="5" fill="#c0d8b6"/><path d="M69 20h49M69 29h36M32 53h83M32 62h70M32 71h52" stroke="#638873" stroke-width="3" stroke-linecap="round"/></g><circle cx="199" cy="36" r="4" fill="#d7e8a5"/><circle cx="43" cy="112" r="3" fill="#d7e8a5"/></svg>';
+    const side=el('div','ol-hero-side');side.append(art,external('浏览第三方文档 ↗',data.catalogUrl,'ol-hero-link'));
+    hero.append(copy,side);
+    const categories=el('section','ol-category-section');
+    const categoryHeader=el('div','ol-section-heading');categoryHeader.append(el('h2','','按主题浏览'),el('span','','选择一个运营领域'));
+    const chips=el('div','ol-category-list');categories.append(categoryHeader,chips);
+    const section=el('section','ol-guide-section');
+    const heading=el('div','ol-section-heading');
+    const title=el('h2','','精选指南');
+    const all=el('button','ol-view-all','查看全部指南 →');all.type='button';
+    heading.append(title,all);
+    const count=el('p','ol-result-count');count.setAttribute('aria-live','polite');
+    const grid=el('div','ol-guide-grid');
+    section.append(heading,count,grid);
+    page.append(hero,categories,section);
+    host.classList.add('operations-library');host.replaceChildren(page);
+    let selected='',showAll=false;
+    const buttons=[];
+    const guides=data.search({source:'guide'});
+    for(const category of ['',...data.categories]){
+      const b=el('button','ol-category-chip');b.type='button';
+      b.append(icon(category||'book'),el('span','',category||'全部主题'));
+      b.addEventListener('click',()=>{selected=category;showAll=Boolean(category);search.value='';render();});
+      chips.append(b);buttons.push([category,b]);
     }
-    filters.append(search,category);
-    const count=el('p','ol-count');count.setAttribute('aria-live','polite');
-    const grid=el('div','ol-grid');
-    const more=el('button','ol-more','显示更多');more.type='button';
-    body.append(filters,count,grid,more);details.append(body);
-    host.classList.add('operations-library');host.replaceChildren(banner,details);
-    let limit=6;
     function render(){
-      const results=data.search({query:search.value,category:category.value,source:'guide'});
-      count.textContent='共 '+results.length+' 篇指南';
-      grid.replaceChildren(...results.slice(0,limit).map(entry=>{
-        const card=el('article','ol-card');
-        card.append(el('div','ol-tag',entry.category),el('h3','',entry.title),el('p','',entry.summary));
-        if(entry.check) card.append(el('p','ol-check','检查项：'+entry.check));
-        card.append(external('查看参考来源 ↗',entry.url,'ol-reference-link'));
+      const query=search.value.trim();
+      for(const [category,b] of buttons) b.setAttribute('aria-pressed',String(category===selected));
+      const results=data.search({query,category:selected,source:'guide'});
+      let visible=results;
+      if(!showAll&&!selected&&!query){
+        const seen=new Set();
+        visible=results.filter(item=>{if(seen.has(item.category)) return false;seen.add(item.category);return true;}).slice(0,6);
+      }
+      title.textContent=query?'搜索结果':selected|| (showAll?'全部指南':'精选指南');
+      count.textContent=query||selected||showAll?'共 '+results.length+' 篇指南':'覆盖选品、广告、履约等常见运营任务';
+      all.textContent=showAll&&!selected&&!query?'收起精选':'查看全部指南 →';
+      all.hidden=Boolean(selected||query);
+      grid.replaceChildren(...visible.map(entry=>{
+        const card=el('article','ol-guide-card');
+        const tag=el('div','ol-guide-tag');tag.append(icon(entry.category),el('span','',entry.category));
+        card.append(tag,el('h3','',entry.title),el('p','ol-guide-summary',entry.summary));
+        const footer=el('div','ol-guide-footer');
+        if(entry.steps){
+          const details=el('details','ol-guide-steps');
+          details.append(el('summary','','操作清单'));
+          const list=el('ol');for(const step of entry.steps) list.append(el('li','',step));details.append(list);footer.append(details);
+        }
+        footer.append(external('参考来源 ↗',entry.url,'ol-guide-source'));card.append(footer);
         return card;
       }));
-      if(!results.length) grid.append(el('p','ol-note','没有匹配的指南，请调整搜索条件。'));
-      more.hidden=limit>=results.length;
+      if(!visible.length) grid.append(el('p','ol-empty','没有找到匹配的指南，请尝试其他关键词或主题。'));
     }
-    for(const control of [search,category]) control.addEventListener(control===search?'input':'change',()=>{limit=6;render();});
-    more.addEventListener('click',()=>{limit+=6;render();});
-    let initialized=false;
-    details.addEventListener('toggle',()=>{if(details.open&&!initialized){initialized=true;render();}});
+    search.addEventListener('input',()=>{selected='';showAll=false;render();});
+    search.addEventListener('keydown',event=>{if(event.key==='Escape'){search.value='';selected='';showAll=false;render();}});
+    all.addEventListener('click',()=>{selected='';showAll=!showAll;render();});
+    render();
   }
   return {mount};
 });
