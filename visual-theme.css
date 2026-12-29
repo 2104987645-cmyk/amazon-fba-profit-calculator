@@ -158,3 +158,9 @@ body.sidebar-collapsed .workbench-brand strong:after{content:none}
   .dashboard-start>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
 }
 @media(max-width:400px){ .dashboard-intro{grid-template-columns:1fr}.dashboard-artwork{display:none} }
+
+.planned-modules{margin:16px 0 24px;border:1px solid var(--edge);background:#ffffffb8;border-radius:14px;padding:16px 20px}
+.planned-modules summary{cursor:pointer;color:#405b49;line-height:1.5}
+.planned-modules summary span{margin-left:10px;color:var(--muted);font-size:12px}
+.planned-modules[open] summary{margin-bottom:16px}
+.planned-modules .module-card{box-shadow:none;min-height:190px}
