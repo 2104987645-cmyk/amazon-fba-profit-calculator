@@ -231,29 +231,66 @@
     XLSX.writeFile(buildWorkbook(snapshot), filename, { compression: true, cellStyles: true });
     return filename;
   }
-  function updateButton(button) { try { const s = root.ProfitExportData?.getSnapshot?.(); button.disabled = !s || !Number.isFinite(s.result?.netProfitLocal); } catch (_) { button.disabled = true; } }
-  function setButtonState(button, label, disabled) { button.textContent = label; button.disabled = disabled; }
   function initialize() {
     const meta = document.querySelector('#profitToolHeader .tool-header-meta');
     if (!meta || document.querySelector('#exportProfitExcel')) return;
-    const button = document.createElement('button');
-    button.id = 'exportProfitExcel'; button.type = 'button'; button.className = 'export-excel-button'; button.textContent = '导出 Excel 报告';
-    button.onclick = () => {
-      if (button.disabled) return;
-      setButtonState(button, '正在生成...', true);
-      try {
-        exportProfitWorkbook(); setButtonState(button, '已导出', true);
-        setTimeout(() => { button.textContent = '导出 Excel 报告'; updateButton(button); }, 1600);
-      } catch (error) {
-        setButtonState(button, '导出失败，请重试', true);
-        setTimeout(() => { button.textContent = '导出 Excel 报告'; updateButton(button); }, 2200);
-        console.error('[Profit Excel Export]', error);
-      }
-    };
-    meta.append(button);
-    document.querySelector('#profit-form')?.addEventListener('input', () => updateButton(button));
-    updateButton(button);
+    const buttons = [];
+    let busy = false;
+    const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 12h8M8 16h8M12 12v6"/></svg>';
+    function refresh() {
+      let valid = false;
+      try { valid = Number.isFinite(root.ProfitExportData?.getSnapshot?.()?.result?.netProfitLocal); } catch (_) {}
+      buttons.forEach(button => { button.disabled = busy || !valid; });
+    }
+    function label(text, hint) {
+      buttons.forEach(button => {
+        button.querySelector('.export-excel-label').textContent = text;
+        button.querySelector('.export-excel-hint').textContent = hint;
+      });
+    }
+    function makeButton() {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'export-excel-button';
+      button.innerHTML = '<span class="export-excel-icon">' + icon + '</span><span class="export-excel-copy"><span class="export-excel-label">导出 Excel 报告</span><span class="export-excel-hint">直接下载 .xlsx</span></span>';
+      button.addEventListener('click', () => {
+        if (button.disabled || busy) return;
+        busy = true;
+        label('正在生成报告', '请稍候');
+        refresh();
+        let delay = 1600;
+        try {
+          exportProfitWorkbook();
+          label('已导出 Excel', '报告已生成');
+        } catch (error) {
+          delay = 2200;
+          label('导出失败，请重试', '点击重新生成');
+          console.error('[Profit Excel Export]', error);
+        }
+        setTimeout(() => {
+          busy = false;
+          label('导出 Excel 报告', '直接下载 .xlsx');
+          refresh();
+        }, delay);
+      });
+      buttons.push(button);
+      return button;
+    }
+    const primary = makeButton();
+    primary.id = 'exportProfitExcel';
+    meta.prepend(primary);
+    const metrics = document.querySelector('.result-panel .headline-metrics');
+    if (metrics) {
+      const action = document.createElement('div');
+      action.className = 'result-export-action';
+      action.append(makeButton());
+      metrics.after(action);
+    }
+    document.querySelector('#profit-form')?.addEventListener('input', refresh);
+    document.querySelector('#profit-form')?.addEventListener('change', refresh);
+    document.querySelector('#scenario-editor')?.addEventListener('input', refresh);
+    refresh();
   }
-  root.ProfitExcelExporter = Object.freeze({ buildWorkbook, buildSummarySheet, buildInputsSheet, buildCostSheet, buildBreakEvenSheet, buildScenarioSheet, buildSensitivitySheet, buildDefinitionsSheet, buildReportInfoSheet, buildFilename, reportId, exportProfitWorkbook });
+    root.ProfitExcelExporter = Object.freeze({ buildWorkbook, buildSummarySheet, buildInputsSheet, buildCostSheet, buildBreakEvenSheet, buildScenarioSheet, buildSensitivitySheet, buildDefinitionsSheet, buildReportInfoSheet, buildFilename, reportId, exportProfitWorkbook });
   initialize();
 })(typeof globalThis !== 'undefined' ? globalThis : this);
