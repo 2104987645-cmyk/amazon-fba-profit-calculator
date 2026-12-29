@@ -85,3 +85,10 @@ body.sidebar-collapsed .nav-group{border-color:#315344}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+/* Keep long navigation labels readable in the available rail width. */
+@media(min-width:1101px){
+  body:not(.sidebar-collapsed) .workbench-nav a{gap:8px;line-height:1.4}
+  body:not(.sidebar-collapsed) .nav-group a{padding-left:12px;padding-right:8px}
+  body:not(.sidebar-collapsed) .nav-group a small{display:none}
+  body:not(.sidebar-collapsed) .workbench-nav a .available-dot{flex:none;font-size:8px}
+}
