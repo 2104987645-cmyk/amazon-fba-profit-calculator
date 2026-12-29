@@ -34,6 +34,17 @@ async function main(){
     const c=crypto.createCipheriv('aes-256-gcm',nextKey,iv);
     const ciphertext=Buffer.concat([c.update(plain),c.final(),c.getAuthTag()]);
     const result={version:1,iterations,salt:salt.toString('base64'),iv:iv.toString('base64'),ciphertext:ciphertext.toString('base64')};
+    if(p.editorKey){
+      const e=p.editorKey, b=Buffer.from(e.privateCiphertext,'base64');
+      const u=crypto.createDecipheriv('aes-256-gcm',key,Buffer.from(e.iv,'base64'));
+      u.setAAD(Buffer.from('operations-editor-key-v1'));u.setAuthTag(b.subarray(-16));
+      const privateKey=Buffer.concat([u.update(b.subarray(0,-16)),u.final()]);
+      const wrapIv=crypto.randomBytes(12),w=crypto.createCipheriv('aes-256-gcm',nextKey,wrapIv);
+      w.setAAD(Buffer.from('operations-editor-key-v1'));
+      const wrapped=Buffer.concat([w.update(privateKey),w.final(),w.getAuthTag()]);
+      result.editorKey={...e,iv:wrapIv.toString('base64'),privateCiphertext:wrapped.toString('base64')};
+      result.packs=p.packs;privateKey.fill(0);
+    }else if(p.packs)throw Error('扩展密钥缺失，文件未修改。');
     const tmp=file+'.tmp-'+crypto.randomBytes(8).toString('hex');
     try{fs.writeFileSync(tmp,JSON.stringify(result,null,2)+'\n',{flag:'wx',mode:0o600});fs.renameSync(tmp,file);}
     finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}
