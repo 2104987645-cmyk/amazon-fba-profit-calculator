@@ -1,8 +1,9 @@
 (function(root,factory){
-  const api=factory();
+  const tutorials=typeof module==='object'&&module.exports?require('./operations-tutorials.js'):root.OperationsTutorials;
+  const api=factory(tutorials||[]);
   if(typeof module==='object'&&module.exports) module.exports=api;
   root.OperationsLibraryData=api;
-})(globalThis,function(){
+})(globalThis,function(tutorials){
   'use strict';
   const categories=['选品研究','Listing 优化','广告运营','FBA 物流','账户运营','品牌与合规','促销增长','实操模板','税务与跨境','运营工具','其他平台'];
   const official={
@@ -99,11 +100,12 @@
     markets:['UNKNOWN'],reference:'跨境乐趣园目录',group,
     summary:'仅收录公开目录中的标题与分类，未读取或转载文件。请在原站按标题查找并核对内容与授权。'
   }));
-  const entries=guides.concat(references);
+  const lessonTitles=new Set(tutorials.map(e=>e.title));
+  const entries=tutorials.concat(guides.filter(e=>!lessonTitles.has(e.title)),references);
   function search({query='',category='',market='',source=''}={}){
     const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
     return entries.filter(e=>(!category||e.category===category)&&(!market||e.markets.includes(market)||e.markets.includes('GLOBAL')||(['DE','FR','IT','ES'].includes(market)&&e.markets.includes('EU')))&&
-      (!source||e.source===source)&&terms.every(t=>[e.title,e.category,e.summary,e.check,e.group,e.reference].filter(Boolean).join(' ').toLowerCase().includes(t)));
+      (!source||e.source===source)&&terms.every(t=>[e.title,e.category,e.summary,e.check,e.group,e.reference,e.example,e.caution].filter(Boolean).join(' ').toLowerCase().includes(t)));
   }
   function addFiles(manifest){
     if(!manifest||!/^operations-docs-[0-9]+-[0-9]+$/.test(manifest.tag||'')||!Array.isArray(manifest.files)) return 0;

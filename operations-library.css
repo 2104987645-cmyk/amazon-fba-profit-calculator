@@ -46,3 +46,18 @@
 .ol-qa>summary{cursor:pointer;font-size:14px;font-weight:650}
 @media(max-width:1000px){.ol-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.operations-library,.ol-qa{width:calc(100% - 24px)}.operations-library{margin-top:12px}.ol-library-page{gap:18px}.ol-hero{grid-template-columns:1fr;padding:20px;gap:12px}.ol-hero-art{display:none}.ol-hero-side{align-items:flex-start}.ol-guide-grid{grid-template-columns:1fr}.ol-section-heading span{display:none}}
+
+/* Reading panels stay within the selected topic card. */
+.ol-guide-steps{font-size:13px;color:var(--ol-accent)}
+.ol-guide-steps>summary{cursor:pointer;font-weight:700;display:list-item;padding:7px 0}
+.ol-guide-steps[open]{grid-column:1/-1}
+.ol-reading-body{border-top:1px solid var(--ol-line);padding:4px 0 8px;color:var(--ol-ink);line-height:1.7}
+.ol-reading-body h4{font-size:14px;margin:12px 0 4px;color:var(--ol-ink)}
+.ol-reading-body p{margin:4px 0 8px}
+.ol-reading-body ol{margin:4px 0;padding-left:22px}
+.ol-reading-body li{padding:3px 0}
+.ol-example,.ol-caution{padding:9px 11px;border-radius:8px;background:#edf5ec}
+.ol-caution{background:#faf2df}
+.ol-related-tool{display:inline-block;color:var(--ol-accent);font-weight:700;margin-top:5px}
+.ol-guide-card:has(details[open]){grid-column:1/-1}
+.ol-guide-card:has(details[open]) .ol-guide-steps{width:100%}

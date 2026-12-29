@@ -43,15 +43,15 @@
     const page=el('section','ol-library-page');
     const hero=el('header','ol-hero');
     const copy=el('div','ol-hero-copy');
-    copy.append(el('p','ol-eyebrow','SELLER KNOWLEDGE BASE'),el('h1','','Amazon 运营知识库'),
-      el('p','ol-hero-description','从选品到履约，查找运营指南与实操清单。'));
+    copy.append(el('p','ol-eyebrow','SELLER KNOWLEDGE BASE'),el('h1','','Amazon 运营教程库'),
+      el('p','ol-hero-description','从选品到履约，在站内阅读操作步骤、案例与注意事项。'));
     const searchWrap=el('label','ol-search');
     const search=el('input');search.type='search';search.placeholder='搜索广告、FBA、税务等主题';
     search.setAttribute('aria-label','搜索站内运营指南');
     searchWrap.append(icon('search'),search);copy.append(searchWrap);
     const art=el('div','ol-hero-art');art.setAttribute('aria-hidden','true');
     art.innerHTML='<svg viewBox="0 0 240 150" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="126" cy="75" r="68" stroke="#91bda9" stroke-opacity=".22"/><circle cx="126" cy="75" r="48" stroke="#91bda9" stroke-opacity=".22"/><g transform="translate(53 22) rotate(-10 65 50)"><rect x="8" y="12" width="116" height="90" rx="10" fill="#729d87"/><rect x="14" y="7" width="116" height="90" rx="10" fill="#a8c6ae"/><rect x="20" y="2" width="116" height="90" rx="10" fill="#e8f1db"/><rect x="31" y="15" width="29" height="25" rx="5" fill="#c0d8b6"/><path d="M69 20h49M69 29h36M32 53h83M32 62h70M32 71h52" stroke="#638873" stroke-width="3" stroke-linecap="round"/></g><circle cx="199" cy="36" r="4" fill="#d7e8a5"/><circle cx="43" cy="112" r="3" fill="#d7e8a5"/></svg>';
-    const side=el('div','ol-hero-side');side.append(art,external('浏览第三方文档 ↗',data.catalogUrl,'ol-hero-link'));
+    const side=el('div','ol-hero-side');side.append(art,el('span','ol-hero-link','站内阅读 · 官方资料参考'));
     hero.append(copy,side);
     const categories=el('section','ol-category-section');
     const categoryHeader=el('div','ol-section-heading');categoryHeader.append(el('h2','','按主题浏览'),el('span','','选择一个运营领域'));
@@ -66,7 +66,7 @@
     section.append(heading,count,grid);
     page.append(hero,categories,section);
     host.classList.add('operations-library');host.replaceChildren(page);
-    let selected='',showAll=true;
+    let selected='',showAll=false;
     const buttons=[];
     const guides=data.search({source:'guide'});
     for(const category of ['',...data.categories]){
@@ -95,10 +95,20 @@
         const footer=el('div','ol-guide-footer');
         if(entry.steps){
           const details=el('details','ol-guide-steps');
-          details.append(el('summary','','操作清单'));
-          const list=el('ol');for(const step of entry.steps) list.append(el('li','',step));details.append(list);footer.append(details);
+          details.append(el('summary','',entry.example?'阅读教程':'查看操作清单'));
+          const body=el('div','ol-reading-body');
+          if(entry.example) body.append(el('h4','','操作步骤'));
+          const list=el('ol');for(const step of entry.steps) list.append(el('li','',step));body.append(list);
+          if(entry.example) {
+            body.append(el('h4','','实操示例'),el('p','ol-example',entry.example),
+              el('h4','','注意事项'),el('p','ol-caution',entry.caution));
+            const tool=el('a','ol-related-tool','打开关联工具 →');tool.href='#'+entry.tool;body.append(tool);
+          }
+          details.append(body);
+          card.append(details);
+          
         }
-        footer.append(external('参考来源 ↗',entry.url,'ol-guide-source'));card.append(footer);
+        footer.append(external('官方参考 ↗',entry.url,'ol-guide-source'));card.append(footer);
         return card;
       }));
       if(!visible.length) grid.append(el('p','ol-empty','没有找到匹配的指南，请尝试其他关键词或主题。'));
