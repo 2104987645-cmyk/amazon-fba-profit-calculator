@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const { solveTargetPrice } = require('../target-price.js');
+const { calculate } = require('../calculator.js');
+const base = { exchangeRate: 1, productCost: 60, freight: 0, duty: 0, customsClearance: 0, returnRate: 0, referralRate: 10, acos: 10 };
+assert.equal(solveTargetPrice(base, 20).price, 100);
+const taxed = { ...base, vatRate: 20, includesVat: true, discountRate: 10 };
+const result = solveTargetPrice(taxed, 20);
+assert.ok(calculate({ ...taxed, sellingPrice: result.price }).netMargin >= 20 - 1e-9);
+assert.ok(calculate({ ...taxed, sellingPrice: result.price - 0.01 }).netMargin < 20);
+assert.equal(solveTargetPrice(base, 90).price, null);
+assert.equal(solveTargetPrice({ ...base, adMode: 'cpc', cvr: 0 }, 20).price, null);
+const cpc = { ...base, adMode: 'cpc', cpc: 1, cvr: 10 };
+assert.equal(solveTargetPrice(cpc, 20).price, 100);

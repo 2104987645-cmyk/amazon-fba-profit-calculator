@@ -114,6 +114,11 @@
       </aside>
     </section>
 
+    <section class="dashboard-section" id="target-price-section">
+      <div class="block-heading"><span>◎</span><div><h2>目标售价反推</h2><p>按当前成本、税费和广告参数计算达到目标净利率的最低标价。</p></div></div>
+      <label class="field"><span>目标净利率（%）</span><div class="input-wrap"><input id="targetMargin" type="number" min="0" max="99.99" step="0.01" value="20"></div></label>
+      <div class="metric-grid"><article><span>最低标价</span><strong id="targetPrice">—</strong></article><article><span>说明</span><strong id="targetPriceNote">—</strong></article></div>
+    </section>
     <section class="dashboard-section" id="break-even-section">
       <div class="block-heading"><span>05</span><div><h2>盈亏平衡分析</h2><p>在其他输入保持不变时的单件盈亏安全边界</p></div></div>
       <div class="metric-grid five">
@@ -168,7 +173,8 @@
   <script src="exchange-rate-service.js?v=20260917-2"></script>
   <script src="product-record.js?v=20260918-4"></script>
   <script src="calculator.js?v=20260917-1"></script>
-  <script src="script.js?v=20260918-4"></script>
+  <script src="target-price.js?v=1"></script>
+  <script src="script.js?v=20260918-5"></script>
   <script src="inventory-engine.js?v=20260917-1"></script>
   <script src="inventory.js?v=20260917-1"></script>
   <script src="profitability-engine.js?v=20260917-1"></script>
