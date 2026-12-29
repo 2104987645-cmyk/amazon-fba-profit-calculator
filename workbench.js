@@ -25,14 +25,21 @@
   };
 
   const modules = [
-    ['01', '批量选品分析', 'Batch Product Analysis', '批量导入 Amazon 产品数据，进行清洗、分类、筛选和市场机会分析。', '/research/batch', false],
-    ['02', '竞品 / ASIN 分析', 'Competitor & ASIN Analysis', '集中研究候选 ASIN 的价格、销量、评论、竞争结构和产品表现。', '/products/competitors', false],
-    ['03', 'VOC 评论分析', 'Voice of Customer', '分析竞品评论中的高频痛点、购买动机、差评原因和产品改进机会。', '/products/voc', false],
-    ['04', 'FBA真实利润模拟器', 'FBA Profit Simulator', '计算真实单件利润、利润率、ROI、广告盈亏平衡和压力测试。', '/profit', true],
-    ['05', '生命周期分析', 'Lifecycle Analysis', '结合历史销量、BSR、关键词趋势等数据判断产品和市场生命周期。', '/products/lifecycle', false],
-    ['06', '库存与补货分析', 'Inventory & Restock', '合并 FBA 与 AWD 库存报告，识别缺货、补货与积压风险。', '/inventory', true],
-    ['07', '广告与利润分析', 'Advertising & Profitability', '按 SKU 分析 ACoS、TACoS、利润与可量化利润流失。', '/profitability', true],
-    ['08', '决策中心', 'Decision Center', '未来汇总市场、竞争、VOC、利润和风险信息形成统一选品决策。', '/decision', false]
+    ['01','FBA真实利润模拟器','FBA Profit Simulator','测算单件利润、目标售价、FBA费用、广告盈亏边界与压力情景。','/profit',true,6],
+    ['02','广告与利润分析','Advertising & Profitability','按 SKU 分析 ACoS、TACoS、利润与可量化的利润流失。','/profitability',true,8],
+    ['03','库存与补货分析','Inventory & Restock','合并 FBA 与 AWD 库存报告，识别缺货、补货和积压风险。','/inventory',true,7],
+    ['04','卖家实用工具','Seller Toolkit','使用单位换算、FBA费用查询、跨境翻译与补货模拟工具。','/tools',true,3],
+    ['05','Amazon运营资料中心','Operations Library','按运营主题查找站内指南、操作清单和第三方文档入口。','/knowledge',true,10],
+    ['06','高阶运营知识库','Advanced Training Notes','检索训练笔记，双栏对照原页与清晰正文，按目录同步跳转。','/knowledge/training',true,11],
+    ['07','FBA 运营流程导航','FBA Operations Guide','沿运营流程查找各阶段任务、关键检查点与相关工具。','/knowledge/fba-flow',true,12],
+    ['08','跨境资源导航','Cross-Border Resources','按类别浏览跨境电商资源与常用平台入口。','/resources',true,9],
+    ['09','批量选品分析','Batch Product Analysis','计划支持产品数据清洗、分类与筛选。','/research/batch',false,0],
+    ['10','市场研究','Market Research','计划汇总需求趋势、市场规模与竞争结构。','/research/market',false,1],
+    ['11','候选产品库','Product Library','计划集中管理候选产品与 Product ID / ASIN。','/products',false,3],
+    ['12','竞品 / ASIN 分析','Competitor & ASIN Analysis','计划整理竞品价格、评论和产品表现。','/products/competitors',false,4],
+    ['13','VOC 评论分析','Voice of Customer','计划分析评论中的痛点与购买动机。','/products/voc',false,2],
+    ['14','生命周期分析','Lifecycle Analysis','计划结合销量、BSR和趋势观察产品生命周期。','/products/lifecycle',false,5],
+    ['15','决策中心','Decision Center','计划汇总市场、竞争、利润和风险信息。','/decision',false,8]
   ];
 
   function brandMark() {
@@ -109,7 +116,10 @@
     ['#dff1e3','#28734a','M12 3v18M16 7c-5-4-12 2-5 5s6 9-3 6M3 21h18'],
     ['#ffebdf','#a25532','M3 8l9-5 9 5v10l-9 4-9-4zM3 8l9 5 9-5M12 13v9'],
     ['#e6e8fc','#555daa','M4 19V5M4 19h16M7 15l4-4 3 2 6-7M16 6h4v4'],
-    ['#e0f0fa','#31728e','M12 3l8 4v5c0 5-4 8-8 10-4-2-8-5-8-10V7zM8 12l3 3 5-6']
+    ['#e0f0fa','#31728e','M12 3l8 4v5c0 5-4 8-8 10-4-2-8-5-8-10V7zM8 12l3 3 5-6'],
+    ['#e5f1e4','#397650','M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14'],
+    ['#e2f1ed','#277362','M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'],
+    ['#f8eadb','#9d6030','M4 6h12l-3-3m3 3-3 3M20 18H8l3-3m-3 3 3 3']
   ];
   function moduleIcon(index) {
     const [bg,fg,path]=moduleArt[index]||moduleArt[0];
@@ -118,9 +128,10 @@
 
   function dashboardMarkup() {
     return `<section class="dashboard-page route-page">
-      <header class="dashboard-intro"><div><p>AMAZON SELLER WORKBENCH</p><h1>亚马逊选品与运营工作台</h1><span>从市场发现、产品研究、VOC、利润测算到采购决策的一体化工作台。</span></div><div class="dashboard-artwork" aria-hidden="true">${dashboardArtwork()}</div></header>
-      <section class="dashboard-start"><div><small>开始新的产品研究</small><h2>选择下一步工作</h2></div><div><a class="button secondary dashboard-flow-link" href="#/knowledge/fba-flow">FBA 运营流程导航 →</a><a class="button secondary" href="#/resources">跨境资源导航</a><a class="button secondary" href="#/data/import">导入产品数据</a><a class="button primary" href="#/profit">打开利润模拟器</a></div></section>
-      <section class="module-section"><div class="module-heading"><h2>工作模块</h2><span>利润、库存与广告经营分析工具</span></div><div class="module-grid">${modules.map((item,index) => `<article class="module-card ${item[5] ? 'is-available' : ''}"><div class="module-card-top"><span class="module-icon">${moduleIcon(index)}</span><span class="status ${item[5] ? 'available' : 'soon'}">${item[5] ? 'Available' : 'Coming Soon'}</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">${item[5] ? '打开工具' : '查看模块'}</a></article>`).join('')}</div></section>
+      <header class="dashboard-intro"><div><p>AMAZON SELLER WORKBENCH</p><h1>亚马逊选品与运营工作台</h1><span>集中使用利润测算、广告与库存分析，以及 FBA 运营资料和流程工具。</span></div><div class="dashboard-artwork" aria-hidden="true">${dashboardArtwork()}</div></header>
+      <section class="dashboard-start"><div><small>常用入口</small><h2>快速开始</h2></div><div><a class="button secondary dashboard-flow-link" href="#/knowledge/fba-flow">FBA 运营流程导航 →</a><a class="button secondary" href="#/resources">跨境资源导航</a><a class="button secondary" href="#/knowledge/training">高阶运营知识库</a><a class="button primary" href="#/profit">打开利润模拟器</a></div></section>
+      <section class="module-section"><div class="module-heading"><h2>工作模块</h2><span>已上线 · ${modules.filter(m=>m[5]).length} 个模块</span></div><div class="module-grid">${modules.filter(m=>m[5]).map(item => `<article class="module-card is-available"><div class="module-card-top"><span class="module-icon">${moduleIcon(item[6])}</span><span class="status available">可用</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">打开模块 →</a></article>`).join('')}</div></section>
+      <details class="planned-modules"><summary><strong>规划中的模块</strong><span>${modules.filter(m=>!m[5]).length} 个</span></summary><div class="module-grid">${modules.filter(m=>!m[5]).map(item => `<article class="module-card"><div class="module-card-top"><span class="module-icon">${moduleIcon(item[6])}</span><span class="status soon">规划中</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">查看规划 →</a></article>`).join('')}</div></details>
       <div id="dashboardIntelligence" class="dashboard-intelligence-host"></div>
     </section>`;
   }
@@ -269,5 +280,6 @@
   if (!location.hash) history.replaceState(null, '', '#/');
   renderRoute();
 })();
+
 
 
