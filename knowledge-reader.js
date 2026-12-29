@@ -33,6 +33,14 @@
     const start=positions[at],end=positions[Math.min(positions.length-1,at+q.length-1)]+1;
     return {before:text.slice(Math.max(0,start-36),start).replace(/\s+/g,' '),match:text.slice(start,end).replace(/\s+/g,' '),after:text.slice(end,end+55).replace(/\s+/g,' ')};
   }
+  function candidatePages(index,query,total){
+    const chars=Array.from(compact(query));if(!chars.length)return [];
+    const keys=chars.length===1?chars:[...new Set(chars.slice(0,-1).map((c,i)=>c+chars[i+1]))];
+    const lists=keys.map(k=>Object.prototype.hasOwnProperty.call(index,k)?index[k]:[]).sort((a,b)=>a.length-b.length);
+    if(!lists.length||!lists[0].length)return [];
+    const rest=lists.slice(1).map(a=>new Set(a));
+    return lists[0].filter(n=>n>=1&&n<=total&&rest.every(set=>set.has(n)));
+  }
   function searchTopics(query='',category=''){
     const q=compact(query);
     return groups.flatMap(([group,items])=>items.map(([title,principle,steps,caution])=>({group,title,principle,steps:steps.split('|'),caution})))
@@ -43,7 +51,7 @@
     const link=(label,href)=>{const n=el('a','kr-link',label);n.href=href;return n;};
     const page=el('section','kr-page'),crumb=el('nav','kr-crumb');
     crumb.setAttribute('aria-label','当前位置');crumb.append(link('运营资料中心','#/knowledge'),el('span','',' / 高阶运营知识库'));
-    const hero=el('header','kr-hero');hero.append(el('p','kr-kicker','AMAZON KNOWLEDGE LIBRARY'),el('h1','','高阶运营知识库'),el('p','','查阅站内专题，或直接搜索完整训练笔记并查看原页。'));
+    const hero=el('header','kr-hero');hero.append(el('p','kr-kicker','AMAZON KNOWLEDGE LIBRARY'),el('h1','','高阶运营知识库'),el('p','','查阅站内专题，或搜索训练笔记并逐页阅读。'));
     const tabs=el('nav','kr-tabs');tabs.setAttribute('aria-label','知识库视图');
     const topicsTab=el('button','kr-tab','站内专题'),localTab=el('button','kr-tab','完整笔记');
     topicsTab.type=localTab.type='button';tabs.append(topicsTab,localTab);
@@ -51,7 +59,7 @@
     let current='topics';
     function switchTab(which){current=which;topics.hidden=which!=='topics';local.hidden=which!=='local';topicsTab.setAttribute('aria-pressed',String(which==='topics'));localTab.setAttribute('aria-pressed',String(which==='local'));}
     topicsTab.onclick=()=>switchTab('topics');localTab.onclick=()=>switchTab('local');
-    const importShortcut=el('button','kr-hero-action','查看完整笔记');importShortcut.type='button';importShortcut.onclick=()=>switchTab('local');hero.append(importShortcut);
+    const importShortcut=el('button','kr-hero-action','查看在线笔记');importShortcut.type='button';importShortcut.onclick=()=>switchTab('local');hero.append(importShortcut);
     const topicSearch=el('input','kr-search');topicSearch.type='search';topicSearch.placeholder='搜索 CPC、关键词、售后等';topicSearch.setAttribute('aria-label','搜索站内专题');
     const cats=el('nav','kr-cats');cats.setAttribute('aria-label','专题分类');
     const count=el('p','kr-muted');count.setAttribute('aria-live','polite');
@@ -74,99 +82,46 @@
     }
     topicSearch.oninput=renderTopics;
     const intro=el('div','kr-import');
-    intro.append(el('h2','','亚马逊高阶训练营笔记'),el('p','','完整笔记可直接检索。目录页码跳转到 PDF 原页，查看图表时会加载原文件。'));
-    const status=el('p','kr-muted');status.setAttribute('aria-live','polite');
-    const controls=el('div','kr-controls');
-    const preview=el('button','kr-secondary','查看原页图表');preview.type='button';
-    const prepare=el('button','kr-secondary','准备下载原 PDF');prepare.type='button';
-    const download=el('a','kr-link','下载完整 PDF');download.download='亚马逊高阶训练营笔记.pdf';download.hidden=true;
-    controls.append(preview,prepare,download);intro.append(controls,status);local.append(intro);
+    intro.append(el('h2','','亚马逊高阶训练营笔记'),el('p','','在线逐页阅读，支持目录跳转与全文检索。页面不提供整份 PDF 下载。'));
+    const status=el('p','kr-muted');status.setAttribute('aria-live','polite');intro.append(status);local.append(intro);
     const reader=el('div','kr-reader');reader.hidden=true;local.append(reader);
     const side=el('aside','kr-side'),docArea=el('section','kr-doc');reader.append(side,docArea);
     const docTitle=el('h2','kr-doc-title'),pageControls=el('div','kr-controls');
     const prev=el('button','kr-secondary','上一页'),next=el('button','kr-secondary','下一页');
-    const pageInput=el('input','kr-page-input');pageInput.type='number';pageInput.min='1';pageInput.setAttribute('aria-label','PDF 物理页码');
-    const pageLabel=el('span','kr-muted');[prev,next].forEach(b=>b.type='button');
-    pageControls.append(prev,pageInput,pageLabel,next);
-    const canvas=el('canvas','kr-canvas');canvas.hidden=true;canvas.setAttribute('aria-label','PDF 原页');
-    const textBody=el('pre','kr-page-text');
-    docArea.append(docTitle,pageControls,canvas,el('h3','','本页文字'),textBody);
+    const pageInput=el('input','kr-page-input');pageInput.type='number';pageInput.min='1';pageInput.setAttribute('aria-label','阅读页码');
+    const pageLabel=el('span','kr-muted');[prev,next].forEach(b=>b.type='button');pageControls.append(prev,pageInput,pageLabel,next);
+    const picture=el('img','kr-page-image');picture.alt='笔记原页';picture.hidden=true;
+    const textDetails=el('details','kr-text');textDetails.append(el('summary','','查看本页文字'));
+    const textBody=el('pre','kr-page-text');textDetails.append(textBody);
+    docArea.append(docTitle,pageControls,picture,textDetails);
     const localSearch=el('input','kr-search');localSearch.type='search';localSearch.placeholder='搜索笔记全文';localSearch.setAttribute('aria-label','搜索笔记全文');
     const results=el('div','kr-results'),toc=el('div','kr-toc'),resultCount=el('p','kr-muted');
     side.append(localSearch,resultCount,results,el('h3','','文档目录'),toc);
-    let index=null,indexPromise=null,pdf=null,pdfPromise=null,pageNumber=1,renderTask=null,renderSeq=0,resultLimit=100;
+    let meta=null,grams=null,pageNumber=1,viewSeq=0,searchSeq=0,timer=null,resultLimit=100;
+    const textCache=new Map();
     const asset=name=>new URL('./assets/notes/'+name,document.baseURI).href;
-    async function ensureIndex(){
-      if(index)return index;if(indexPromise)return indexPromise;
-      status.textContent='正在加载全文索引…';
-      indexPromise=(async()=>{
-        const response=await fetch(asset('index.json'));if(!response.ok)throw Error('索引加载失败');
-        const data=await response.json();if(!Array.isArray(data.pages)||!Array.isArray(data.contents))throw Error('索引格式错误');
-        index=data;reader.hidden=false;docTitle.textContent=data.title;showToc();showResults();jump(1);
-        status.textContent='已加载 '+data.pages.length+' 页文字、'+data.contents.length+' 条目录。';return data;
-      })().catch(e=>{status.textContent='全文索引加载失败，请刷新页面重试。';throw e;}).finally(()=>{indexPromise=null;});
-      return indexPromise;
-    }
-    async function ensurePdf(){
-      if(pdf)return pdf;if(pdfPromise)return pdfPromise;
-      pdfPromise=(async()=>{
-        const data=await ensureIndex();
-        const chunks=[];
-        for(let i=0;i<data.parts.length;i++){
-          status.textContent='正在下载原 PDF '+(i+1)+' / '+data.parts.length+' 部分…';
-          const response=await fetch(asset(data.parts[i]));if(!response.ok)throw Error('原文件下载失败');
-          chunks.push(await response.arrayBuffer());
-        }
-        const blob=new Blob(chunks,{type:'application/pdf'});if(blob.size!==data.size)throw Error('文件长度不符');
-        const bytes=new Uint8Array(await blob.arrayBuffer());
-        if(window.crypto&&crypto.subtle){
-          const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-          const hex=Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('');
-          if(hex!==data.sha256)throw Error('文件校验失败');
-        }
-        const lib=await import('./vendor/pdfjs/pdf.min.mjs');
-        lib.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.mjs',document.baseURI).href;
-        pdf=await lib.getDocument({data:bytes,isEvalSupported:false,useSystemFonts:true}).promise;
-        download.href=URL.createObjectURL(blob);download.hidden=false;prepare.hidden=true;
-        status.textContent='原 PDF 已加载，可查看原页或下载。';return pdf;
-      })().catch(e=>{status.textContent='原 PDF 加载失败，请稍后重试。';throw e;}).finally(()=>{pdfPromise=null;});
-      return pdfPromise;
-    }
-    async function renderPage(){
-      if(!pdf)return;const seq=++renderSeq,n=pageNumber;
-      if(renderTask){try{renderTask.cancel();}catch(_){}renderTask=null;}
-      try{
-        const p=await pdf.getPage(n);if(seq!==renderSeq)return;
-        const base=p.getViewport({scale:1}),width=Math.min(1100,Math.max(280,docArea.clientWidth-24));
-        const ratio=Math.min(2,window.devicePixelRatio||1),scale=Math.min(2,width/base.width)*ratio;
-        const viewport=p.getViewport({scale});canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-        canvas.style.width=Math.round(viewport.width/ratio)+'px';canvas.hidden=false;
-        renderTask=p.render({canvas,canvasContext:canvas.getContext('2d'),viewport});
-        await renderTask.promise;if(seq===renderSeq)renderTask=null;
-      }catch(e){if(e.name!=='RenderingCancelledException'&&seq===renderSeq)status.textContent='原页渲染失败，可下载 PDF 查看。';}
-    }
-    function jump(n){
-      if(!index)return;pageNumber=Math.max(1,Math.min(index.pages.length,Number(n)||1));
-      pageInput.value=pageNumber;pageLabel.textContent='/ '+index.pages.length+' 页';
-      prev.disabled=pageNumber===1;next.disabled=pageNumber===index.pages.length;
-      textBody.textContent=index.pages[pageNumber-1]||'本页暂无可提取文字。';
-      if(pdf)renderPage();
-    }
-    function showResults(){
-      results.replaceChildren();const q=localSearch.value.trim();
-      if(!q){resultCount.textContent='共 '+index.pages.length+' 页';return;}
-      const matches=[];index.pages.forEach((s,i)=>{const m=matchPage(s,q);if(m)matches.push([i+1,m]);});
-      resultCount.textContent='找到 '+matches.length+' 页，显示 '+Math.min(matches.length,resultLimit)+' 页';
-      for(const [n,m] of matches.slice(0,resultLimit)){
-        const b=el('button','kr-result');b.type='button';
-        const snippet=el('span','',m.before);snippet.append(el('mark','',m.match),document.createTextNode(m.after));
-        b.append(el('strong','','第 '+n+' 页'),snippet);b.onclick=()=>jump(n);results.append(b);
+    const pageId=n=>String(n).padStart(3,'0');
+    async function fetchJson(name){const r=await fetch(asset(name));if(!r.ok)throw Error('加载失败');return r.json();}
+    async function pageText(n){
+      if(!textCache.has(n)){
+        const pending=fetchJson('pages/'+pageId(n)+'-text.json').then(x=>x.text).catch(e=>{textCache.delete(n);throw e;});
+        textCache.set(n,pending);
       }
-      if(matches.length>resultLimit){const more=el('button','kr-secondary','显示更多结果');more.type='button';more.onclick=()=>{resultLimit+=100;showResults();};results.append(more);}
+      return textCache.get(n);
+    }
+    async function jump(n){
+      if(!meta)return;const seq=++viewSeq;pageNumber=Math.max(1,Math.min(meta.pages,Math.floor(Number(n)||1)));
+      const p=pageNumber;pageInput.value=p;pageLabel.textContent='/ '+meta.pages+' 页';
+      prev.disabled=p===1;next.disabled=p===meta.pages;picture.hidden=true;picture.removeAttribute('src');textBody.textContent='正在加载本页…';
+      try{
+        const [encoded,txt]=await Promise.all([fetchJson('pages/'+pageId(p)+'-image.json'),pageText(p)]);
+        if(seq!==viewSeq)return;
+        picture.src='data:image/webp;base64,'+encoded;picture.alt='笔记第 '+p+' 页';picture.hidden=false;textBody.textContent=txt||'本页暂无文字。';
+      }catch(_){if(seq===viewSeq){textBody.textContent='本页加载失败，请重试。';status.textContent='页面加载失败，请检查网络后重新选择页码。';}}
     }
     function showToc(){
       toc.replaceChildren();let section=null;
-      for(const item of index.contents){
+      for(const item of meta.contents){
         if(/第[一二三四五六七八九十\d]+章/.test(item.title)){
           section=el('details','kr-toc-section');section.append(el('summary','',item.title));
           const b=el('button','kr-toc-item','跳到本章 · '+item.page);b.type='button';b.onclick=()=>jump(item.page);section.append(b);toc.append(section);
@@ -175,13 +130,43 @@
         }
       }
     }
-    preview.onclick=async()=>{try{await ensurePdf();await renderPage();}catch(_){}};
-    prepare.onclick=async()=>{try{await ensurePdf();}catch(_){}};
+    async function searchPages(){
+      const seq=++searchSeq,q=localSearch.value.trim();results.replaceChildren();
+      if(!q){resultCount.textContent='共 '+meta.pages+' 页';return;}
+      resultCount.textContent='正在检索…';
+      const candidates=candidatePages(grams,q,meta.pages),matches=[];let cursor=0;
+      async function worker(){
+        while(cursor<candidates.length&&seq===searchSeq){
+          const n=candidates[cursor++];
+          try{const t=await pageText(n),m=matchPage(t,q);if(m)matches.push([n,m]);}catch(_){}
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(8,candidates.length)},worker));
+      if(seq!==searchSeq)return;matches.sort((a,b)=>a[0]-b[0]);
+      function display(){
+        results.replaceChildren();resultCount.textContent='找到 '+matches.length+' 页，显示 '+Math.min(matches.length,resultLimit)+' 页';
+        for(const [n,m] of matches.slice(0,resultLimit)){
+          const b=el('button','kr-result');b.type='button';const snippet=el('span','',m.before);
+          snippet.append(el('mark','',m.match),document.createTextNode(m.after));b.append(el('strong','','第 '+n+' 页'),snippet);
+          b.onclick=()=>jump(n);results.append(b);
+        }
+        if(matches.length>resultLimit){const more=el('button','kr-secondary','显示更多结果');more.type='button';more.onclick=()=>{resultLimit+=100;display();};results.append(more);}
+      }
+      display();
+    }
+    async function ensureIndex(){
+      status.textContent='正在加载目录与搜索索引…';
+      try{
+        [meta,grams]=await Promise.all([fetchJson('meta.json'),fetchJson('search.json')]);
+        reader.hidden=false;docTitle.textContent=meta.title;showToc();searchPages();jump(1);
+        status.textContent='已加载 '+meta.pages+' 页、'+meta.contents.length+' 条目录。';
+      }catch(_){status.textContent='知识库加载失败，请刷新页面重试。';}
+    }
     prev.onclick=()=>jump(pageNumber-1);next.onclick=()=>jump(pageNumber+1);pageInput.onchange=()=>jump(pageInput.value);
-    localSearch.oninput=()=>{if(index){resultLimit=100;showResults();}};
+    localSearch.oninput=()=>{resultLimit=100;searchSeq++;clearTimeout(timer);timer=setTimeout(searchPages,250);};
     page.append(crumb,hero,tabs,topics,local);host.replaceChildren(page);switchTab('local');renderTopics();ensureIndex().catch(()=>{});
   }
-  return {textOf,parseContents,matchPage,searchTopics,mount};
+  return {textOf,parseContents,matchPage,candidatePages,searchTopics,mount};
 })([
   [
     "搜索与发现",

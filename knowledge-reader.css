@@ -43,3 +43,5 @@
 
 .kr-page-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:14px;line-height:1.75;color:#344e3c}
 .kr-doc h3{font-size:15px;margin:12px 0 4px}.kr-doc .kr-controls{margin:10px 0}.kr-page [hidden]{display:none!important}
+
+.kr-page-image{display:block;max-width:100%;height:auto;margin:12px auto;border:1px solid #dbe5dc;background:white}.kr-page [hidden]{display:none!important}

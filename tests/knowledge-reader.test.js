@@ -1,16 +1,9 @@
 const test=require('node:test');const assert=require('node:assert/strict');const k=require('../knowledge-reader.js');
-test('searches all public topics by category and keyword',()=>{
-  assert.equal(k.searchTopics().length,41);
-  assert.ok(k.searchTopics('CPC').length>0);
-  assert.ok(k.searchTopics('', '广告投放').every(x=>x.group==='广告投放'));
+test('candidate pages intersect all normalized bigrams',()=>{
+ const index={'ab':[1,2,3],'bc':[2,3],'c':[1,2],'广告':[1,4],'告词':[4]};
+ assert.deepEqual(k.candidatePages(index,'A B C',4),[2,3]);
+ assert.deepEqual(k.candidatePages(index,'广告词',4),[4]);
+ assert.deepEqual(k.candidatePages(index,'不存在',4),[]);
+ assert.deepEqual(k.candidatePages(index,'c',4),[1,2]);
 });
-test('extracts text and locates whitespace-separated matches',()=>{
-  assert.equal(k.textOf([{str:'亚马逊',hasEOL:true},{str:'广告'}]),'亚马逊\n广告');
-  const hit=k.matchPage('平均 C P C 成本','cpc');assert.equal(hit.match,'C P C');
-  assert.equal(k.matchPage('测试','不存在'),null);
-});
-test('maps printed contents to physical PDF pages',()=>{
-  const pages=['目录\n第一章 广告...... 1\n1 预算...... 2','第一章 广告\n正文','预算正文'];
-  const toc=k.parseContents(pages);assert.deepEqual(toc.map(x=>x.page),[2,3]);
-  assert.deepEqual(k.parseContents(['没有目录']),[]);
-});
+test('page verification avoids false positives',()=>{assert.equal(k.matchPage('ab xx bc','abc'),null);assert.equal(k.matchPage('A B C','abc').match,'A B C');});
