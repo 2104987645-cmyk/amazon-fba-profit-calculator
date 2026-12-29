@@ -90,7 +90,7 @@
     catalog.append(catalogArt,el('span','','浏览第三方文档'),el('span','ol-catalog-arrow','↗'));
     catalog.setAttribute('aria-label','浏览第三方文档（在新窗口打开 amzlink.top）');
     const flow=el('a','ol-flow-entry','FBA 运营流程导航 →');flow.href='#/knowledge/fba-flow';
-    const training=el('a','ol-flow-entry','高阶运营训练营 →');training.href='#/knowledge/training';
+    const training=el('a','ol-flow-entry','高阶运营知识库 →');training.href='#/knowledge/training';
     side.append(training,flow,catalog,el('p','ol-catalog-note','第三方目录将在新窗口打开'));
     hero.append(copy,side);
     const categories=el('section','ol-category-section');
