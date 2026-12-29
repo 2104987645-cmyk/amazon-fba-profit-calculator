@@ -89,7 +89,8 @@
     catalogArt.innerHTML='<rect x="2" y="2" width="36" height="36" rx="9" fill="#214f3b"/><rect x="8" y="9" width="19" height="24" rx="3" fill="#77b6d9" transform="rotate(-9 17 21)"/><path d="M15 7h11l6 6v18a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="#fff0ad"/><path d="M26 7v7h6" fill="#e6a548"/><path d="M17 19h11M17 23h11M17 27h7" fill="none" stroke="#526c4b" stroke-width="1.8" stroke-linecap="round"/>';
     catalog.append(catalogArt,el('span','','浏览第三方文档'),el('span','ol-catalog-arrow','↗'));
     catalog.setAttribute('aria-label','浏览第三方文档（在新窗口打开 amzlink.top）');
-    side.append(catalog,el('p','ol-catalog-note','外部资料目录 · 新窗口打开'));
+    const flow=el('a','ol-flow-entry','FBA 运营流程导航 →');flow.href='#/knowledge/fba-flow';
+    side.append(flow,catalog,el('p','ol-catalog-note','第三方目录将在新窗口打开'));
     hero.append(copy,side);
     const categories=el('section','ol-category-section');
     const categoryHeader=el('div','ol-section-heading');categoryHeader.append(el('h2','','按主题浏览'),el('span','','选择一个运营领域'));

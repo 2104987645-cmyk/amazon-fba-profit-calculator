@@ -12,6 +12,7 @@
     '/profit': { type: 'profit', title: 'FBA真实利润模拟器', topbar: '利润与风险', context: 'FBA Profit Simulator' },
     '/profitability': { type: 'profitability', title: '广告与利润分析', topbar: '广告与利润', context: 'Advertising & Profitability' },
     '/inventory': { type: 'inventory', title: '库存与补货分析', topbar: '库存与补货', context: 'Inventory & Restock' },
+    '/knowledge/fba-flow': { type: 'fba-flow', title: 'FBA 运营流程导航', topbar: 'FBA 运营流程', context: 'FBA Operations' },
     '/knowledge': { type: 'knowledge', title: 'Amazon运营资料中心', topbar: 'Amazon运营资料中心', context: 'Operations Library' },
     '/tools': { type: 'seller-tools', tool: 'units', title: '卖家实用工具', context: 'Seller Toolkit' },
     '/tools/fees': { type: 'seller-tools', tool: 'fees', title: 'FBA 费用查询', context: 'FBA Fee Lookup' },
@@ -146,6 +147,12 @@
       resourceHost.className = 'route-page';
       view.prepend(resourceHost);
       window.CrossBorderResourcesUI.mount(resourceHost);
+    }
+    else if (route.type === 'fba-flow') {
+      const flowHost = document.createElement('div');
+      flowHost.className = 'route-page';
+      view.prepend(flowHost);
+      window.FbaFlow.mount(flowHost);
     }
     else if (route.type === 'knowledge') {
       const knowledgeHost = document.createElement('div');
