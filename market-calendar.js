@@ -53,11 +53,12 @@
     if (!intro || root.document.getElementById('marketCalendar')) return;
     const el=root.document.createElement('section');
     el.id='marketCalendar'; el.className='market-calendar'; el.setAttribute('aria-label','全球站点时间与节日');
-    el.innerHTML='<div class="mc-clocks" aria-label="全球站点时间"></div><div class="mc-events"><div class="mc-week"></div><div class="mc-holidays"></div><button type="button" class="mc-toggle" aria-expanded="false">节日详情</button></div><div class="mc-details" hidden></div>';
+    el.innerHTML='<div class="mc-world"><div class="mc-heading"><div><span class="mc-eyebrow">WORLD CLOCK</span><h2>全球实时钟</h2></div><span class="mc-live"><i aria-hidden="true"></i>实时更新</span></div><div class="mc-clocks" aria-label="全球站点时间"></div><p class="mc-caption">站点当地时间 · 自动适配夏令时</p></div><div class="mc-events"><div class="mc-week"></div><div class="mc-holidays"></div><button type="button" class="mc-toggle" aria-expanded="false">节日详情</button></div><div class="mc-details" hidden></div>';
     const clocks=el.querySelector('.mc-clocks');
     zones.forEach(([flag,name,zone],i)=>{
       const item=root.document.createElement('div');item.className='mc-clock';item.title=zone;
-      item.innerHTML='<span class="mc-flag" aria-hidden="true">'+flag+'</span><span class="mc-city">'+name+'</span><time data-clock="'+i+'"></time>';
+      const cities=['上海 / 北京','纽约','洛杉矶','伦敦','柏林','东京'];
+      item.innerHTML='<div class="mc-clock-label"><span class="mc-flag" aria-hidden="true">'+flag+'</span><span class="mc-city">'+name+'</span><span class="mc-location">'+cities[i]+'</span></div><time data-clock="'+i+'"></time><span class="mc-date" data-clock-date="'+i+'"></span>';
       clocks.append(item);
     });
     el.querySelector('.mc-toggle').addEventListener('click',()=>{
@@ -73,9 +74,13 @@
     formatters.forEach((f,i)=>{
       const p=parts(f,now);if(i===0)beijing=p;
       const t=el.querySelector('[data-clock="'+i+'"]');
-      const value=p.month+'-'+p.day+' '+p.hour+':'+p.minute+':'+p.second;
+      const value=p.hour+':'+p.minute+':'+p.second;
       if(t.textContent!==value)t.textContent=value;
       t.dateTime=now.toISOString();
+      const date=el.querySelector('[data-clock-date="'+i+'"]');
+      const weekday=['周日','周一','周二','周三','周四','周五','周六'][new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay()];
+      const dateText=(+p.month)+'月'+(+p.day)+'日 '+weekday;
+      if(date.textContent!==dateText)date.textContent=dateText;
     });
     const key=beijing.year+'-'+beijing.month+'-'+beijing.day;if(key===lastDay)return;lastDay=key;
     const y=+beijing.year,m=+beijing.month,d=+beijing.day,week=isoWeek(y,m,d);
