@@ -61,3 +61,19 @@
 .ol-related-tool{display:inline-block;color:var(--ol-accent);font-weight:700;margin-top:5px}
 .ol-guide-card:has(details[open]){grid-column:1/-1}
 .ol-guide-card:has(details[open]) .ol-guide-steps{width:100%}
+
+/* Make the external catalog action easy to find on desktop and mobile. */
+.ol-hero{grid-template-columns:minmax(0,1fr) 270px}
+.ol-hero-side{align-items:stretch;justify-content:center;gap:7px;padding:16px;border:1px solid #ffffff35;border-radius:14px;background:#ffffff0d}
+.ol-catalog-button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:10px 14px;border:1px solid #d5f19c;border-radius:10px;background:#d5f19c;color:#183d2a;text-decoration:none;font-size:17px;font-weight:800;box-shadow:0 4px 12px #0a251d40;transition:background .15s,transform .15s}
+.ol-catalog-button:hover{background:#e5ffc0;transform:translateY(-1px)}
+.ol-catalog-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ol-catalog-button .ol-line-icon{width:21px;height:21px;flex-basis:21px}
+.ol-catalog-arrow{font-size:19px;line-height:1}
+.ol-catalog-note{margin:0;text-align:center;color:#d5e5d7;font-size:12px}
+@media(max-width:700px){
+  .ol-hero{grid-template-columns:1fr}
+  .ol-hero-side{padding:10px;align-items:stretch}
+  .ol-catalog-button{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){.ol-catalog-button{transition:none}}
