@@ -101,6 +101,13 @@
           <label class="field"><span>转化率（CVR）</span><div class="input-wrap"><input id="cvr" type="number" min="0" step="0.1" value="10"><b>%</b></div></label>
           <label class="field"><span>目标 ACoS</span><div class="input-wrap"><input id="targetAcosInput" type="number" min="0" step="0.1" placeholder="未设置"><b>%</b></div><small>留空时安全缓冲显示“未设置”</small></label>
         </div>
+        <div class="section-heading spaced"><div><span>04A</span><h2>广告竞价设置</h2></div></div>
+        <div class="field-grid">
+          <label class="field"><span>测试安全系数</span><div class="input-wrap"><input id="bidSafety" type="number" min="0.01" max="100" step="any" value="80"><b>%</b></div></label>
+          <label class="field"><span>最高广告位加价</span><div class="input-wrap"><input id="bidPlacement" type="number" min="0" step="any" value="0"><b>%</b></div><small>填写计划中最高的广告位加价比例。</small></label>
+          <label class="field"><span>竞价策略</span><div class="input-wrap"><select id="bidStrategy"><option value="down">动态只降低 / 固定竞价</option><option value="updown">动态提高和降低</option></select></div></label>
+          <label class="field"><span>动态竞价最高上调</span><div class="input-wrap"><input id="bidDynamic" type="number" min="0" step="any" value="100" disabled><b>%</b></div><small>按当前站点和广告类型核对最大上调比例。</small></label>
+        </div>
         <div id="adParameterWarning" class="tax-note" hidden></div>
         <div id="returnLossWarning" class="tax-note" hidden></div>
       </form>
@@ -134,6 +141,20 @@
       </aside>
     </section>
 
+    <section class="dashboard-section" id="bid-decision-section">
+      <div class="block-heading"><span>◎</span><div><h2>广告竞价决策器</h2><p>使用上方 CVR、CPC、竞价设置及目标售价区的目标净利率。金额以站点币种表示。</p></div></div>
+      <div class="metric-grid five">
+        <article><span>目标利润 CPC 上限</span><strong id="bidCeiling">—</strong></article>
+        <article><span>保本 CPC 上限</span><strong id="bidBreakEven">—</strong></article>
+        <article><span>安全测试 CPC</span><strong id="bidTest">—</strong></article>
+        <article><span>建议基础竞价上限</span><strong id="bidBase">—</strong></article>
+        <article><span>目标 ACoS 上限</span><strong id="bidAcos">—</strong></article>
+      </div>
+      <div class="tax-note" style="margin-top:16px" role="status"><strong id="bidStatus">—</strong><div>按输入 CPC 预计单件利润率及净利润 <span id="bidExpected">—</span></div></div>
+      <h3>CVR 压力测试</h3>
+      <div class="table-wrap"><table class="sensitivity-table"><thead><tr><th>假设 CVR</th><th>目标 CPC 上限</th><th>安全测试 CPC</th></tr></thead><tbody id="bidStressRows"></tbody></table></div>
+      <p class="tax-note">基础竞价按安全测试 CPC 除以广告位与动态上调的最高叠加倍数估算。其他竞价调整需另行计入。假设每次转化售出一件，且广告归因售价与当前成交价一致。实际 CPC、转化率和归因销售额可能变化。</p>
+    </section>
     <section class="dashboard-section" id="target-price-section">
       <div class="block-heading"><span>◎</span><div><h2>目标售价反推</h2><p>按当前成本、税费和广告参数计算达到目标净利率的最低标价。</p></div></div>
       <label class="field"><span>目标净利率（%）</span><div class="input-wrap"><input id="targetMargin" type="number" min="0" max="99.99" step="0.01" value="20"></div></label>
@@ -197,7 +218,9 @@
   <script src="fba-eu-fees.js?v=20261229-2"></script>
   <script src="fba-fee-engine.js?v=20261229-2"></script>
   <script src="fba-fee-ui.js?v=20261229-2"></script>
-  <script src="script.js?v=20261229-1"></script>
+  <script src="bid-decision-engine.js?v=20261229-1"></script>
+  <script src="bid-decision-ui.js?v=20261229-1"></script>
+  <script src="script.js?v=20261229-2"></script>
   <script src="inventory-engine.js?v=20260917-1"></script>
   <script src="inventory.js?v=20260917-1"></script>
   <script src="profitability-engine.js?v=20260917-1"></script>
