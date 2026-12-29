@@ -19,6 +19,22 @@
     '运营工具':'M14 5a5 5 0 0 0-6 6l-5 6 3 3 6-5a5 5 0 0 0 6-6l-3 3-3-3z',
     '其他平台':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'
   };
+  const palette={
+    '选品研究':['#e1f1e7','#27734e'], 'Listing 优化':['#e4edff','#365fa7'],
+    '广告运营':['#f5e7fa','#854ca2'], 'FBA 物流':['#fff0d9','#a65d19'],
+    '账户运营':['#e1f2f2','#227479'], '品牌与合规':['#fce8df','#a04b2f'],
+    '促销增长':['#fce7ef','#a13b68'], '实操模板':['#e8eafd','#5358a7'],
+    '税务与跨境':['#e3eef5','#376780'], '运营工具':['#e6efe2','#4c7142'],
+    '其他平台':['#f0e9dc','#806133']
+  };
+  const detailIcons={
+    register:'M5 4h14v16H5zM8 8h8M8 12h4M14 16l2 2 4-5',
+    content:'M4 5h16v14H4zM7 9h10M7 13h6M7 16h9',
+    cpc:'M4 18l5-5 4 2 7-9M15 6h5v5M4 21h16',
+    inventory:'M3 8l9-4 9 4v10l-9 4-9-4zM3 8l9 4 9-4M12 12v10',
+    fee:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h4',
+    brand:'M12 3l7 3v6c0 5-4 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-5'
+  };
   function mount(host){
     function el(tag,cls,text){
       const n=document.createElement(tag);
@@ -36,6 +52,23 @@
       path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');
       path.setAttribute('stroke-width','1.7');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
       svg.append(path);return svg;
+    }
+    function badge(category,title='',small=false){
+      const ns='http://www.w3.org/2000/svg';
+      const [bg,fg]=palette[category]||['#e5f0e8','#39634a'];
+      const svg=document.createElementNS(ns,'svg');
+      svg.setAttribute('viewBox','0 0 40 40');svg.setAttribute('aria-hidden','true');
+      svg.setAttribute('class',small?'ol-topic-art ol-topic-art-small':'ol-topic-art');
+      const rect=document.createElementNS(ns,'rect');
+      rect.setAttribute('width','40');rect.setAttribute('height','40');rect.setAttribute('rx','11');rect.setAttribute('fill',bg);
+      const circle=document.createElementNS(ns,'circle');
+      circle.setAttribute('cx','34');circle.setAttribute('cy','5');circle.setAttribute('r','13');circle.setAttribute('fill',fg);circle.setAttribute('opacity','.10');
+      const path=document.createElementNS(ns,'path');
+      const specific=/注册/.test(title)?'register':/CPC|竞价/.test(title)?'cpc':(title.includes('A+')||title.includes('详情页'))?'content':/补货|库存/.test(title)?'inventory':/费用|利润|ACoS/.test(title)?'fee':/备案|账户状况/.test(title)?'brand':'';
+      path.setAttribute('d',detailIcons[specific]||icons[category]||icons.book);
+      path.setAttribute('transform','translate(8 8)');path.setAttribute('fill','none');path.setAttribute('stroke',fg);
+      path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+      svg.append(rect,circle,path);return svg;
     }
     function external(label,url,cls){
       const a=el('a',cls,label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
@@ -73,7 +106,7 @@
     const guides=data.search({source:'guide'});
     for(const category of ['',...data.categories]){
       const b=el('button','ol-category-chip');b.type='button';
-      b.append(icon(category||'book'),el('span','',category||'全部主题'));
+      b.append(badge(category,'',true),el('span','',category||'全部主题'));
       b.addEventListener('click',()=>{selected=category;showAll=true;search.value='';render();});
       chips.append(b);buttons.push([category,b]);
     }
@@ -92,8 +125,11 @@
       all.hidden=Boolean(selected||query);
       grid.replaceChildren(...visible.map(entry=>{
         const card=el('article','ol-guide-card');
-        const tag=el('div','ol-guide-tag');tag.append(icon(entry.category),el('span','',entry.category));
-        card.append(tag,el('h3','',entry.title),el('p','ol-guide-summary',entry.summary));
+        const head=el('div','ol-guide-head');
+        const heading=el('div','ol-guide-heading');
+        heading.append(el('div','ol-guide-tag',entry.category),el('h3','',entry.title));
+        head.append(badge(entry.category,entry.title),heading);
+        card.append(head,el('p','ol-guide-summary',entry.summary));
         const footer=el('div','ol-guide-footer');
         if(entry.steps){
           const details=el('details','ol-guide-steps');

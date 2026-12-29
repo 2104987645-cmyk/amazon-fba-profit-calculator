@@ -77,3 +77,13 @@
   .ol-catalog-button{min-height:48px}
 }
 @media(prefers-reduced-motion:reduce){.ol-catalog-button{transition:none}}
+
+/* Color-coded topic illustrations for quick scanning. */
+.ol-topic-art{display:block;width:46px;height:46px;flex:0 0 46px}
+.ol-topic-art-small{width:23px;height:23px;flex:0 0 23px}
+.ol-category-chip{padding:5px 10px 5px 6px;gap:7px}
+.ol-guide-head{display:flex;align-items:center;gap:11px;min-width:0}
+.ol-guide-heading{min-width:0}
+.ol-guide-heading .ol-guide-tag{margin-bottom:3px}
+.ol-guide-heading h3{margin:0}
+@media(max-width:700px){.ol-topic-art:not(.ol-topic-art-small){width:42px;height:42px;flex-basis:42px}}
