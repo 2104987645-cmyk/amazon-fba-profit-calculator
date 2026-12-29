@@ -82,7 +82,7 @@
     }
     topicSearch.oninput=renderTopics;
     const intro=el('div','kr-import');
-    intro.append(el('h2','','亚马逊高阶训练营笔记'),el('p','','默认显示可调字号的网页正文。图表与截图请切换至原页图表。'));
+    intro.append(el('h2','','亚马逊高阶训练营笔记'),el('p','','原页与清晰正文按页对照。通过目录、搜索或页码跳转时，两栏同步切换。'));
     const status=el('p','kr-muted');status.setAttribute('aria-live','polite');intro.append(status);local.append(intro);
     const reader=el('div','kr-reader');reader.hidden=true;local.append(reader);
     const side=el('aside','kr-side'),docArea=el('section','kr-doc');reader.append(side,docArea);
@@ -91,22 +91,25 @@
     const pageInput=el('input','kr-page-input');pageInput.type='number';pageInput.min='1';pageInput.setAttribute('aria-label','阅读页码');
     const pageLabel=el('span','kr-muted');[prev,next].forEach(b=>b.type='button');pageControls.append(prev,pageInput,pageLabel,next);
     const readingTools=el('div','kr-reading-tools');
-    const textMode=el('button','kr-secondary','正文阅读'),imageMode=el('button','kr-secondary','原页图表');
+    const splitMode=el('button','kr-secondary','双栏对照'),textMode=el('button','kr-secondary','仅正文'),imageMode=el('button','kr-secondary','仅原页');
     const smaller=el('button','kr-secondary','A−'),larger=el('button','kr-secondary','A+');
-    const sizeLabel=el('span','kr-muted');[textMode,imageMode,smaller,larger].forEach(b=>b.type='button');
+    const sizeLabel=el('span','kr-muted');[splitMode,textMode,imageMode,smaller,larger].forEach(b=>b.type='button');
     smaller.setAttribute('aria-label','缩小正文字号');larger.setAttribute('aria-label','放大正文字号');
-    readingTools.append(textMode,imageMode,smaller,larger,sizeLabel);
+    readingTools.append(splitMode,textMode,imageMode,smaller,larger,sizeLabel);
     const textBody=el('article','kr-reflow');textBody.setAttribute('aria-label','本页正文');
     const imageWrap=el('div','kr-image-wrap');imageWrap.hidden=true;
     const picture=el('img','kr-page-image');picture.alt='笔记原页';picture.hidden=true;
-    const zoom=el('button','kr-secondary','放大图表');zoom.type='button';imageWrap.append(zoom,picture);
-    docArea.append(docTitle,pageControls,readingTools,textBody,imageWrap);
+    const zoom=el('button','kr-secondary','放大原页');zoom.type='button';imageWrap.append(zoom,picture);
+    const panes=el('div','kr-compare'),originalPane=el('section','kr-pane kr-original-pane'),textPane=el('section','kr-pane kr-text-pane');
+    const originalHeading=el('h3','kr-pane-heading','原始笔记'),textHeading=el('h3','kr-pane-heading','清晰正文');
+    originalPane.append(originalHeading,imageWrap);textPane.append(textHeading,textBody);panes.append(originalPane,textPane);
+    docArea.append(docTitle,pageControls,readingTools,panes);
     const localSearch=el('input','kr-search');localSearch.type='search';localSearch.placeholder='搜索笔记全文';localSearch.setAttribute('aria-label','搜索笔记全文');
     const results=el('div','kr-results'),toc=el('div','kr-toc'),resultCount=el('p','kr-muted');
     side.append(localSearch,resultCount,results,el('h3','','文档目录'),toc);
     let meta=null,grams=null,pageNumber=1,viewSeq=0,searchSeq=0,timer=null,resultLimit=100;
     const textCache=new Map();
-    let viewMode='text',fontSize=18,zoomed=false;
+    let viewMode='split',fontSize=18,zoomed=false;
     try{const n=Number(localStorage.getItem('seller-notes-font-size'));if([16,18,20,22,24].includes(n))fontSize=n;}catch(_){}
     function applySize(){
       textBody.style.fontSize=fontSize+'px';sizeLabel.textContent=fontSize+' px';
@@ -115,14 +118,20 @@
     }
     smaller.onclick=()=>{fontSize=Math.max(16,fontSize-2);applySize();};
     larger.onclick=()=>{fontSize=Math.min(24,fontSize+2);applySize();};
-    zoom.onclick=()=>{zoomed=!zoomed;imageWrap.classList.toggle('is-zoomed',zoomed);zoom.textContent=zoomed?'恢复适宽':'放大图表';};
+    zoom.onclick=()=>{zoomed=!zoomed;imageWrap.classList.toggle('is-zoomed',zoomed);zoom.textContent=zoomed?'恢复适宽':'放大原页';};
     function applyMode(){
-      textBody.hidden=viewMode!=='text';imageWrap.hidden=viewMode!=='image';
-      textMode.setAttribute('aria-pressed',String(viewMode==='text'));imageMode.setAttribute('aria-pressed',String(viewMode==='image'));
-      smaller.hidden=larger.hidden=sizeLabel.hidden=viewMode!=='text';
+      originalPane.hidden=viewMode==='text';textPane.hidden=viewMode==='image';
+      imageWrap.hidden=viewMode==='text';panes.classList.toggle('kr-single',viewMode!=='split');
+      [splitMode,textMode,imageMode].forEach((b,i)=>b.setAttribute('aria-pressed',String(viewMode===['split','text','image'][i])));
+      smaller.hidden=larger.hidden=sizeLabel.hidden=viewMode==='image';
     }
-    textMode.onclick=()=>{viewMode='text';applyMode();};
-    imageMode.onclick=()=>{viewMode='image';applyMode();loadImage(pageNumber,viewSeq);};
+    function setMode(mode){
+      viewMode=mode;applyMode();
+      if(mode!=='text'&&meta)loadImage(pageNumber,viewSeq);
+    }
+    splitMode.onclick=()=>setMode('split');
+    textMode.onclick=()=>setMode('text');
+    imageMode.onclick=()=>setMode('image');
     applySize();applyMode();
     const asset=name=>new URL('./assets/notes/'+name,document.baseURI).href;
     const pageId=n=>String(n).padStart(3,'0');
@@ -149,15 +158,17 @@
       picture.hidden=true;picture.removeAttribute('src');
       try{
         const encoded=await fetchJson('pages/'+pageId(p)+'-image.json');
-        if(seq!==viewSeq||viewMode!=='image')return;
+        if(seq!==viewSeq||viewMode==='text')return;
         picture.src='data:image/webp;base64,'+encoded;picture.alt='笔记第 '+p+' 页';picture.hidden=false;
       }catch(_){if(seq===viewSeq)status.textContent='原页加载失败，请重新选择页码。';}
     }
-    async function jump(n){
+    async function jump(n,fromNavigation=false){
       if(!meta)return;const seq=++viewSeq;pageNumber=Math.max(1,Math.min(meta.pages,Math.floor(Number(n)||1)));
-      const p=pageNumber;pageInput.value=p;pageLabel.textContent='/ '+meta.pages+' 页';
+      const p=pageNumber;if(fromNavigation&&window.matchMedia('(max-width: 760px)').matches)docArea.scrollIntoView({behavior:'smooth',block:'start'});pageInput.value=p;pageLabel.textContent='/ '+meta.pages+' 页';
       prev.disabled=p===1;next.disabled=p===meta.pages;picture.hidden=true;picture.removeAttribute('src');textBody.textContent='正在加载本页…';
-      if(viewMode==='image')loadImage(p,seq);
+      originalHeading.textContent='原始笔记 · 第 '+p+' 页';textHeading.textContent='清晰正文 · 第 '+p+' 页';
+      originalPane.scrollTop=0;textPane.scrollTop=0;
+      if(viewMode!=='text')loadImage(p,seq);
       try{
         const data=await pageData(p);if(seq!==viewSeq)return;renderText(data);
       }catch(_){if(seq===viewSeq){textBody.textContent='本页加载失败，请重试。';status.textContent='页面加载失败，请检查网络后重新选择页码。';}}
@@ -166,10 +177,10 @@
       toc.replaceChildren();let section=null;
       for(const item of meta.contents){
         if(/第[一二三四五六七八九十\d]+章/.test(item.title)){
-          section=el('details','kr-toc-section');section.append(el('summary','',item.title));
-          const b=el('button','kr-toc-item','跳到本章 · '+item.page);b.type='button';b.onclick=()=>jump(item.page);section.append(b);toc.append(section);
+          section=el('details','kr-toc-section');const chapter=el('summary','',item.title);chapter.onclick=()=>jump(item.page,true);section.append(chapter);
+          const b=el('button','kr-toc-item','跳到本章 · '+item.page);b.type='button';b.onclick=()=>jump(item.page,true);section.append(b);toc.append(section);
         }else{
-          const b=el('button','kr-toc-item',item.title+' · '+item.page);b.type='button';b.onclick=()=>jump(item.page);(section||toc).append(b);
+          const b=el('button','kr-toc-item',item.title+' · '+item.page);b.type='button';b.onclick=()=>jump(item.page,true);(section||toc).append(b);
         }
       }
     }
@@ -191,7 +202,7 @@
         for(const [n,m] of matches.slice(0,resultLimit)){
           const b=el('button','kr-result');b.type='button';const snippet=el('span','',m.before);
           snippet.append(el('mark','',m.match),document.createTextNode(m.after));b.append(el('strong','','第 '+n+' 页'),snippet);
-          b.onclick=()=>jump(n);results.append(b);
+          b.onclick=()=>jump(n,true);results.append(b);
         }
         if(matches.length>resultLimit){const more=el('button','kr-secondary','显示更多结果');more.type='button';more.onclick=()=>{resultLimit+=100;display();};results.append(more);}
       }
@@ -505,3 +516,4 @@
     ]
   ]
 ]);});
+
