@@ -83,3 +83,40 @@
   .kr-reader{grid-template-columns:minmax(0,1fr)}
   .kr-doc{padding:10px}
 }
+
+.kr-page{width:calc(100% - 28px);max-width:1900px}
+.kr-reader{grid-template-columns:minmax(150px,190px) minmax(0,1fr)}
+.kr-compare{grid-template-columns:minmax(0,var(--original-width,1fr)) minmax(0,var(--text-width,1fr))}
+.kr-compare.kr-single{grid-template-columns:minmax(0,1fr)}
+.kr-pane{max-height:80vh;overflow:auto}
+.kr-pane-heading,.kr-doc .kr-pane-heading{position:sticky;top:0;z-index:2}
+.kr-text-pane .kr-reflow{padding:16px 19px 28px;line-height:1.85}
+.kr-page-image{cursor:zoom-in}
+.kr-ratio{display:flex;align-items:center;gap:5px;font-size:13px;color:#365640}
+.kr-ratio input{width:90px;accent-color:#285c40}
+.kr-no-outline{grid-template-columns:minmax(0,1fr)}
+.kr-no-outline .kr-side{display:none}
+.kr-expanded{position:fixed;inset:0;z-index:100;background:#f3f5f0;padding:12px;overflow:auto;align-items:stretch}
+.kr-expanded .kr-side{max-height:calc(100dvh - 24px)}
+.kr-expanded .kr-doc{display:flex;flex-direction:column;min-height:0}
+.kr-expanded .kr-compare{flex:1;min-height:0;align-items:stretch}
+.kr-expanded .kr-pane{max-height:none;overflow:auto}
+body.kr-reading-open{overflow:hidden}
+.kr-original-dialog{box-sizing:border-box;width:96vw;height:94dvh;max-width:none;max-height:none;padding:0;border:1px solid #cbded0;border-radius:12px;background:#e9ede7;color:#233c2e}
+.kr-original-dialog[open]{display:flex;flex-direction:column}
+.kr-original-dialog::backdrop{background:rgba(14,30,22,.7)}
+.kr-dialog-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;background:white;border-bottom:1px solid #cbded0}
+.kr-dialog-bar strong{margin-right:auto}
+.kr-dialog-image-area{flex:1;min-height:0;overflow:auto;padding:12px;box-sizing:border-box}
+.kr-dialog-image{display:block;max-width:none;height:auto;background:white}
+@media(max-width:1050px){
+  .kr-compare{grid-template-columns:minmax(0,1fr)}
+  .kr-pane{max-height:none}
+  .kr-ratio{display:none}
+  .kr-expanded .kr-compare{display:block}
+}
+@media(max-width:760px){
+  .kr-page{width:calc(100% - 20px)}
+  .kr-reader{grid-template-columns:minmax(0,1fr)}
+  .kr-original-dialog{width:100vw;height:100dvh;border-radius:0}
+}
