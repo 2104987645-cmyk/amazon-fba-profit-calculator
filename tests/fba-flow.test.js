@@ -10,3 +10,12 @@ test('stored checklist rejects invalid and duplicate entries',()=>{
   assert.deepEqual(flow.validState(['0-0','0-0','7-2','9-9',null]),['0-0','7-2']);
   assert.deepEqual(flow.validState({}),[]);
 });
+
+test('each stage includes practical guidance',()=>{
+  assert.equal(flow.guides.length,flow.stages.length);
+  for(const guide of flow.guides){
+    assert.ok(guide.title);
+    assert.ok(guide.items.length>=3);
+    for(const [title,description] of guide.items){assert.ok(title);assert.ok(description);}
+  }
+});

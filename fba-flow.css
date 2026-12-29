@@ -36,3 +36,14 @@
 .fba-flow-breadcrumb .fba-flow-link{font-weight:600;text-decoration:none}
 .fba-flow-breadcrumb .fba-flow-link:hover{text-decoration:underline}
 .fba-flow-breadcrumb strong{color:#244c34}
+
+.fba-flow-jump{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0 18px}
+.fba-flow-jump>span{font-size:13px;font-weight:700;color:#53685b;margin-right:4px}
+.fba-flow-jump-button{border:1px solid #d6e5d8;background:#f5faf5;color:#28553c;padding:6px 10px;border-radius:18px;font-size:12px;cursor:pointer}
+.fba-flow-jump-button:hover{background:#e1f0e3}
+.fba-flow-stage{scroll-margin-top:16px}
+.fba-flow-guide{background:#f4f8f3;border:1px solid #dce9db;border-radius:9px;margin:12px 0 8px;padding:10px 12px}
+.fba-flow-guide summary{cursor:pointer;color:#28553c;font-size:14px;font-weight:700}
+.fba-flow-guide-list{margin:10px 0 0;display:grid;gap:3px}
+.fba-flow-guide-list dt{font-size:14px;font-weight:700;color:#244c34;margin-top:5px}
+.fba-flow-guide-list dd{margin:0 0 5px;font-size:14px;color:#465d4e;line-height:1.65}
