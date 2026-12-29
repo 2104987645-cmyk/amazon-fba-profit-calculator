@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Import authorized downloads into bounded release archives. Never executes downloads."""
+import email.utils
 import http.cookiejar
 import json
 import os
@@ -21,19 +22,41 @@ def safe_member(identifier, name):
     return f"{identifier}_{clean}"
 
 
+def open_with_backoff(opener, request, timeout, operation):
+    for attempt in range(5):
+        try:
+            return opener.open(request, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429:
+                raise
+            retry_after = exc.headers.get("Retry-After", "")
+            try:
+                delay = int(retry_after)
+            except ValueError:
+                try:
+                    delay = int(email.utils.parsedate_to_datetime(retry_after).timestamp() - time.time())
+                except (ValueError, TypeError, OverflowError):
+                    delay = 60 * (2 ** attempt)
+            if attempt == 4 or delay > 900:
+                raise
+            delay = max(1, delay)
+            print(f"{operation}: HTTP 429; waiting {delay}s before retry", flush=True)
+            time.sleep(delay)
+
+
 def read_json(opener, path, data=None):
     headers = {"User-Agent": "AuthorizedOperationsLibraryImporter/1.0", "Accept": "application/json"}
     if data is not None:
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(BASE + path, data=None if data is None else json.dumps(data).encode(), headers=headers)
-    with opener.open(request, timeout=90) as response:
+    with open_with_backoff(opener, request, 90, "Source API") as response:
         return json.load(response)
 
 
 def download(opener, identifier, target, expected):
     path = "/api/files?" + urllib.parse.urlencode({"action": "download", "id": identifier})
     request = urllib.request.Request(BASE + path, headers={"User-Agent": "AuthorizedOperationsLibraryImporter/1.0"})
-    with opener.open(request, timeout=180) as response, target.open("wb") as output:
+    with open_with_backoff(opener, request, 180, "Document download") as response, target.open("wb") as output:
         size = 0
         while chunk := response.read(1024 * 1024):
             size += len(chunk)
