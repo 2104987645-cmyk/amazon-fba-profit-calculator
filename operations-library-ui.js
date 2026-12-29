@@ -66,13 +66,13 @@
     section.append(heading,count,grid);
     page.append(hero,categories,section);
     host.classList.add('operations-library');host.replaceChildren(page);
-    let selected='',showAll=false;
+    let selected='',showAll=true;
     const buttons=[];
     const guides=data.search({source:'guide'});
     for(const category of ['',...data.categories]){
       const b=el('button','ol-category-chip');b.type='button';
       b.append(icon(category||'book'),el('span','',category||'全部主题'));
-      b.addEventListener('click',()=>{selected=category;showAll=Boolean(category);search.value='';render();});
+      b.addEventListener('click',()=>{selected=category;showAll=true;search.value='';render();});
       chips.append(b);buttons.push([category,b]);
     }
     function render(){
@@ -86,7 +86,7 @@
       }
       title.textContent=query?'搜索结果':selected|| (showAll?'全部指南':'精选指南');
       count.textContent=query||selected||showAll?'共 '+results.length+' 篇指南':'覆盖选品、广告、履约等常见运营任务';
-      all.textContent=showAll&&!selected&&!query?'收起精选':'查看全部指南 →';
+      all.textContent=showAll&&!selected&&!query?'收起为精选 ↑':'展开全部指南 ↓';
       all.hidden=Boolean(selected||query);
       grid.replaceChildren(...visible.map(entry=>{
         const card=el('article','ol-guide-card');
@@ -103,8 +103,8 @@
       }));
       if(!visible.length) grid.append(el('p','ol-empty','没有找到匹配的指南，请尝试其他关键词或主题。'));
     }
-    search.addEventListener('input',()=>{selected='';showAll=false;render();});
-    search.addEventListener('keydown',event=>{if(event.key==='Escape'){search.value='';selected='';showAll=false;render();}});
+    search.addEventListener('input',()=>{selected='';showAll=true;render();});
+    search.addEventListener('keydown',event=>{if(event.key==='Escape'){search.value='';selected='';showAll=true;render();}});
     all.addEventListener('click',()=>{selected='';showAll=!showAll;render();});
     render();
   }
