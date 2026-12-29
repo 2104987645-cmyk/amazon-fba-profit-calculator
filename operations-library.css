@@ -18,3 +18,26 @@
 @media(max-width:560px){.operations-library,.ol-qa{width:calc(100% - 24px)}.ol-grid,.ol-filters{grid-template-columns:1fr}}
 
 .operations-library .ol-catalog-link{display:inline-block;margin:14px 0 4px;padding:12px 18px;background:#145a45;color:#fff;border-radius:8px;text-decoration:none;font-weight:600}.operations-library .ol-catalog-link:hover{background:#104735}
+
+/* Compact document entry */
+.operations-library{margin:16px auto;width:min(1120px,calc(100% - 48px))}
+.ol-compact-banner{display:flex;align-items:center;gap:16px;padding:16px 20px;border:1px solid #cdded4;border-radius:14px;background:linear-gradient(110deg,#f0f7f1,#fff 75%);color:#17382c}
+.ol-book-icon{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:12px;background:#dcece2;color:#145a45;font-size:27px;line-height:1}
+.ol-compact-intro{flex:1;min-width:0}
+.ol-compact-intro h2,.ol-compact-intro p{margin:0}
+.ol-compact-intro h2{font-size:20px;line-height:1.4}
+.ol-compact-intro p:not(.ol-kicker){font-size:13px;color:#52665d;line-height:1.5;margin-top:3px}
+.ol-compact-intro .ol-kicker{font-size:10px;letter-spacing:.12em;font-weight:700;color:#367057}
+.ol-compact-action{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0}
+.ol-primary-link{display:inline-block;background:#145a45;color:white!important;text-decoration:none;padding:10px 17px;border-radius:8px;font-weight:600;white-space:nowrap}
+.ol-primary-link:hover{background:#104735}
+.ol-primary-link:focus-visible,.ol-compact-details summary:focus-visible{outline:3px solid #498c72;outline-offset:3px}
+.ol-compact-action small{font-size:11px;color:#52665d}
+.ol-compact-details{margin-top:8px}
+.ol-compact-details>summary{cursor:pointer;color:#35634f;font-size:13px;padding:5px 2px}
+.ol-compact-body{padding:10px 0}
+.ol-compact-filters{display:flex;gap:8px;flex-wrap:wrap}
+.ol-compact-filters input,.ol-compact-filters select{padding:9px 12px;border:1px solid #d5dfd7;border-radius:7px;background:white;color:#17201d}
+.ol-compact-filters input{flex:1;min-width:140px}
+.ol-reference-link{color:#145a45;text-decoration:underline;font-size:13px}
+@media(max-width:600px){.operations-library{width:calc(100% - 24px);margin:12px auto}.ol-compact-banner{flex-wrap:wrap;gap:10px;padding:14px}.ol-book-icon{flex-basis:36px;height:36px}.ol-compact-action{width:100%;align-items:flex-start}.ol-compact-intro h2{font-size:18px}}
