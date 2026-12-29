@@ -25,7 +25,7 @@ test('price bands and exclusions',()=>{
   assert.ok(estimate({...base,price:9,lowPriceEligible:undefined}).error);
 });
 test('invalid and unsupported inputs fail closed',()=>{
-  for(const change of [{marketplace:'UK'},{kind:'special'},{length:0},{weight:-1},{length:100},{date:'2027-01-15'},{date:'2026-02-31'},{days:999},{days:Infinity},{days:2.2},{date:'2027-01-30'},{price:NaN}]){
+  for(const change of [{marketplace:'CA'},{kind:'special'},{length:0},{weight:-1},{length:100},{date:'2027-01-15'},{date:'2026-02-31'},{days:999},{days:Infinity},{days:2.2},{date:'2027-01-30'},{price:NaN}]){
     assert.ok(estimate({...base,...change}).error,JSON.stringify(change));
   }
 });
@@ -34,3 +34,4 @@ test('storage prorates each calendar month',()=>{
   const expected=a.cubicFeet*(0.78/30+2.40/31);
   assert.ok(Math.abs(a.storageExact-expected)<1e-10);
 });
+

@@ -1,8 +1,9 @@
 (function(root,factory){
-  const api=factory();
+  const eu=typeof module==='object' && module.exports ? require('./fba-eu-fees.js') : root.FbaEuFees;
+  const api=factory(eu);
   if(typeof module==='object' && module.exports) module.exports=api;
   root.FbaFeeEngine=api;
-})(globalThis,function(){
+})(globalThis,function(eu){
   'use strict';
   // Amazon US standard-size, non-apparel, non-dangerous goods.
   // Source: https://sellercentral.amazon.com/help/hub/reference/external/GABBX6GZPA8MSZGW
@@ -15,8 +16,9 @@
   const largePeak=[[3.15,3.97,4.23],[3.39,4.21,4.47],[3.66,4.48,4.74],[4.07,4.89,5.15],[4.52,5.34,5.60],[4.91,5.73,5.99],[5.07,5.89,6.15],[5.33,6.15,6.41],[5.47,6.29,6.55],[5.67,6.49,6.75],[5.84,6.66,6.92],[6.26,7.08,7.34]];
   const round=x=>Math.round((x+Number.EPSILON)*100)/100;
   function estimate(input){
+    if(eu && eu.isEurope(input.marketplace)) return eu.estimate(input);
     const {marketplace,date,kind,lowPriceEligible}=input;
-    if(marketplace!=='US') return {error:'当前仅支持美国站，请手动填写费用。'};
+    if(marketplace!=='US') return {error:'当前站点暂不支持自动估算，请手动填写费用。'};
     if(kind!=='standard') return {error:'服装、危险品及特殊商品请手动填写费用。'};
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'') || date<'2026-01-15' || date>'2027-01-14' || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date)
       return {error:'当前费率版本适用 2026-01-15 至 2027-01-14，请手动填写其他日期费用。'};
@@ -74,3 +76,4 @@
   }
   return {estimate};
 });
+
