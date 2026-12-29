@@ -15,7 +15,7 @@
   let unlockedRows=null;
   async function decrypt(password){
     if(!root.crypto?.subtle)throw new Error('请在 HTTPS 页面中使用解锁功能。');
-    const response=await fetch(new URL('operations-experience-encrypted.json?v=1',document.baseURI));
+    const response=await fetch(new URL('operations-experience-encrypted.json?v=pack1',document.baseURI));
     if(!response.ok)throw new Error('加密内容加载失败，请重试。');
     const payload=await response.json();
     if(payload.version!==1||payload.iterations!==600000)throw new Error('加密内容格式错误。');
@@ -26,6 +26,24 @@
     catch(e){throw new Error('密码不正确或内容已损坏。');}
     const rows=JSON.parse(new TextDecoder().decode(plain));
     if(!Array.isArray(rows))throw new Error('内容格式错误。');
+    if(payload.editorKey||payload.packs){
+      const editor=payload.editorKey;
+      if(!editor||editor.version!==1||!Array.isArray(payload.packs))throw new Error('扩展内容格式错误。');
+      const aad=s=>new TextEncoder().encode(s);
+      const privateBytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(editor.iv),additionalData:aad('operations-editor-key-v1')},key,decode(editor.privateCiphertext));
+      const privateKey=await crypto.subtle.importKey('pkcs8',privateBytes,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+      new Uint8Array(privateBytes).fill(0);
+      for(const pack of payload.packs){
+        if(pack.version!==1)throw new Error('扩展内容格式错误。');
+        const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},privateKey,decode(pack.wrappedKey));
+        const packKey=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+        new Uint8Array(raw).fill(0);
+        const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(pack.iv),additionalData:aad('operations-experience-pack-v1')},packKey,decode(pack.ciphertext));
+        const extra=JSON.parse(new TextDecoder().decode(bytes));
+        if(!Array.isArray(extra))throw new Error('扩展内容格式错误。');
+        rows.push(...extra);
+      }
+    }
     return rows;
   }
   function mount(host){
