@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>本地文件加密工具</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3ee;color:#233b2d;font:16px/1.6 system-ui,sans-serif}
+main{max-width:640px;margin:32px auto;padding:24px;background:white;border:1px solid #d7e3d8;border-radius:16px}
+h1{font-size:26px;margin:0}p{margin:8px 0 14px}label{display:block;font-weight:650;margin:14px 0 5px}
+input,select,button{font:inherit}input,select{width:100%;border:1px solid #bacdbd;border-radius:8px;padding:9px;background:white;color:#233b2d}
+button,a{color:#205e3b}button{background:#285e40;color:white;border:0;border-radius:9px;padding:10px 18px;margin-top:18px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}a{font-weight:650}.note{font-size:14px;color:#4c6554}.warn{background:#fff3df;padding:10px;border-radius:8px;color:#68491e}
+[hidden]{display:none!important}@media(max-width:680px){main{margin:10px;padding:16px}}
+</style>
+</head>
+<body><main>
+<h1>本地文件加密工具</h1>
+<p class="note">在浏览器中处理文件。此页面不上传文件或密码，可保存此 HTML 后离线使用。</p>
+<p class="warn">请妥善保管密码。遗失密码后无法恢复文件。加密文件适合私下保存与传递。</p>
+<label for="mode">操作</label>
+<select id="mode"><option value="encrypt">加密文件</option><option value="decrypt">解密文件</option></select>
+<label for="file">选择文件（最大 100 MiB）</label>
+<input id="file" type="file">
+<label for="password">密码</label>
+<input id="password" type="password" autocomplete="new-password">
+<div id="confirm-wrap"><label for="confirm">再次输入密码</label><input id="confirm" type="password" autocomplete="new-password"></div>
+<button id="run" type="button">开始加密</button>
+<p id="status" role="status" aria-live="polite"></p>
+<a id="download" hidden>保存处理后的文件</a>
+</main>
+<script id="vault-core">(function(root){root.NotesVault=(function vaultFactory(root){
+  'use strict';
+  const MAGIC=new TextEncoder().encode('AMZENC01'),HEADER=36,ITERATIONS=600000,MAX=100*1024*1024;
+  const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
+  function safeName(name){return String(name||'file').replace(/[\\/\u0000-\u001f\u007f]/g,'_').slice(0,180)||'file';}
+  function checkCrypto(){if(!root.crypto?.subtle)throw Error('当前环境不支持安全加密，请使用 HTTPS 或本机现代浏览器。');}
+  async function key(password,salt){
+    checkCrypto();
+    const material=await root.crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey']);
+    return root.crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITERATIONS,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  async function encrypt(bytes,name,password){
+    checkCrypto();if(typeof password!=='string'||password.length<12)throw Error('密码至少需要 12 个字符。');
+    if(!(bytes instanceof Uint8Array)||bytes.byteLength>MAX)throw Error('文件不得超过 100 MiB。');
+    const salt=root.crypto.getRandomValues(new Uint8Array(16)),iv=root.crypto.getRandomValues(new Uint8Array(12));
+    const header=new Uint8Array(HEADER);header.set(MAGIC);header.set(salt,8);header.set(iv,24);
+    const filename=encoder.encode(safeName(name)),payload=new Uint8Array(4+filename.length+bytes.length);
+    new DataView(payload.buffer).setUint32(0,filename.length);payload.set(filename,4);payload.set(bytes,4+filename.length);
+    const k=await key(password,salt);
+    const ciphertext=new Uint8Array(await root.crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:header,tagLength:128},k,payload));
+    const output=new Uint8Array(header.length+ciphertext.length);output.set(header);output.set(ciphertext,HEADER);payload.fill(0);return output;
+  }
+  async function decrypt(bytes,password){
+    checkCrypto();
+    if(!(bytes instanceof Uint8Array)||bytes.length<HEADER+20||bytes.length>MAX+8192||!MAGIC.every((b,i)=>bytes[i]===b))throw Error('文件格式不受支持或已损坏。');
+    const header=bytes.slice(0,HEADER),salt=header.slice(8,24),iv=header.slice(24,36),k=await key(password,salt);
+    let plain;
+    try{plain=new Uint8Array(await root.crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:header,tagLength:128},k,bytes.slice(HEADER)));}
+    catch(_){throw Error('密码错误或文件已损坏。');}
+    try{
+      if(plain.length<4)throw Error('文件格式不正确。');
+      const length=new DataView(plain.buffer,plain.byteOffset,plain.byteLength).getUint32(0);
+      if(length<1||length>1024||length+4>plain.length)throw Error('文件格式不正确。');
+      return {name:safeName(decoder.decode(plain.slice(4,4+length))),bytes:plain.slice(4+length)};
+    }finally{plain.fill(0);}
+  }
+  return {encrypt,decrypt,safeName,MAX};
+})(root);})(globalThis);</script>
+<script>
+(function(){
+ const el=id=>document.getElementById(id);
+ const mode=el('mode'),file=el('file'),password=el('password'),confirm=el('confirm'),run=el('run'),status=el('status'),download=el('download');
+ let url='';
+ function clearLink(){download.hidden=true;download.removeAttribute('href');if(url){URL.revokeObjectURL(url);url='';}}
+ mode.addEventListener('change',()=>{
+   const enc=mode.value==='encrypt';el('confirm-wrap').hidden=!enc;run.textContent=enc?'开始加密':'开始解密';
+   password.autocomplete=enc?'new-password':'current-password';file.value='';password.value='';confirm.value='';status.textContent='';clearLink();
+ });
+ file.addEventListener('change',()=>{clearLink();status.textContent='';});
+ run.addEventListener('click',async()=>{
+   clearLink();const f=file.files[0],enc=mode.value==='encrypt',pw=password.value;
+   if(!f){status.textContent='请先选择文件。';return;}
+   if(f.size>NotesVault.MAX+(enc?0:8192)){status.textContent='文件过大。';return;}
+   if(!pw||(enc&&pw.length<12)){status.textContent=enc?'请使用至少 12 个字符的密码。':'请输入密码。';return;}
+   if(enc&&pw!==confirm.value){status.textContent='两次密码不一致。';return;}
+   run.disabled=true;mode.disabled=true;file.disabled=true;status.textContent='正在本机处理…';
+   try{
+     const input=new Uint8Array(await f.arrayBuffer());let bytes,name;
+     if(enc){bytes=await NotesVault.encrypt(input,f.name,pw);name=NotesVault.safeName(f.name)+'.amzenc';}
+     else{const result=await NotesVault.decrypt(input,pw);bytes=result.bytes;name=result.name;}
+     input.fill(0);
+     url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));bytes.fill(0);
+     download.href=url;download.download=name;download.hidden=false;status.textContent='处理完成，请点击保存。';
+     password.value='';confirm.value='';
+   }catch(e){status.textContent=e.message||'处理失败。';}
+   finally{run.disabled=false;mode.disabled=false;file.disabled=false;}
+ });
+ window.addEventListener('pagehide',clearLink);
+})();
+</script>
+</body></html>

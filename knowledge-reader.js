@@ -164,7 +164,9 @@
     }
     prev.onclick=()=>jump(pageNumber-1);next.onclick=()=>jump(pageNumber+1);pageInput.onchange=()=>jump(pageInput.value);
     localSearch.oninput=()=>{resultLimit=100;searchSeq++;clearTimeout(timer);timer=setTimeout(searchPages,250);};
-    page.append(crumb,hero,tabs,topics,local);host.replaceChildren(page);switchTab('local');renderTopics();ensureIndex().catch(()=>{});
+    const vaultLink=link('本地文件加密工具 ↗',new URL('./tools/notes-vault.html',document.baseURI).href);vaultLink.target='_blank';vaultLink.rel='noopener noreferrer';
+    const footer=el('footer','kr-muted');footer.append(vaultLink);
+    page.append(crumb,hero,tabs,topics,local,footer);host.replaceChildren(page);switchTab('local');renderTopics();ensureIndex().catch(()=>{});
   }
   return {textOf,parseContents,matchPage,candidatePages,searchTopics,mount};
 })([
