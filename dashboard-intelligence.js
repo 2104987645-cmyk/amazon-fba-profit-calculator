@@ -172,12 +172,10 @@
   }
 
   function render() {
-    if (!mountedHost) return; mountedHost.replaceChildren(); const section = el('section', 'intelligence-section');
-    const top = el('div', 'intelligence-heading'); const title = el('div');
-    title.append(el('p', '', 'SELLER INTELLIGENCE'), el('h2', '', '运营情报'), el('span', '', '及时了解可能影响 Amazon 经营的官方政策与平台更新。'));
-    top.append(title, el('span', 'knowledge-soon', '运营知识库 · 即将推出')); section.append(top);
-    section.append(createSellerProfilePanel(buildSellerProfileViewModel(undefined, profileEditing, profileError)), createDecisionExperience(buildDecisionDashboardModel(mountedNews)));
-    section.append(el('p', 'intelligence-note', '内容仅来自 Amazon 官方来源。完整信息以 Amazon 官方原文和 Seller Central 实际通知为准。')); mountedHost.append(section);
+    if (!mountedHost) return;
+    const section = el('section', 'intelligence-section');
+    section.append(createSellerProfilePanel(buildSellerProfileViewModel(undefined, profileEditing, profileError)));
+    mountedHost.replaceChildren(section);
   }
 
   function mount(host, newsModule, actionState) { mountedHost = host; mountedNews = newsModule; mountedState = actionState; showCompleted = false; profileEditing = false; profileError = null; render(); }

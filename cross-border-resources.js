@@ -3,7 +3,6 @@
   const groups=['跨境资讯','工具导航','平台导航','运营知识','行业报告'];
   // Curated links. External pages may require an account or payment.
   const entries=[
-    [0,'Amazon 政策与运营动态','站内已整理的 Amazon 政策条目与行动建议。','站内','内部整理','#/news','Amazon 费用 合规 广告'],
     [0,'Amazon 卖家新闻','查询卖家公告，核对站点与生效日期。','Amazon','官方','https://sellercentral.amazon.com/','政策 费用 卖家后台'],
     [0,'AMZ123 跨境快讯','浏览跨平台行业快讯，重要政策请核对原始公告。','AMZ123','媒体','https://www.amz123.com/kx','新闻 早报 平台'],
     [1,'英国商品编码与关税','按商品查询英国税则、关税及相关要求。','GOV.UK','官方','https://www.gov.uk/trade-tariff','HS VAT 英国'],
