@@ -45,3 +45,14 @@
 .kr-doc h3{font-size:15px;margin:12px 0 4px}.kr-doc .kr-controls{margin:10px 0}.kr-page [hidden]{display:none!important}
 
 .kr-page-image{display:block;max-width:100%;height:auto;margin:12px auto;border:1px solid #dbe5dc;background:white}.kr-page [hidden]{display:none!important}
+
+.kr-reading-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:14px 0;padding:9px 0;border-bottom:1px solid #dce6dc}
+.kr-reading-tools .kr-secondary[aria-pressed=true]{background:#285c40;color:#fff;border-color:#285c40}
+.kr-reflow{font-family:system-ui,"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.85;color:#202c24;max-width:72ch;margin:0 auto;padding:4px 4px 20px;overflow-wrap:anywhere}
+.kr-reflow p{font-size:1em;line-height:inherit;margin:0 0 .8em;color:inherit}
+.kr-reflow .kr-reflow-heading{font-size:1.17em;font-weight:750;line-height:1.5;margin:1.2em 0 .5em;color:#193d27}
+.kr-reflow .kr-reflow-item{padding-left:.8em;border-left:2px solid #d1e3d3}
+.kr-image-wrap{overflow:auto;max-width:100%;padding:4px}
+.kr-image-wrap .kr-page-image{width:100%;max-width:100%;height:auto}
+.kr-image-wrap.is-zoomed .kr-page-image{width:160%;max-width:none}
+.kr-image-wrap .kr-secondary{position:sticky;left:0}

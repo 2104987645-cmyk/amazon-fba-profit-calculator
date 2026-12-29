@@ -82,7 +82,7 @@
     }
     topicSearch.oninput=renderTopics;
     const intro=el('div','kr-import');
-    intro.append(el('h2','','亚马逊高阶训练营笔记'),el('p','','在线逐页阅读，支持目录跳转与全文检索。页面不提供整份 PDF 下载。'));
+    intro.append(el('h2','','亚马逊高阶训练营笔记'),el('p','','默认显示可调字号的网页正文。图表与截图请切换至原页图表。'));
     const status=el('p','kr-muted');status.setAttribute('aria-live','polite');intro.append(status);local.append(intro);
     const reader=el('div','kr-reader');reader.hidden=true;local.append(reader);
     const side=el('aside','kr-side'),docArea=el('section','kr-doc');reader.append(side,docArea);
@@ -90,33 +90,76 @@
     const prev=el('button','kr-secondary','上一页'),next=el('button','kr-secondary','下一页');
     const pageInput=el('input','kr-page-input');pageInput.type='number';pageInput.min='1';pageInput.setAttribute('aria-label','阅读页码');
     const pageLabel=el('span','kr-muted');[prev,next].forEach(b=>b.type='button');pageControls.append(prev,pageInput,pageLabel,next);
+    const readingTools=el('div','kr-reading-tools');
+    const textMode=el('button','kr-secondary','正文阅读'),imageMode=el('button','kr-secondary','原页图表');
+    const smaller=el('button','kr-secondary','A−'),larger=el('button','kr-secondary','A+');
+    const sizeLabel=el('span','kr-muted');[textMode,imageMode,smaller,larger].forEach(b=>b.type='button');
+    smaller.setAttribute('aria-label','缩小正文字号');larger.setAttribute('aria-label','放大正文字号');
+    readingTools.append(textMode,imageMode,smaller,larger,sizeLabel);
+    const textBody=el('article','kr-reflow');textBody.setAttribute('aria-label','本页正文');
+    const imageWrap=el('div','kr-image-wrap');imageWrap.hidden=true;
     const picture=el('img','kr-page-image');picture.alt='笔记原页';picture.hidden=true;
-    const textDetails=el('details','kr-text');textDetails.append(el('summary','','查看本页文字'));
-    const textBody=el('pre','kr-page-text');textDetails.append(textBody);
-    docArea.append(docTitle,pageControls,picture,textDetails);
+    const zoom=el('button','kr-secondary','放大图表');zoom.type='button';imageWrap.append(zoom,picture);
+    docArea.append(docTitle,pageControls,readingTools,textBody,imageWrap);
     const localSearch=el('input','kr-search');localSearch.type='search';localSearch.placeholder='搜索笔记全文';localSearch.setAttribute('aria-label','搜索笔记全文');
     const results=el('div','kr-results'),toc=el('div','kr-toc'),resultCount=el('p','kr-muted');
     side.append(localSearch,resultCount,results,el('h3','','文档目录'),toc);
     let meta=null,grams=null,pageNumber=1,viewSeq=0,searchSeq=0,timer=null,resultLimit=100;
     const textCache=new Map();
+    let viewMode='text',fontSize=18,zoomed=false;
+    try{const n=Number(localStorage.getItem('seller-notes-font-size'));if([16,18,20,22,24].includes(n))fontSize=n;}catch(_){}
+    function applySize(){
+      textBody.style.fontSize=fontSize+'px';sizeLabel.textContent=fontSize+' px';
+      smaller.disabled=fontSize<=16;larger.disabled=fontSize>=24;
+      try{localStorage.setItem('seller-notes-font-size',String(fontSize));}catch(_){}
+    }
+    smaller.onclick=()=>{fontSize=Math.max(16,fontSize-2);applySize();};
+    larger.onclick=()=>{fontSize=Math.min(24,fontSize+2);applySize();};
+    zoom.onclick=()=>{zoomed=!zoomed;imageWrap.classList.toggle('is-zoomed',zoomed);zoom.textContent=zoomed?'恢复适宽':'放大图表';};
+    function applyMode(){
+      textBody.hidden=viewMode!=='text';imageWrap.hidden=viewMode!=='image';
+      textMode.setAttribute('aria-pressed',String(viewMode==='text'));imageMode.setAttribute('aria-pressed',String(viewMode==='image'));
+      smaller.hidden=larger.hidden=sizeLabel.hidden=viewMode!=='text';
+    }
+    textMode.onclick=()=>{viewMode='text';applyMode();};
+    imageMode.onclick=()=>{viewMode='image';applyMode();loadImage(pageNumber,viewSeq);};
+    applySize();applyMode();
     const asset=name=>new URL('./assets/notes/'+name,document.baseURI).href;
     const pageId=n=>String(n).padStart(3,'0');
     async function fetchJson(name){const r=await fetch(asset(name));if(!r.ok)throw Error('加载失败');return r.json();}
-    async function pageText(n){
+    async function pageData(n){
       if(!textCache.has(n)){
-        const pending=fetchJson('pages/'+pageId(n)+'-text.json').then(x=>x.text).catch(e=>{textCache.delete(n);throw e;});
+        const pending=fetchJson('pages/'+pageId(n)+'-text.json').catch(e=>{textCache.delete(n);throw e;});
         textCache.set(n,pending);
       }
       return textCache.get(n);
+    }
+    async function pageText(n){return (await pageData(n)).text;}
+    function renderText(data){
+      textBody.replaceChildren();
+      const blocks=Array.isArray(data.blocks)&&data.blocks.length?data.blocks:
+        String(data.text||'').split(String.fromCharCode(10)).filter(x=>x.trim()).map(text=>({type:'paragraph',text}));
+      for(const block of blocks){
+        const tag=block.type==='heading'?'h3':'p';
+        textBody.append(el(tag,'kr-reflow-'+(block.type==='item'?'item':tag==='h3'?'heading':'paragraph'),block.text));
+      }
+      if(!blocks.length)textBody.append(el('p','','本页暂无可提取文字，请查看原页图表。'));
+    }
+    async function loadImage(p,seq){
+      picture.hidden=true;picture.removeAttribute('src');
+      try{
+        const encoded=await fetchJson('pages/'+pageId(p)+'-image.json');
+        if(seq!==viewSeq||viewMode!=='image')return;
+        picture.src='data:image/webp;base64,'+encoded;picture.alt='笔记第 '+p+' 页';picture.hidden=false;
+      }catch(_){if(seq===viewSeq)status.textContent='原页加载失败，请重新选择页码。';}
     }
     async function jump(n){
       if(!meta)return;const seq=++viewSeq;pageNumber=Math.max(1,Math.min(meta.pages,Math.floor(Number(n)||1)));
       const p=pageNumber;pageInput.value=p;pageLabel.textContent='/ '+meta.pages+' 页';
       prev.disabled=p===1;next.disabled=p===meta.pages;picture.hidden=true;picture.removeAttribute('src');textBody.textContent='正在加载本页…';
+      if(viewMode==='image')loadImage(p,seq);
       try{
-        const [encoded,txt]=await Promise.all([fetchJson('pages/'+pageId(p)+'-image.json'),pageText(p)]);
-        if(seq!==viewSeq)return;
-        picture.src='data:image/webp;base64,'+encoded;picture.alt='笔记第 '+p+' 页';picture.hidden=false;textBody.textContent=txt||'本页暂无文字。';
+        const data=await pageData(p);if(seq!==viewSeq)return;renderText(data);
       }catch(_){if(seq===viewSeq){textBody.textContent='本页加载失败，请重试。';status.textContent='页面加载失败，请检查网络后重新选择页码。';}}
     }
     function showToc(){
@@ -158,7 +201,7 @@
       status.textContent='正在加载目录与搜索索引…';
       try{
         [meta,grams]=await Promise.all([fetchJson('meta.json'),fetchJson('search.json')]);
-        reader.hidden=false;docTitle.textContent=meta.title;showToc();searchPages();jump(1);
+        reader.hidden=false;docTitle.textContent=meta.title;showToc();searchPages();jump(meta.contents[0]?.page||1);
         status.textContent='已加载 '+meta.pages+' 页、'+meta.contents.length+' 条目录。';
       }catch(_){status.textContent='知识库加载失败，请刷新页面重试。';}
     }
