@@ -192,12 +192,34 @@
     window.scrollTo(0, 0);
   }
 
+  const desktopNav=()=>window.matchMedia('(min-width: 1101px)').matches;
+  const navIcons={'/':'⌂','/research/batch':'▦','/research/market':'◈','/products':'▤','/products/competitors':'◎','/products/voc':'◉','/products/lifecycle':'◷','/profit':'¥','/profitability':'↗','/tools':'⚙','/inventory':'▣','/resources':'⌘','/knowledge':'▧','/knowledge/training':'▥','/knowledge/fba-flow':'⇄','/decision':'◇','/data/import':'⇩'};
+  document.querySelectorAll('.workbench-nav a').forEach(a=>{
+    a.dataset.icon=navIcons[a.dataset.route]||'•';
+    a.title=a.textContent.trim();a.setAttribute('aria-label',a.title);
+  });
+  function syncDesktopMenu(){
+    if(desktopNav()){
+      const collapsed=document.body.classList.contains('sidebar-collapsed');
+      menuButton.setAttribute('aria-expanded',String(!collapsed));
+      menuButton.setAttribute('aria-label',collapsed?'展开导航':'收起导航');
+    }else{menuButton.setAttribute('aria-label','打开导航');menuButton.setAttribute('aria-expanded',String(document.body.classList.contains('sidebar-open')));}
+  }
+  try{if(localStorage.getItem('workbench-nav-collapsed')==='true')document.body.classList.add('sidebar-collapsed');}catch(_){}
+  syncDesktopMenu();window.addEventListener('resize',syncDesktopMenu);
   menuButton.addEventListener('click', () => {
-    const open = document.body.classList.toggle('sidebar-open');
-    menuButton.setAttribute('aria-expanded', String(open));
+    if(desktopNav()){
+      const collapsed=document.body.classList.toggle('sidebar-collapsed');
+      try{localStorage.setItem('workbench-nav-collapsed',String(collapsed));}catch(_){}
+      syncDesktopMenu();
+    }else{
+      const open=document.body.classList.toggle('sidebar-open');
+      menuButton.setAttribute('aria-expanded',String(open));
+    }
   });
   document.querySelector('#sidebarOverlay').addEventListener('click', closeMenu);
   window.addEventListener('hashchange', renderRoute);
   if (!location.hash) history.replaceState(null, '', '#/');
   renderRoute();
 })();
+
