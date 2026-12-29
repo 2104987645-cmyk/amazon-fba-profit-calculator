@@ -1,3 +1,4 @@
+# Retry imports with source rate-limit handling.
 name: Import authorized operations documents
 on:
   workflow_dispatch:
