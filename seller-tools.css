@@ -21,3 +21,9 @@
 .st-source{color:#19563c}.seller-tools [hidden]{display:none!important}
 @media(max-width:800px){.st-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.seller-tools{width:calc(100% - 24px);margin-top:12px}.st-fields{grid-template-columns:1fr}.st-panel{padding:15px}.st-header{padding:17px}}
+
+.st-translation-text{margin-top:16px}
+.st-translation textarea{resize:vertical;width:100%;box-sizing:border-box;border:1px solid #ccd9ce;border-radius:9px;padding:12px;font:inherit;font-weight:400;line-height:1.6;color:#203a2e;background:#fbfdfb}
+.st-translation textarea:focus{outline:3px solid #87b99a;outline-offset:2px}
+.st-translation .st-open{text-decoration:none;display:inline-flex;align-items:center}
+.st-translation-status{font-size:13px;color:#315640;min-height:1.5em}

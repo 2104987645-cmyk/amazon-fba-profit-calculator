@@ -2,8 +2,8 @@
   'use strict';
   function mount(host,tab){
     const E=root.SellerToolsEngine;
-    const labels={units:'单位换算',fees:'FBA 费用查询',restock:'补货模拟'};
-    const paths={units:'#/tools',fees:'#/tools/fees',restock:'#/tools/restock'};
+    const labels={units:'单位换算',fees:'FBA 费用查询',restock:'补货模拟',translate:'翻译工具'};
+    const paths={units:'#/tools',fees:'#/tools/fees',restock:'#/tools/restock',translate:'#/tools/translate'};
     const markets={US:'美国 · USD',UK:'英国 · GBP',DE:'德国 · EUR',FR:'法国 · EUR',IT:'意大利 · EUR',ES:'西班牙 · EUR'};
     const now=new Date();
     const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
@@ -14,10 +14,11 @@
       return '<label class="st-field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+(type==='number'?((extra.includes('min=')?'':'min="0" ')+(extra.includes('step=')?'':'step="any" ')):'')+extra+'></label>';
     }
     function select(label,name,options){return '<label class="st-field"><span>'+label+'</span><select name="'+name+'">'+options+'</select></label>';}
-    const content=tab==='fees'?feesMarkup():tab==='restock'?restockMarkup():unitsMarkup();
-    host.innerHTML='<section class="seller-tools"><header class="st-header"><p>SELLER TOOLKIT</p><h1>卖家实用工具</h1><span>包装换算、费用试算与补货预测</span></header>'+
+    const content=tab==='translate'?'':tab==='fees'?feesMarkup():tab==='restock'?restockMarkup():unitsMarkup();
+    host.innerHTML='<section class="seller-tools"><header class="st-header"><p>SELLER TOOLKIT</p><h1>卖家实用工具</h1><span>包装换算、费用试算、补货预测与跨境翻译</span></header>'+
       '<nav class="st-tabs" aria-label="工具分类">'+Object.keys(labels).map(k=>'<a href="'+paths[k]+'" '+(k===tab?'aria-current="page"':'')+'>'+labels[k]+'</a>').join('')+'</nav>'+
       '<form class="st-content" novalidate>'+content+'</form></section>';
+    if(tab==='translate'){const area=host.querySelector('.st-content');area.outerHTML='<div class="st-content"></div>';root.SellerTranslation.mount(host.querySelector('.st-content'));return;}
     const form=host.querySelector('form');
     if(tab!=='fees') form.addEventListener('submit',e=>e.preventDefault());
     const get=name=>form.elements.namedItem(name);
