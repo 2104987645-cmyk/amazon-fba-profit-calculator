@@ -253,7 +253,7 @@ function mount(host){
   }
   function canvas(){
     const stage=q('.lt-canvas'),base=3.77952756;
-    const fit=Math.max(.1,Math.min(1,(stage.clientWidth-36)/(doc.w*base),Math.max(200,stage.clientHeight-36)/(doc.h*base)));
+    const fit=Math.max(.1,Math.min(3,(stage.clientWidth-36)/(doc.w*base),Math.max(200,stage.clientHeight-36)/(doc.h*base)));
     q('.lt-sheet').style.width=(doc.w*base*fit*zoom/100)+'px';
     q('.lt-sheet').innerHTML=svg(doc,selected,true);
     q('.lt-name').value=doc.name;
@@ -341,7 +341,7 @@ function mount(host){
       q('.lt-preview-sheet').innerHTML=svg(d,null,false);dialog.showModal();return;
     }
     if(b.dataset.cat){category=b.dataset.cat;limit=6;gallery();return;}
-    if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=doc.items[0].id;zoom=100;render();msg('已载入模板，请填写实际信息');focusEditor();return;}
+    if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;zoom=100;render();msg('已载入模板，请填写实际信息');focusEditor();return;}
     if(b.dataset.select){selected=+b.dataset.select;canvas();properties();layers();return;}
     if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;remember();doc=copy(d);doc.items.forEach(i=>i.id=++nextId);selected=doc.items[0]?.id;render();focusEditor();msg('已载入本地模板');return;}
     if(b.dataset.add){remember();const t=b.dataset.add,i=element(t,doc.w*.1,doc.h*.1,doc.w*.65,t==='line'?.1:doc.h*.2,t==='text'?'输入文字':t==='barcode'?'X001234567':'',3);if(t==='line')i.axis='horizontal';fitItem(i);doc.items.push(i);selected=i.id;render();return;}
@@ -355,7 +355,7 @@ function mount(host){
     if(act==='apply-size'){remember();doc.w=clamp(q('#lt-new-w').value,10,300);doc.h=clamp(q('#lt-new-h').value,10,300);doc.items.forEach(fitItem);q('.lt-editor-dialog').close();render();return;}
     if(act==='edit-text'&&i?.type==='text'){dialog('编辑文字','<textarea id="lt-edit-value" rows="5">'+esc(i.value)+'</textarea><button data-act="apply-text">应用文字</button>');return;}
     if(act==='apply-text'&&i){remember();i.value=q('#lt-edit-value').value;if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;q('.lt-editor-dialog').close();render();return;}
-    if(act==='edit-preview'){const d=q('.lt-preview');remember();doc=makeTemplate(+d.dataset.template);selected=doc.items[0].id;d.close();render();focusEditor();return;}
+    if(act==='edit-preview'){const d=q('.lt-preview');remember();doc=makeTemplate(+d.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;d.close();render();focusEditor();return;}
     if(act==='close-preview'){q('.lt-preview').close();return;}
     if(act==='gallery'){q('.lt-gallery').scrollIntoView({behavior:'smooth',block:'start'});return;}
     if(act==='more'){limit+=6;gallery();}
