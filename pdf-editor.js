@@ -29,7 +29,7 @@
     for (const m of marks) {
       ctx.save();
       if (m.type === 'text') {
-        ctx.fillStyle=m.color || '#111111'; ctx.font=m.size+'px Arial, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
+        ctx.fillStyle=m.color || '#111111'; ctx.font=(m.bold?'bold ':'')+m.size+'px Arial, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
         ctx.textBaseline='top';
         String(m.text).split('\n').forEach((line,i)=>ctx.fillText(line,m.x*width,m.y*height+i*m.size*1.2,Math.max(1,width-m.x*width)));
       } else {
@@ -52,8 +52,11 @@
       const r=edit.source;
       ctx.fillStyle=edit.background||'#ffffff';ctx.fillRect(r.x*w,r.y*h,r.w*w,r.h*h);
       if(edit.type==='text'&&edit.text){
-        ctx.fillStyle=edit.color||'#111111';ctx.font=edit.size+'px '+(edit.family||'Arial, sans-serif');ctx.textBaseline='alphabetic';
-        String(edit.text).split('\n').forEach((line,i)=>ctx.fillText(line,r.x*w,r.y*h+edit.baseline+i*edit.size*1.2));
+        ctx.fillStyle=edit.color||'#111111';ctx.font=(edit.bold?'bold ':'')+edit.size+'px '+(edit.family||'Arial, sans-serif');ctx.textBaseline='alphabetic';
+        String(edit.text).split('\n').forEach((line,i)=>{
+          const x=r.x*w,y=r.y*h+edit.baseline+i*edit.size*1.2;
+          ctx.fillText(line,x,y);if(edit.bold)ctx.fillText(line,x+edit.size*.025,y);
+        });
       } else if(edit.type==='graphic'&&edit.image){
         const image=await loadImage(edit.image),d=edit.destination;
         ctx.drawImage(image,d.x*w,d.y*h,d.w*w,d.h*h);
@@ -82,6 +85,7 @@
   }
   function mount(host) {
     host.innerHTML=`<section class="pe-tool">
+      <dialog class="pe-import-dialog" aria-labelledby="pe-import-title"><div class="pe-import-heading"><span class="pe-spinner"></span><div><h2 id="pe-import-title">正在导入 PDF</h2><p class="pe-import-detail" aria-live="polite">准备读取文件…</p></div></div><div class="pe-import-percent">0%</div><progress class="pe-import-progress" max="100" value="0"></progress><p>文件在当前浏览器内处理，请保持页面打开。</p><button class="pe-stop-import" type="button" hidden>停止后续识别</button></dialog>
       <div class="pe-processing" role="status" aria-live="polite" hidden><span class="pe-spinner"></span><div><strong>系统正在识别或处理，请稍等</strong><p class="pe-processing-detail"></p></div></div><header class="pe-hero"><p>PDF EDITOR</p><h1>PDF 编辑器</h1><span>本地整理页面，编辑原有文字与图案，添加标注并导出。</span></header>
       <div class="pe-panel pe-upload"><div><h2>导入 PDF</h2><p>支持一次选择多个文件，按导入顺序合并。文件仅在当前浏览器处理。</p></div>
       <label class="pe-primary">＋ 选择 PDF<input type="file" accept="application/pdf,.pdf" multiple hidden></label></div>
@@ -99,17 +103,18 @@
       <div class="pe-thumbs"></div></div>
       <div class="pe-panel pe-editor"><div class="pe-head"><h2>页面标注</h2><span class="pe-page-label">请选择页面</span></div>
       <div class="pe-actions"><button data-mode="view" aria-pressed="false">查看</button><button class="pe-primary" data-mode="smart-text" aria-pressed="true">点击编辑文字</button><button data-mode="direct-text" aria-pressed="false">严格编辑原文</button><button data-mode="edit-text" aria-pressed="false">重绘改文字</button><button data-mode="region-text" aria-pressed="false">框选改文字</button><button data-mode="edit-graphic" aria-pressed="false">编辑图案</button><button data-mode="text" aria-pressed="false">添加文字</button><button data-mode="highlight" aria-pressed="false">高亮框</button><button data-mode="cover" aria-pressed="false">白色覆盖</button><button data-pe="undo-mark">撤回标注</button><button data-pe="undo">撤回修改</button></div>
-      <div class="pe-settings" hidden><label>文字<textarea class="pe-text" rows="2" placeholder="输入要添加的文字"></textarea></label><label>字号（pt）<input class="pe-size" type="number" min="6" max="72" value="14"></label><label>颜色<input class="pe-color" type="color" value="#111111"></label></div>
+      <div class="pe-settings" hidden><label>文字<textarea class="pe-text" rows="2" placeholder="输入要添加的文字"></textarea></label><label>字号（pt）<input class="pe-size" type="number" min="6" max="72" value="14"></label><label>颜色<input class="pe-color" type="color" value="#111111"></label><label><input class="pe-bold" type="checkbox"> 加粗</label></div>
       <div class="pe-edit-settings" hidden>
         <strong class="pe-edit-title">编辑选中内容</strong>
-        <div class="pe-edit-text" hidden><label>替换文字<textarea class="pe-replacement-text" rows="3"></textarea></label><div class="pe-text-style"><label>字号（pt）<input class="pe-edit-size" type="number" min="1" max="300"></label><label>文字颜色<input class="pe-edit-color" type="color" value="#111111"></label></div><p class="pe-direct-note" hidden>直接修改原文字对象，沿用原字体、字号和颜色。原字体缺少字符或文字块结构复杂时会提示。</p></div>
+        <div class="pe-edit-text" hidden><label>替换文字<textarea class="pe-replacement-text" rows="3"></textarea></label><div class="pe-text-style"><label>字号（pt）<input class="pe-edit-size" type="number" min="1" max="300"></label><label>文字颜色<input class="pe-edit-color" type="color" value="#111111"></label><label><input class="pe-edit-bold" type="checkbox"> 加粗</label></div><p class="pe-direct-note" hidden>直接修改原文字对象，沿用原字体、字号和颜色。原字体缺少字符或文字块结构复杂时会提示。</p></div>
         <div class="pe-edit-graphic" hidden><label>替换图片（可选）<input class="pe-replacement-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
         <label>左边位置 %<input class="pe-dx" type="number" min="0" max="100" step=".1"></label><label>上边位置 %<input class="pe-dy" type="number" min="0" max="100" step=".1"></label>
         <label>宽度 %<input class="pe-dw" type="number" min=".1" max="100" step=".1"></label><label>高度 %<input class="pe-dh" type="number" min=".1" max="100" step=".1"></label></div>
         <label class="pe-bg-label">原区域底色<input class="pe-bg" type="color" value="#ffffff"></label><button data-pe="apply-edit" class="pe-primary">应用修改</button><button data-pe="delete-content">删除选中内容</button><button data-pe="cancel-edit">取消选择</button>
       </div>
       <p class="pe-hint">点击页面文字即可修改，移开输入框焦点后自动保存。可定位的原文字对象优先直接修改，其他文字使用区域重绘。扫描件需 OCR，轮廓字可框选。重绘可能使页面图像化，底色可调整。白色覆盖不能安全脱敏。</p>
-      <div class="pe-stage"><div class="pe-sheet" hidden><canvas class="pe-base"></canvas><canvas class="pe-overlay"></canvas></div><p class="pe-placeholder">导入 PDF 后显示页面预览</p></div></div>
+      <div class="pe-stage"><div class="pe-sheet" hidden><canvas class="pe-base"></canvas><canvas class="pe-overlay"></canvas>
+        <div class="pe-inline-style" hidden><label>字号（pt）<input class="pe-inline-size" type="number" min="1" max="300" step="0.1"></label><label><input class="pe-inline-bold" type="checkbox"> 加粗</label><button type="button" class="pe-inline-done">完成</button></div></div><p class="pe-placeholder">导入 PDF 后显示页面预览</p></div></div>
       <div class="pe-panel pe-export"><div><h2>导出 PDF</h2><p>原文件保持不变。导出包含当前页面顺序和标注。</p></div><div class="pe-actions"><button data-pe="export-page">导出当前页</button><button class="pe-primary" data-pe="export">导出全部页面</button></div></div>
       <p class="pe-status" role="status" aria-live="polite"></p>
     </section>`;
@@ -119,6 +124,22 @@
       q('.pe-processing').hidden=!busy;
       if(busy)q('.pe-processing-detail').textContent=t;
     };
+    const importDialog=q('.pe-import-dialog');
+    function importProgress(value,detail){
+      const n=Math.max(0,Math.min(100,Math.round(value)));
+      q('.pe-import-percent').textContent=n+'%';q('.pe-import-progress').value=n;
+      q('.pe-import-detail').textContent=detail;
+    }
+    q('.pe-stop-import').addEventListener('click',()=>{state.cancelOcr=true; q('.pe-stop-import').disabled=true;q('.pe-import-detail').textContent='当前页完成后停止识别。';});
+    importDialog.addEventListener('cancel',e=>e.preventDefault());
+    function readFileWithProgress(file,onProgress){
+      return new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded/e.total);};
+        reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||Error('文件读取失败'));
+        reader.onabort=()=>reject(Error('文件读取已取消'));reader.readAsArrayBuffer(file);
+      });
+    }
     const state={pages:[],sources:[],selected:0,mode:'smart-text',history:[],render:0,thumb:0,busy:false,boxes:[],selection:null};
     const snapshot=()=>{state.history.push({pages:state.pages.map(p=>({...p,marks:p.marks.map(m=>({...m})),edits:(p.edits||[]).slice(),ocr:p.ocr?.slice()})),selected:state.selected});if(state.history.length>40)state.history.shift();};
     const current=()=>state.pages[state.selected];
@@ -128,7 +149,9 @@
     async function flushInline(){
       if(inlineCommit)return await inlineCommit;
       const field=q('.pe-inline-editor');
-      if(!field||!state.selection||field.value===field.dataset.original)return;
+      if(!field||!state.selection)return;
+      const size=q('.pe-inline-size').value,bold=q('.pe-inline-bold').checked;
+      if(field.value===field.dataset.original&&size===field.dataset.originalSize&&bold===(field.dataset.originalBold==='true'))return;
       field.disabled=true;
       inlineCommit=applyContent();
       try{await inlineCommit;}finally{inlineCommit=null;if(field.isConnected)field.disabled=false;}
@@ -210,7 +233,7 @@
       }
     }
     function refresh(){state.boxes=[];clearSelection();review();q('[data-pe="rebuild"]').setAttribute('aria-pressed',String(!!current()?.rebuild));thumbnails();preview();}
-    function clearSelection(){state.selection=null;q('.pe-edit-settings').hidden=true;q('.pe-inline-editor')?.remove();}
+    function clearSelection(){state.selection=null;q('.pe-edit-settings').hidden=true;q('.pe-inline-style').hidden=true;q('.pe-inline-editor')?.remove();}
     function mode(m){state.mode=m;drag=null;state.boxes=[];clearSelection();q('.pe-settings').hidden=m!=='text';q('.pe-overlay').style.cursor=m==='view'?'default':'crosshair';
       host.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));preview();}
     function selectContent(selection){
@@ -218,18 +241,33 @@
       panel.hidden=text&&state.mode==='smart-text';q('.pe-edit-text').hidden=!text;q('.pe-edit-graphic').hidden=text;
       q('.pe-bg').value=selection.background||'#ffffff';
       q('.pe-text-style').hidden=!!selection.direct;q('.pe-direct-note').hidden=!selection.direct;q('.pe-bg-label').hidden=!!selection.direct;
-      if(text){q('.pe-replacement-text').value=selection.text;q('.pe-edit-size').value=Math.round(selection.size*10)/10;q('.pe-edit-color').value=selection.color||'#111111';}
+      if(text){q('.pe-replacement-text').value=selection.text;q('.pe-edit-size').value=Math.round(selection.size*10)/10;q('.pe-edit-color').value=selection.color||'#111111';q('.pe-edit-bold').checked=!!selection.bold;}
       else {const r=selection.source;for(const [key,value] of Object.entries({dx:r.x,dy:r.y,dw:r.w,dh:r.h}))q('.pe-'+key).value=Number((value*100).toFixed(4));q('.pe-replacement-image').value='';}
       q('.pe-inline-editor')?.remove();
       if(text&&state.mode==='smart-text'){
         const r=selection.source,sheet=q('.pe-sheet'),field=document.createElement('textarea');
         field.className='pe-inline-editor';field.setAttribute('aria-label','在页面上编辑文字');
         field.value=selection.text;field.dataset.original=selection.text;field.spellcheck=false;
+        const toolbar=q('.pe-inline-style'),size=q('.pe-inline-size'),bold=q('.pe-inline-bold');
+        size.value=String(Math.round(selection.size*10)/10);bold.checked=!!selection.bold;
+        field.dataset.originalSize=size.value;field.dataset.originalBold=String(bold.checked);
+        toolbar.hidden=false;toolbar.style.left=Math.max(0,Math.min(sheet.clientWidth-toolbar.offsetWidth,r.x*sheet.clientWidth))+'px';
+        toolbar.style.top=(r.y*100>7?r.y*100-1:Math.min(92,(r.y+r.h)*100+1))+'%';
+        toolbar.classList.toggle('is-above',r.y*100>7);
+        const styleField=()=>{
+          const n=Number(size.value);q('.pe-edit-size').value=size.value;q('.pe-edit-bold').checked=bold.checked;
+          if(n>=1&&n<=300)field.style.fontSize=Math.max(1,n*sheet.clientWidth/(state.pageWidth||sheet.clientWidth))+'px';
+          field.style.fontWeight=bold.checked?'bold':'normal';
+        };
+        size.oninput=styleField;bold.onchange=styleField;
+        toolbar.querySelector('button').onclick=()=>flushInline().then(()=>{if(q('.pe-inline-editor')===field&&field.value===field.dataset.original&&size.value===field.dataset.originalSize&&bold.checked===(field.dataset.originalBold==='true')){clearSelection();overlay();}});
+        toolbar.onfocusout=()=>queueMicrotask(()=>{if(field.isConnected&&document.activeElement!==field&&!toolbar.contains(document.activeElement))flushInline();});
+        styleField();
         field.title='输入后移开焦点自动保存，Ctrl / Cmd + Enter 也可保存';
         Object.assign(field.style,{left:(r.x*100)+'%',top:(r.y*100)+'%',width:Math.max(4,r.w*100)+'%',minHeight:Math.max(2,r.h*100)+'%',fontSize:Math.max(10,selection.size*sheet.clientWidth/(state.pageWidth||sheet.clientWidth))+'px'});
         field.addEventListener('input',()=>{q('.pe-replacement-text').value=field.value;});
         field.addEventListener('blur',e=>{
-          if(e.relatedTarget?.closest('[data-pe="cancel-edit"]'))return;
+          if(e.relatedTarget?.closest('[data-pe="cancel-edit"],.pe-inline-style'))return;
           if(field.isConnected)flushInline();
         });
         field.addEventListener('keydown',e=>{if(e.key==='Escape'){clearSelection();overlay();}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();flushInline();}});
@@ -268,8 +306,10 @@
       if(!useDirect&&hasDirect){if(state.mode!=='smart-text'){status('本页已有原文修改，请先撤回原文修改再使用重绘。');return;}downgrade=true;}
       const background=q('.pe-bg').value,edit={type:s.type,source:{...s.source},rotation:p.rotation,background};
       if(s.type==='text'){
-        const size=Number(q('.pe-edit-size').value);if(!s.direct&&!remove&&(!Number.isFinite(size)||size<1||size>300)){status('字号须在 1–300 pt 之间。');return;}
-        Object.assign(edit,{id:s.id,text:remove?'':q('.pe-replacement-text').value,size:s.direct||remove?s.size:size,family:s.family,baseline:s.baseline,color:q('.pe-edit-color').value});
+        const size=Number(q('.pe-edit-size').value);if(!remove&&(!Number.isFinite(size)||size<1||size>300)){status('字号须在 1–300 pt 之间。');return;}
+        const bold=q('.pe-edit-bold').checked,changedStyle=Math.abs(size-s.size)>.051||bold!==!!s.bold;
+        if(changedStyle&&useDirect){useDirect=false;downgrade=!!hasDirect;}
+        Object.assign(edit,{id:s.id,text:remove?'':q('.pe-replacement-text').value,size:remove?s.size:size,bold,family:s.family,baseline:remove?s.baseline:s.baseline*size/s.size,color:q('.pe-edit-color').value});
       } else {
         const values=['dx','dy','dw','dh'].map(k=>Number(q('.pe-'+k).value)/100);
         if(!remove&&(!values.every(Number.isFinite)||values[0]<0||values[1]<0||values[2]<=0||values[3]<=0||values[0]+values[2]>1.00001||values[1]+values[3]>1.00001)){status('图案位置和大小必须在页面范围内。');return;}
@@ -332,12 +372,18 @@
     async function addFiles(files){
       if(state.busy)return;state.busy=true;state.cancelOcr=false;
       let added=0,errors=[],newPages=[];
+      if(!files.length){state.busy=false;return;}
+      q('.pe-stop-import').hidden=true;q('.pe-stop-import').disabled=false;
+      importProgress(0,'准备读取文件…');
+      if(!importDialog.open)importDialog.showModal();
       try {
         const [lib,writer]=await Promise.all([pdfJs(),pdfLib()]);
-        for(const file of files){
+        for(const [fileIndex,file] of files.entries()){
           if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){errors.push(file.name+' 不是 PDF');continue;}
           try {
-            status('正在读取 '+file.name+'…');const bytes=new Uint8Array(await file.arrayBuffer());
+            status('正在读取 '+file.name+'…');
+            const bytes=new Uint8Array(await readFileWithProgress(file,f=>importProgress(35*(fileIndex+f*.85)/files.length,'读取 '+file.name+' · '+(fileIndex+1)+' / '+files.length)));
+            importProgress(35*(fileIndex+.9)/files.length,'解析 '+file.name+'…');
             const doc=await writer.PDFDocument.load(bytes),js=await lib.getDocument({data:bytes.slice()}).promise;
             if(state.pages.length+js.numPages>500)throw Error('当前工作区最多 500 页');
             const source=state.sources.length;state.sources.push({doc,js,name:file.name});
@@ -346,6 +392,7 @@
               const p={source,index:i,rotation:0,marks:[]};state.pages.push(p);newPages.push(p);
             }
             added++;if(state.pages.length===js.numPages)state.selected=0;
+            importProgress(35*(fileIndex+1)/files.length,'文件解析完成 '+(fileIndex+1)+' / '+files.length);
           }catch(e){errors.push(file.name+'：'+(e.message||'无法读取')+'（加密 PDF 请先解密）');}
         }
         state.mode='smart-text';
@@ -355,19 +402,25 @@
         for(let n=0;n<newPages.length;n++){
           if(!host.isConnected||state.cancelOcr)break;
           status('正在识别页面文字与字体 '+(n+1)+' / '+newPages.length);
+          importProgress(35+30*n/Math.max(1,newPages.length),'识别页面文字与字体 '+(n+1)+' / '+newPages.length);
           const p=newPages[n],pg=await pageInfo(p);p.nativeContent=await pg.getTextContent();
           if(!p.nativeContent.items.some(i=>i.str&&i.str.trim()))scanned.push(p);
         }
         if(q('.pe-auto-ocr').checked&&scanned.length&&host.isConnected){
           let session,done=0;state.cancelOcr=false;q('[data-pe="cancel-ocr"]').hidden=false;
+          q('.pe-stop-import').hidden=false;importProgress(65,'加载 OCR 引擎与语言模型…');
           try{
             status('正在加载 OCR 引擎…');
             session=await window.PdfSmart.createRecognizer(q('.pe-language').value,(phase,progress)=>{
-              if(phase==='recognizing text')status('正在识别扫描页 '+(done+1)+' / '+scanned.length+' · '+Math.round((progress||0)*100)+'%');
+              if(phase==='recognizing text'){
+                status('正在识别扫描页 '+(done+1)+' / '+scanned.length+' · '+Math.round((progress||0)*100)+'%');
+                importProgress(65+34*(done+(progress||0))/scanned.length,'识别扫描页 '+(done+1)+' / '+scanned.length);
+              }
             });
             for(const p of scanned){
               if(state.cancelOcr||!host.isConnected)break;
               const {canvas}=await visualPage(p);p.ocr=await session.recognize(canvas);done++;
+              importProgress(65+34*done/scanned.length,'扫描页识别完成 '+done+' / '+scanned.length);
               if(p===current()){review();preview();}
             }
             status('自动识别完成 '+done+' / '+scanned.length+' 页。点击文字即可编辑。');
@@ -375,9 +428,10 @@
           finally{if(session)await session.close();q('[data-pe="cancel-ocr"]').hidden=true;}
         }else status('已导入 '+added+' 个文件。点击文字即可编辑。'+(scanned.length?' 部分页面需要 OCR。':''));
         if(errors.length)status(q('.pe-status').textContent+' '+errors.join('；'));
+        if(!state.cancelOcr)importProgress(100,'导入与识别处理完成');
         preview();
       }catch(e){status('组件加载失败：'+e.message);}
-      finally{state.busy=false;q('input[type=file]').value='';}
+      finally{state.busy=false;q('input[type=file]').value='';if(importDialog.open)importDialog.close();}
     }
     async function searchableLines(p,raw,omitNative){
       const edits=p.edits||[],eligible=edits.filter(e=>e.type==='text'&&e.rotation===p.rotation);
@@ -524,12 +578,12 @@
         if(!box){clearSelection();overlay();return;}
         if(state.mode==='direct-text'&&!box.unique){status('该文字重复出现，无法安全唯一定位，请使用重绘模式。');return;}
         const previous=(p.edits||[]).findLast(e=>e.type==='text'&&e.id===box.id);
-        selectContent({...box,type:'text',direct:state.mode==='direct-text'||(state.mode==='smart-text'&&!!box.unique),original:box.text,text:previous?previous.text:box.text,size:previous?previous.size:box.size,color:previous?.color,background:previous?.background});return;
+        selectContent({...box,type:'text',direct:state.mode==='direct-text'||(state.mode==='smart-text'&&!!box.unique),original:box.text,text:previous?previous.text:box.text,size:previous?previous.size:box.size,color:previous?.color,background:previous?.background,bold:!!previous?.bold});return;
       }
       if(state.mode==='text'){
         const text=q('.pe-text').value.trim(),size=clamp(Number(q('.pe-size').value)||14,6,72);
         if(!text){status('请先输入要添加的文字。');return;}
-        snapshot();p.marks.push({type:'text',...at,text,size,color:q('.pe-color').value});overlay();status('文字已放置。');return;
+        snapshot();p.marks.push({type:'text',...at,text,size,bold:q('.pe-bold').checked,color:q('.pe-color').value});overlay();status('文字已放置。');return;
       }
       clearSelection();drag={start:at,type:state.mode};over.setPointerCapture(e.pointerId);
     });

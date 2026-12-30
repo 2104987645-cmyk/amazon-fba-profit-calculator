@@ -51,7 +51,11 @@
     const color=s=>{const n=parseInt((s||'#ffffff').slice(1),16);return lib.rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255);};
     for(const e of edits){const r=e.source,x=r.x*width,y=height-(r.y+r.h)*height;
       page.drawRectangle({x,y,width:r.w*width,height:r.h*height,color:color(e.background)});
-      if(e.text)page.drawText(e.text,{x,y:height-(r.y*height+e.baseline),size:e.size,font,color:color(e.color),lineHeight:e.size*1.2});
+      if(e.text){
+        const options={x,y:height-(r.y*height+e.baseline),size:e.size,font,color:color(e.color),lineHeight:e.size*1.2};
+        page.drawText(e.text,options);
+        if(e.bold)page.drawText(e.text,{...options,x:x+e.size*.025});
+      }
     }
   }
   async function createRecognizer(language,onProgress){
