@@ -111,3 +111,24 @@
  .is-focus .lt-properties{max-height:none;grid-column:auto}
  .is-focus .lt-canvas{height:clamp(300px,55dvh,600px)}
 }
+
+.lt-zoom{gap:8px}
+.lt-zoom-value{min-width:42px;text-align:center;font-weight:650}
+.lt-zoom-range{width:clamp(90px,15vw,210px)!important;accent-color:#216444;padding:0!important;border:0!important;background:transparent!important}
+.lt-zoom small{font-size:11px;color:#62766a}
+.lt-canvas{overflow-anchor:none}
+.lt-canvas:focus-visible{outline:2px solid #27805a;outline-offset:2px}
+.lt-editor-dialog{width:min(680px,calc(100% - 28px));max-height:90dvh;overflow:auto}
+.lt-mark-grid,.lt-lang-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lt-mark-card{display:grid;align-content:start;gap:5px;padding:9px;border:1px solid #d3dfd5;border-radius:9px;background:#f7faf6}
+.lt-mark-card button{display:grid;justify-items:center;gap:4px;background:white;width:100%}
+.lt-mark-preview{display:block;height:55px;width:80px}
+.lt-mark-preview>svg{width:100%;height:100%;display:block}
+.lt-mark-card small,.lt-mark-card a{font-size:12px;line-height:1.45}
+.lt-mark-card a,.lt-props a{color:#226b48;text-decoration:underline}
+.lt-lang-grid{grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
+.lt-lang-grid label,.lt-lang-head{display:flex;align-items:center;gap:7px}
+.lt-lang-grid input{width:auto!important;accent-color:#216444}
+.lt-lang-head{justify-content:space-between}
+.lt-dialog-body select{padding:8px;border:1px solid #cbd9ce;border-radius:7px;font:inherit;background:white}
+.lt-dialog-body h3{font-size:15px;margin:2px 0}
