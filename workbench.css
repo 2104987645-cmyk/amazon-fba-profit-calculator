@@ -53,3 +53,5 @@
 .roi-results{display:grid;gap:10px}.roi-results>div{display:grid;gap:5px;border:1px solid #d9e4d8;background:#f4f8f2;padding:15px;border-radius:12px}
 .roi-results strong{font-size:clamp(22px,3vw,32px);overflow-wrap:anywhere}.roi-results .is-loss{color:#b33e30}.roi-results .is-gain{color:#176341}.roi-note{font-size:13px;color:#526b59;margin:14px 0 0}
 @media(max-width:850px){.roi-grid{grid-template-columns:1fr}}
+
+.roi-formula-list{display:grid;gap:10px}.roi-formula-list>div{display:grid;gap:6px;padding:14px;border:1px solid #d9e4d8;border-radius:10px;background:#f6f9f4}.roi-formula-list code{font:inherit;color:#174d35;font-weight:600;overflow-wrap:anywhere}.roi-formula-list span{font-size:13px;color:#526b59;overflow-wrap:anywhere}
