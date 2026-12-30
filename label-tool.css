@@ -291,6 +291,14 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
 .label-tool .lt-sheet>svg{overflow:visible}
 .lt-width-actions{display:flex;gap:6px;flex-wrap:wrap}
 .label-tool .lt-resize-overlay{pointer-events:all}
+.label-tool .lt-side-controls[hidden]{display:none!important}
+.label-tool .lt-side-controls{position:absolute;inset:0;pointer-events:none;z-index:2}
+.label-tool .lt-side-controls button{position:absolute;transform:translate(calc(-50% + var(--lt-handle-offset,0px)),-50%);width:22px;height:34px;padding:0;border:0;border-radius:5px;background:transparent;pointer-events:auto;cursor:ew-resize;touch-action:none;display:grid;place-items:center}
+.label-tool .lt-side-controls button::after{content:"";width:8px;height:24px;border:1px solid white;border-radius:4px;background:#168461;box-shadow:0 1px 3px #164b3755;pointer-events:none}
+.label-tool .lt-side-controls button:focus-visible{outline:2px solid #146b50}
+.label-tool .lt-canvas.pan-mode .lt-side-controls,.label-tool .lt-canvas.can-pan .lt-side-controls{pointer-events:none}
+.label-tool .lt-canvas.pan-mode .lt-side-controls button,.label-tool .lt-canvas.can-pan .lt-side-controls button{pointer-events:none}
+.label-tool .lt-workspace{padding:28px}
 
 /* Template galleries share responsive column counts. */
 .lt-local-gallery{margin-bottom:12px}
@@ -306,4 +314,5 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
 
 .label-tool .lt-delete-local{position:absolute;top:12px;left:12px;padding:4px 7px;font-size:11px;background:#fff;border:1px solid #e2c4c0;color:#9a332a;box-shadow:0 1px 4px #183a281a}
 .label-tool .lt-delete-local:hover{background:#fff1ee;border-color:#b65a50}
+
 

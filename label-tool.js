@@ -278,13 +278,7 @@ function resizeOverlay(doc,selected,handle){
   const i=doc.items.find(v=>v.id===selected);if(!i||i.type==='line')return '';
   const r=handle||1,points=[['nw',i.x,i.y],['ne',i.x+i.w,i.y],['sw',i.x,i.y+i.h],['se',i.x+i.w,i.y+i.h]];
   const corners=points.map(([k,x,y])=>'<g data-resize="'+k+'" class="lt-handle lt-handle-'+k+'"><rect x="'+(x-r*1.8)+'" y="'+(y-r*1.8)+'" width="'+(r*3.6)+'" height="'+(r*3.6)+'" fill="transparent"/><rect x="'+(x-r)+'" y="'+(y-r)+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="white" stroke="#168461" stroke-width="'+r*.45+'" pointer-events="none"/></g>').join('');
-  const sides=i.type==='text'?[['w',i.x],['e',i.x+i.w]].map(([k,edge])=>{
-    // Separate the hit targets when the text box becomes narrower than the handles.
-    const x=edge+(i.w<12*r?(k==='w'?-3:3)*r:0);
-    const y=i.y+i.h/2;
-    return '<g data-resize="'+k+'" class="lt-handle lt-handle-'+k+'"><path d="M'+edge+' '+y+' L'+x+' '+y+'" stroke="#168461" stroke-width="'+(r*.5)+'" pointer-events="none"/><rect x="'+(x-r*2)+'" y="'+(y-r*4)+'" width="'+(r*4)+'" height="'+(r*8)+'" fill="transparent"/><rect x="'+(x-r*.75)+'" y="'+(y-r*2.5)+'" width="'+(r*1.5)+'" height="'+(r*5)+'" rx="'+(r*.6)+'" fill="#168461" stroke="white" stroke-width="'+(r*.3)+'" pointer-events="none"/></g>';
-  }).join(''):'';
-  return '<g class="lt-resize-overlay">'+corners+sides+'</g>';
+  return '<g class="lt-resize-overlay">'+corners+'</g>';
 }
 function svg(doc,selected,interactive,handle){
   return '<svg xmlns="http://www.w3.org/2000/svg" '+(interactive?'class="lt-svg" ':'')+'width="'+doc.w+'mm" height="'+doc.h+'mm" viewBox="0 0 '+doc.w+' '+doc.h+'"><rect width="100%" height="100%" fill="white"/>'+doc.items.map(it=>renderItem(it,it.id===selected,interactive)).join('')+(interactive?resizeOverlay(doc,selected,handle):'')+'</svg>';
@@ -870,7 +864,7 @@ function mount(host){
   function canvas(){
     if(inline)return;
     const stage=q('.lt-canvas'),base=3.77952756;
-    const aw=Math.max(40,stage.clientWidth-24),ah=Math.max(200,Math.min(1100,window.innerHeight-324));
+    const aw=Math.max(40,stage.clientWidth-56),ah=Math.max(200,Math.min(1100,window.innerHeight-324));
     stage.classList.toggle('is-zoomed',zoom>100);
     const fw=aw/(doc.w*base),fh=ah/(doc.h*base);
     const fit=fitMode==='width'?fw:fitMode==='page'?Math.min(fw,fh):Math.min(fw,fh*1.8);
@@ -878,7 +872,19 @@ function mount(host){
     q('.lt-workspace').style.width='max-content';
     const sheet=q('.lt-sheet');
     const pxPerMm=Math.max(.01,parseFloat(sheet.style.width)/doc.w);
-    sheet.innerHTML=svg(doc,selected,true,5/pxPerMm);
+    const art=sheet.querySelector(':scope > svg'),markup=svg(doc,selected,true,5/pxPerMm);
+    if(art)art.outerHTML=markup;else sheet.insertAdjacentHTML('afterbegin',markup);
+    const item=active(),controls=sheet.querySelector('.lt-side-controls');
+    controls.hidden=item?.type!=='text';
+    if(item?.type==='text'){
+      const narrow=item.w*pxPerMm<48;
+      for(const side of controls.querySelectorAll('button')){
+        const west=side.dataset.resize==='w',edge=item.x+(west?0:item.w);
+        side.style.left=(edge/doc.w*100)+'%';
+        side.style.top=((item.y+item.h/2)/doc.h*100)+'%';
+        side.style.setProperty('--lt-handle-offset',(narrow?(west?-15:15):0)+'px');
+      }
+    }
     q('.lt-name').value=doc.name;
     q('.lt-size').textContent=doc.w+' × '+doc.h+' mm';
     q('.lt-zoom-value').textContent=zoom+'%';
@@ -890,7 +896,7 @@ function mount(host){
     q('.lt-warnings').textContent=warn.join('；');
     q('.lt-warnings').hidden=!warn.length;
   }
-  q('.lt-canvas').innerHTML='<div class="lt-workspace"><div class="lt-sheet"></div></div>';
+  q('.lt-canvas').innerHTML='<div class="lt-workspace"><div class="lt-sheet"><div class="lt-side-controls" hidden><button type="button" data-resize="w" aria-label="调整文字框左边缘"></button><button type="button" data-resize="e" aria-label="调整文字框右边缘"></button></div></div></div>';
   function fields(){
     const items=doc.items.filter(i=>i.key);
     q('.lt-fields').innerHTML=items.map(i=>'<label>'+esc(fieldNames[i.key]||i.key)+'<textarea rows="2" data-field="'+i.id+'">'+esc(i.entry??'')+'</textarea></label>').join('')||'<p>当前标签没有预设字段。</p>';
@@ -1403,7 +1409,9 @@ function mount(host){
     const handle=e.target.closest('[data-resize]'),g=e.target.closest('[data-id]');
     if(handle&&active()){
       const i=active(),p=point(e);
-      drag={mode:'resize',id:i.id,corner:handle.dataset.resize,original:copy(i),px:p.x,py:p.y,moved:false};
+      const matrix=q('.lt-sheet > svg').getScreenCTM();
+      drag={mode:'resize',id:i.id,corner:handle.dataset.resize,original:copy(i),px:p.x,py:p.y,
+        clientX:e.clientX,clientY:e.clientY,scaleX:Math.hypot(matrix.a,matrix.b),scaleY:Math.hypot(matrix.c,matrix.d),pointerId:e.pointerId,moved:false};
       stage.setPointerCapture(e.pointerId);e.preventDefault();return;
     }
     if(!g){lastClick=null;return;}
@@ -1413,10 +1421,14 @@ function mount(host){
       selected=id;lastClick=null;canvas();properties();layers();editInline(i);e.preventDefault();return;
     }
     lastClick={id,time:now,x:p.x,y:p.y};selected=id;
-    drag={mode:'move',id,px:p.x,py:p.y,x:i.x,y:i.y,moved:false};
+    const matrix=q('.lt-sheet > svg').getScreenCTM();
+    drag={mode:'move',id,px:p.x,py:p.y,x:i.x,y:i.y,clientX:e.clientX,clientY:e.clientY,
+      scaleX:Math.hypot(matrix.a,matrix.b),scaleY:Math.hypot(matrix.c,matrix.d),pointerId:e.pointerId,moved:false};
     stage.setPointerCapture(e.pointerId);canvas();properties();layers();e.preventDefault();
   });
-  stage.addEventListener('pointermove',e=>{
+  document.addEventListener('pointermove',onPointerMove);
+  function onPointerMove(e){
+    if(!host.isConnected){document.removeEventListener('pointermove',onPointerMove);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',end);return;}
     if(panDrag){
       stage.scrollLeft=panDrag.left-(e.clientX-panDrag.x);
       const dy=e.clientY-panDrag.y;
@@ -1424,8 +1436,8 @@ function mount(host){
       else q('.label-tool').scrollTop=panDrag.editorTop-dy;
       return;
     }
-    if(!drag)return;const i=doc.items.find(x=>x.id===drag.id),p=point(e);if(!i)return;
-    const dx=p.x-drag.px,dy=p.y-drag.py;
+    if(!drag||e.pointerId!==drag.pointerId)return;const i=doc.items.find(x=>x.id===drag.id);if(!i)return;
+    const dx=(e.clientX-drag.clientX)/drag.scaleX,dy=(e.clientY-drag.clientY)/drag.scaleY;
     if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<.2)return;
     if(!drag.moved){remember();drag.moved=true;lastClick=null;}
     if(drag.mode==='resize'){
@@ -1450,9 +1462,16 @@ function mount(host){
       i.w=w;i.h=h;i.x=west?anchorX-w:anchorX;i.y=north?anchorY-h:anchorY;fitItem(i);
     }else{i.x=drag.x+dx;i.y=drag.y+dy;fitItem(i);}
     canvas();
+  }
+  function end(e){if(!host.isConnected){document.removeEventListener('pointermove',onPointerMove);document.removeEventListener('pointerup',end);document.removeEventListener('pointercancel',end);return;}if(panDrag)stopPan();if(drag&&e.pointerId===drag.pointerId){drag=null;properties();layers();}}
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  stage.addEventListener('lostpointercapture',end);
+  q('.lt-side-controls').addEventListener('click',e=>{
+    const button=e.target.closest('[data-resize]'),i=active();
+    if(!button||e.detail!==0||i?.type!=='text')return;
+    remember();Object.assign(i,textSideGeometry(i,button.dataset.resize,button.dataset.resize==='w'?-1:1,doc.w));
+    i.autoHeight=true;reflowText(i,true);canvas();properties();
   });
-  const end=()=>{stopPan();if(drag){drag=null;properties();layers();}};
-  stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
   render();
   let lastCols=galleryCols();
   const updateGallerySize=()=>{if(!host.isConnected){window.removeEventListener('resize',updateGallerySize);return;}const cols=galleryCols();if(cols!==lastCols){lastCols=cols;locals();gallery();}};
@@ -1464,6 +1483,7 @@ function mount(host){
 root.LabelTool={mount,code128,makeTemplate,catalog,svg,warnings};
 if(typeof module==='object'&&module.exports)module.exports=root.LabelTool;
 })(typeof window!=='undefined'?window:globalThis);
+
 
 
 
