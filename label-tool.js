@@ -207,7 +207,7 @@ const hazardNames={bag:'包装袋窒息提示',parts:'小零件窒息提示',bat
 function warningBlock(hazard,langs){return langs.filter(k=>warningTexts[hazard]?.[k]).map(k=>warningTexts[hazard][k]).join('\n');}
 
 function renderItem(it,selected,interactive){
-  const {x,y,w,h}=it;let content='';
+  const x=clamp(it.x,0,10000),y=clamp(it.y,0,10000),w=clamp(it.w,.01,10000),h=clamp(it.h,.01,10000);let content='';
   if(it.type==='text'){
     const size=clamp(it.size,1,100), lines=wrap(it.value,w,size,it.bold),lineHeight=size*clamp(it.leading||1.2,.8,3);
     const baseline=size+(it.vAlign==='middle'?Math.max(0,(h-lines.length*lineHeight)/2):0);
@@ -231,7 +231,7 @@ function renderItem(it,selected,interactive){
   }else if(it.type==='box')content='<rect x=".25" y=".25" width="'+Math.max(.1,w-.5)+'" height="'+Math.max(.1,h-.5)+'" fill="none" stroke="#111" stroke-width=".5"/>';
   else if(it.type==='line'){
     const end=it.axis==='vertical'?'0 '+h:w+' 0';
-    content='<path d="M0 0 L'+end+'" stroke="#111" stroke-width="'+(it.stroke||.45)+'"/>';
+    content='<path d="M0 0 L'+end+'" stroke="#111" stroke-width="'+clamp(it.stroke||.45,.05,10)+'"/>';
     if(interactive)content+='<path d="M0 0 L'+end+'" stroke="transparent" stroke-width="2.4" fill="none" pointer-events="stroke"/>';
     if(selected&&interactive)content+='<path d="M0 0 L'+end+'" stroke="#168461" stroke-width=".7" stroke-dasharray="1 1"/>';
   }else if(it.type==='symbol' && (!!extraArt[it.value]||['ecrep','alert','triman','bintri'].includes(it.value))){
@@ -250,7 +250,7 @@ function renderItem(it,selected,interactive){
   const border=interactive&&!['line','box'].includes(it.type)?'<rect width="'+w+'" height="'+h+'" fill="transparent" stroke="'+(selected?'#168461':'transparent')+'" stroke-width=".45" stroke-dasharray="1 1"/>':'';
   const boxHit=interactive&&it.type==='box'?'<rect x=".25" y=".25" width="'+Math.max(.1,w-.5)+'" height="'+Math.max(.1,h-.5)+'" fill="none" stroke="transparent" stroke-width="2.4" pointer-events="stroke"/>'+(selected?'<rect width="'+w+'" height="'+h+'" fill="none" stroke="#168461" stroke-width=".65" stroke-dasharray="1 1" pointer-events="none"/>':''):'';
 
-  return '<g '+(interactive?'data-id="'+it.id+'" ':'')+'transform="translate('+x+' '+y+')">'+content+boxHit+border+'</g>';
+  return '<g '+(interactive?'data-id="'+esc(it.id)+'" ':'')+'transform="translate('+x+' '+y+')">'+content+boxHit+border+'</g>';
 }
 function resizeOverlay(doc,selected,handle){
   const i=doc.items.find(v=>v.id===selected);if(!i||i.type==='line')return '';
@@ -779,6 +779,26 @@ function warnings(doc){
   }
   return [...new Set(out)];
 }
+// Validate browser-stored templates before reusing their SVG geometry.
+function restoreTemplate(raw){
+  if(!raw||!Array.isArray(raw.items)||raw.items.length>500)throw Error('模板结构无效');
+  const doc=copy(raw),allowed=new Set(['text','barcode','qr','pdfslot','image','box','line','symbol']);
+  doc.w=clamp(Number(doc.w)||65,1,1000);doc.h=clamp(Number(doc.h)||40,1,1000);
+  doc.name=String(doc.name||'本地模板').slice(0,120);
+  doc.items=doc.items.filter(i=>i&&allowed.has(i.type)).map(i=>{
+    i.id=++nextId;i.x=clamp(i.x,0,doc.w);i.y=clamp(i.y,0,doc.h);
+    i.w=clamp(i.w,.01,Math.max(.01,doc.w-i.x));i.h=clamp(i.h,.01,Math.max(.01,doc.h-i.y));
+    i.size=clamp(i.size,1,100);i.stroke=clamp(i.stroke||.45,.05,10);
+    i.leading=clamp(i.leading||1.2,.8,3);
+    i.value=String(i.value??'').slice(0,i.type==='image'?3000000:20000);
+    if(i.type==='image'&&!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(i.value))i.value='';
+    if(i.layoutBox&&(!Array.isArray(i.layoutBox)||i.layoutBox.length!==4||!i.layoutBox.every(Number.isFinite)))delete i.layoutBox;
+    if(i.layoutFont!=null)i.layoutFont=clamp(i.layoutFont,1,100);
+    return i;
+  });
+  if(!doc.items.length)throw Error('模板没有可用元素');
+  return doc;
+}
 function mount(host){
   let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=50,fitMode='auto',category='全部',query='',limit=6,editing=null;
   let pdfSource=null,pdfBytes=null,pdfName='',pdfLoading=false,tab='props',vendorPromise=null,lastRemovedId=null;
@@ -1062,7 +1082,7 @@ function mount(host){
     if(b.dataset.cat){category=b.dataset.cat;limit=6;gallery();return;}
     if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;zoom=50;render();msg('已载入模板，请填写实际信息');focusEditor();return;}
     if(b.dataset.select){selected=+b.dataset.select;canvas();properties();layers();q('.lt-canvas').focus({preventScroll:true});return;}
-    if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;remember();doc=copy(d);doc.items.forEach(i=>i.id=++nextId);selected=doc.items[0]?.id;render();focusEditor();msg('已载入本地模板');return;}
+    if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;try{const safe=restoreTemplate(d);remember();doc=safe;selected=doc.items[0]?.id;render();focusEditor();msg('已载入本地模板');}catch(_){msg('模板数据无效，无法载入。');}return;}
     if(b.dataset.add){remember();const t=b.dataset.add,i=element(t,doc.w*.1,doc.h*.1,doc.w*.65,t==='line'?.1:doc.h*.2,t==='text'?'输入文字':t==='barcode'?'X001234567':'',3);if(t==='line')i.axis='horizontal';fitItem(i);doc.items.push(i);selected=i.id;render();return;}
     const act=b.dataset.act,i=active();
     if(act==='new'){
