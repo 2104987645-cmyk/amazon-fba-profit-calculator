@@ -67,7 +67,7 @@
   shell.className = 'workbench-shell';
   shell.innerHTML = `
     <aside class="workbench-sidebar" id="workbenchSidebar">
-      <div class="workbench-brand"><div class="brand-mark">${brandMark()}</div><div><strong>Amazon Seller Workbench</strong><span>亚马逊选品与运营工作台</span></div></div>
+      <div class="workbench-brand"><div class="brand-mark">${brandMark()}</div><div><strong>原子果</strong><span>跨境电商工作台</span></div></div>
       <nav class="workbench-nav" aria-label="主导航">
         <a href="#/" data-route="/"><b>01</b><span>工作台<small>Dashboard</small></span></a>
         <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>即将推出</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>即将推出</em></a></div>
@@ -81,8 +81,8 @@
     </aside>
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
     <section class="workbench-content">
-      <header class="workbench-topbar"><button id="menuButton" class="menu-button" aria-label="打开导航" aria-expanded="false">☰</button><div><strong id="routeTitle">工作台</strong><span id="routeContext">Amazon Seller Workbench</span></div></header>
-      <main id="workbenchView" class="workbench-view"></main>
+      <header class="workbench-topbar"><button id="menuButton" class="menu-button" aria-label="打开导航" aria-expanded="false">☰</button><div><strong id="routeTitle">工作台</strong><span id="routeContext">原子果 · 跨境电商工作台</span></div></header>
+      <main id="workbenchView" class="workbench-view"></main><footer style="padding:18px 24px;color:#597363;font-size:12px;text-align:center">创作者 · 原子果</footer>
     </section>`;
   document.body.prepend(shell);
 
@@ -133,7 +133,7 @@
 
   function dashboardMarkup() {
     return `<section class="dashboard-page route-page">
-      <header class="dashboard-intro"><div><p>AMAZON SELLER WORKBENCH</p><h1>亚马逊选品与运营工作台</h1><span>集中使用利润测算、广告与库存分析，以及 FBA 运营资料和流程工具。</span></div><div class="dashboard-artwork" aria-hidden="true">${dashboardArtwork()}</div></header>
+      <header class="dashboard-intro"><div><p>CROSS-BORDER COMMERCE WORKBENCH</p><h1>原子果 · 跨境电商工作台</h1><span>集中使用亚马逊选品、利润测算、广告与库存分析，以及跨境运营工具。</span></div><div class="dashboard-artwork" aria-hidden="true">${dashboardArtwork()}</div></header>
       <section class="dashboard-start"><div><small>常用入口</small><h2>快速开始</h2></div><div><a class="button secondary dashboard-flow-link" href="#/knowledge/fba-flow">FBA 运营流程导航 →</a><a class="button secondary" href="#/resources">跨境资源导航</a><a class="button secondary" href="#/knowledge/training">高阶运营知识库</a><a class="button primary" href="#/profit">打开利润模拟器</a></div></section>
       <section class="module-section"><div class="module-heading"><h2>工作模块</h2><span>已上线 · ${modules.filter(m=>m[5]).length} 个模块</span></div><div class="module-grid">${modules.filter(m=>m[5]).map(item => `<article class="module-card is-available"><div class="module-card-top"><span class="module-icon">${moduleIcon(item[6])}</span><span class="status available">可用</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">打开模块 →</a></article>`).join('')}</div></section>
       <details class="planned-modules"><summary><strong>规划中的模块</strong><span>${modules.filter(m=>!m[5]).length} 个</span></summary><div class="module-grid">${modules.filter(m=>!m[5]).map(item => `<article class="module-card"><div class="module-card-top"><span class="module-icon">${moduleIcon(item[6])}</span><span class="status soon">规划中</span></div><h3>${item[1]}</h3><small>${item[2]}</small><p>${item[3]}</p><a href="#${item[4]}">查看规划 →</a></article>`).join('')}</div></details>
@@ -160,8 +160,8 @@
     const path = currentPath();
     const route = routes[path];
     document.querySelector('#routeTitle').textContent = route.topbar || route.title;
-    document.querySelector('#routeContext').textContent = route.context || 'Amazon Seller Workbench';
-    document.title = `${route.title} · Amazon Seller Workbench`;
+    document.querySelector('#routeContext').textContent = route.context || '原子果 · 跨境电商工作台';
+    document.title = path === '/' ? '原子果 · 跨境电商工作台' : `${route.title} · 原子果 · 跨境电商工作台`;
     document.querySelectorAll('[data-route]').forEach(link => link.classList.toggle('active', link.dataset.route === path));
     profitHost.hidden = route.type !== 'profit';
     if (window.InventoryModule) window.InventoryModule.unmount();
