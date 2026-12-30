@@ -161,6 +161,8 @@
   function mountRoiCalculator(host) {
     host.innerHTML=`<section class="roi-calculator">
       <header class="roi-hero"><div><p>PROFIT & ROI CALCULATOR</p><h1>利润率与 ROI 计算器</h1><span>输入单件成本和售价，实时查看利润与投资回报。</span></div></header>
+      <div class="roi-mode" role="group" aria-label="测算模式"><button type="button" data-roi-mode="quick" aria-pressed="true">快速计算</button><button type="button" data-roi-mode="detail" aria-pressed="false">详细测算</button></div>
+      <div data-roi-quick>
       <div class="roi-grid">
         <section class="roi-panel"><h2>输入数据</h2>
           <form class="roi-form">
@@ -187,6 +189,8 @@
         </div>
         <p class="roi-note">填写数据后，代入式随输入更新。利润率以售价为分母，ROI 以成本为分母。</p>
       </section>
+      </div>
+      <div data-roi-detail hidden></div>
     </section>`;
     const form=host.querySelector('form'),cost=form.elements.cost,price=form.elements.price,currency=form.elements.currency;
     const profit=host.querySelector('[data-roi-profit]'),margin=host.querySelector('[data-roi-margin]'),roi=host.querySelector('[data-roi-return]'),note=host.querySelector('[data-roi-note]');
@@ -219,6 +223,74 @@
     form.addEventListener('submit',e=>e.preventDefault());
     form.addEventListener('reset',()=>setTimeout(update,0));
     host.querySelector('[data-roi-example]').addEventListener('click',()=>{cost.value='100';price.value='150';update();});
+    mountDetailedRoi(host);
+    host.querySelectorAll('[data-roi-mode]').forEach(button=>button.addEventListener('click',()=>{
+      const detail=button.dataset.roiMode==='detail';
+      host.querySelector('[data-roi-quick]').hidden=detail;
+      host.querySelector('[data-roi-detail]').hidden=!detail;
+      host.querySelectorAll('[data-roi-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    }));
+  }
+
+  function mountDetailedRoi(host) {
+    const area=host.querySelector('[data-roi-detail]');
+    const moneyFields=[['purchase','采购成本'],['shipping','头程与物流'],['fulfill','仓储与履约'],['adCost','单件广告费'],['other','其他单件费用']];
+    const rateFields=[['platform','平台佣金'],['payment','支付手续费'],['adRate','按售价计广告费']];
+    const field=(key,label,suffix='',initial='')=>`<label>${label}${suffix?'（'+suffix+'）':''}<input name="${key}" type="number" min="0" step="${key==='quantity'?'1':'any'}" ${suffix==='%'?'max="100"':''} value="${initial}" placeholder="0" inputmode="decimal"></label>`;
+    area.innerHTML=`<div class="roi-grid">
+      <section class="roi-panel"><h2>成本与费用</h2><form class="roi-form roi-detail-form">
+        <label>币种<select name="currency"><option value="CNY">CNY 人民币</option><option value="USD">USD 美元</option><option value="EUR">EUR 欧元</option><option value="GBP">GBP 英镑</option><option value="JPY">JPY 日元</option></select></label>
+        ${field('price','单件售价')}
+        <h3>每件固定成本</h3><div class="roi-detail-fields">${moneyFields.map(([k,l])=>field(k,l)).join('')}</div>
+        <h3>按售价收取的费用</h3><div class="roi-detail-fields">${rateFields.map(([k,l])=>field(k,l,'%')).join('')}</div>
+        <small>广告费可按单件金额或售价比例填写。同一笔费用只填一次。税费按实际承担金额计入其他费用。</small>
+        <h3>预测参数</h3><div class="roi-detail-fields">${field('quantity','预计销量','','1')}${field('target','目标利润率','%','20')}</div>
+        <div class="roi-actions"><button type="button" data-detail-example>填入示例</button><button type="reset">清空</button></div>
+      </form></section>
+      <section class="roi-panel"><h2>测算结果</h2><div class="roi-results" aria-live="polite">
+        ${[['profit','单件利润'],['margin','利润率'],['roi','ROI 投资回报率'],['totalCost','单件总成本'],['breakEven','保本售价'],['targetPrice','目标售价'],['totalProfit','预计总利润']].map(([k,l])=>`<div><span>${l}</span><strong data-detail-result="${k}">—</strong></div>`).join('')}
+      </div><p class="roi-note" data-detail-note></p></section>
+    </div>
+    <section class="roi-panel roi-formulas"><h2>计算口径</h2><div class="roi-formula-list">
+      <div><strong>单件总成本</strong><code>固定成本合计 + 售价 × 费用比例合计</code></div>
+      <div><strong>利润与利润率</strong><code>利润 = 售价 − 单件总成本</code><code>利润率 = 利润 ÷ 售价 × 100%</code></div>
+      <div><strong>ROI</strong><code>ROI = 利润 ÷ 单件总成本 × 100%</code><span>以包含佣金、支付费和广告费的单件总成本为分母。</span></div>
+      <div><strong>保本价与目标售价</strong><code>保本价 = 固定成本 ÷（1 − 费用比例合计）</code><code>目标售价 = 固定成本 ÷（1 − 费用比例合计 − 目标利润率）</code><span>分母必须大于 0。售价按两位小数向上取整，日元按整数向上取整。</span></div>
+      <div><strong>销量预测</strong><code>预计总利润 = 单件利润 × 预计销量</code></div>
+    </div></section>`;
+    const form=area.querySelector('form'),out=key=>area.querySelector('[data-detail-result="'+key+'"]');
+    const keys=['profit','margin','roi','totalCost','breakEven','targetPrice','totalProfit'];
+    function update(){
+      const val=k=>{const e=form.elements[k];return e.value===''?0:e.valueAsNumber;};
+      const currency=form.elements.currency.value,note=area.querySelector('[data-detail-note]');
+      const all=[...moneyFields,...rateFields,['price'],['quantity'],['target']];
+      keys.forEach(k=>{out(k).textContent='—';out(k).classList.remove('is-loss','is-gain');});
+      if(all.some(([k])=>!Number.isFinite(val(k))||val(k)<0)||rateFields.some(([k])=>val(k)>100)||val('target')>100||!Number.isInteger(val('quantity'))){
+        note.textContent='请输入有效的非负数，比例不超过 100%，销量须为整数。';return;
+      }
+      if(form.elements.price.value===''){note.textContent='输入售价和成本后自动测算。';return;}
+      const fixed=moneyFields.reduce((s,[k])=>s+val(k),0),rate=rateFields.reduce((s,[k])=>s+val(k),0)/100;
+      const price=val('price'),total=fixed+price*rate,profit=price-total,qty=val('quantity'),target=val('target')/100;
+      const money=n=>Number.isFinite(n)?currency+' '+n.toLocaleString('zh-CN',{maximumFractionDigits:4}):'无法计算';
+      const percent=n=>Number.isFinite(n)?(n*100).toLocaleString('zh-CN',{maximumFractionDigits:2})+'%':'无法计算';
+      const scale=currency==='JPY'?1:100;
+      const roundUp=n=>Math.ceil(n*scale-1e-9)/scale;
+      out('profit').textContent=money(profit);out('totalCost').textContent=money(total);
+      out('margin').textContent=price>0?percent(profit/price):'无法计算';
+      out('roi').textContent=total>0?percent(profit/total):'无法计算';
+      out('breakEven').textContent=1-rate>0?money(roundUp(fixed/(1-rate))):'无法求得';
+      out('targetPrice').textContent=1-rate-target>0?money(roundUp(fixed/(1-rate-target))):'无法达成';
+      out('totalProfit').textContent=money(profit*qty);
+      ['profit','margin','roi','totalProfit'].forEach(k=>{if(profit!==0)out(k).classList.add(profit<0?'is-loss':'is-gain');});
+      note.textContent=1-rate<=0?'费用比例合计达到或超过 100%，无法按该模型求保本价。':1-rate-target<=0?'目标利润率与费用比例之和达到或超过 100%，无法反推目标售价。':profit<0?'当前售价下预计亏损。':'按所填费用与预计销量测算。';
+    }
+    form.addEventListener('input',update);form.addEventListener('change',update);
+    form.addEventListener('submit',e=>e.preventDefault());form.addEventListener('reset',()=>setTimeout(update,0));
+    area.querySelector('[data-detail-example]').addEventListener('click',()=>{
+      const example={price:150,purchase:60,shipping:10,fulfill:8,adCost:5,other:2,platform:12,payment:2,adRate:3,quantity:100,target:20};
+      Object.entries(example).forEach(([k,v])=>form.elements[k].value=v);update();
+    });
+    update();
   }
 
   function renderRoute() {
