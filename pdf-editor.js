@@ -9,8 +9,8 @@
   }
   let pdfJsPromise, pdfLibPromise;
   function pdfJs() {
-    if (!pdfJsPromise) pdfJsPromise = import('./vendor/pdfjs/pdf.min.mjs').then(lib => {
-      lib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', document.baseURI).href;
+    if (!pdfJsPromise) pdfJsPromise = import('./pdf-compat.mjs').then(()=>import('./vendor/pdfjs/pdf.min.mjs')).then(lib => {
+      lib.GlobalWorkerOptions.workerSrc = new URL('pdf-editor-worker.mjs?v=1', document.baseURI).href;
       return lib;
     }).catch(e => {pdfJsPromise=null; throw e;});
     return pdfJsPromise;
@@ -89,16 +89,17 @@
       <div class="pe-actions"><button data-pe="left">← 前移</button><button data-pe="right">后移 →</button><button data-pe="rotate">↻ 旋转</button><button data-pe="delete">删除页</button><button data-pe="undo">撤回</button><button data-pe="clear">清空</button></div>
       <div class="pe-thumbs"></div></div>
       <div class="pe-panel pe-editor"><div class="pe-head"><h2>页面标注</h2><span class="pe-page-label">请选择页面</span></div>
-      <div class="pe-actions"><button data-mode="view" aria-pressed="true">查看</button><button data-mode="edit-text" aria-pressed="false">编辑原文字</button><button data-mode="edit-graphic" aria-pressed="false">编辑图案</button><button data-mode="text" aria-pressed="false">添加文字</button><button data-mode="highlight" aria-pressed="false">高亮框</button><button data-mode="cover" aria-pressed="false">白色覆盖</button><button data-pe="undo-mark">撤回标注</button></div>
+      <div class="pe-actions"><button data-mode="view" aria-pressed="true">查看</button><button data-mode="edit-text" aria-pressed="false">点击改文字</button><button data-mode="region-text" aria-pressed="false">框选改文字</button><button data-mode="edit-graphic" aria-pressed="false">编辑图案</button><button data-mode="text" aria-pressed="false">添加文字</button><button data-mode="highlight" aria-pressed="false">高亮框</button><button data-mode="cover" aria-pressed="false">白色覆盖</button><button data-pe="undo-mark">撤回标注</button><button data-pe="undo">撤回修改</button></div>
       <div class="pe-settings" hidden><label>文字<textarea class="pe-text" rows="2" placeholder="输入要添加的文字"></textarea></label><label>字号（pt）<input class="pe-size" type="number" min="6" max="72" value="14"></label><label>颜色<input class="pe-color" type="color" value="#111111"></label></div>
       <div class="pe-edit-settings" hidden>
+        <strong class="pe-edit-title">编辑选中内容</strong>
         <div class="pe-edit-text" hidden><label>替换文字<textarea class="pe-replacement-text" rows="3"></textarea></label><label>字号（pt）<input class="pe-edit-size" type="number" min="1" max="300"></label><label>文字颜色<input class="pe-edit-color" type="color" value="#111111"></label></div>
         <div class="pe-edit-graphic" hidden><label>替换图片（可选）<input class="pe-replacement-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
         <label>左边位置 %<input class="pe-dx" type="number" min="0" max="100" step=".1"></label><label>上边位置 %<input class="pe-dy" type="number" min="0" max="100" step=".1"></label>
         <label>宽度 %<input class="pe-dw" type="number" min=".1" max="100" step=".1"></label><label>高度 %<input class="pe-dh" type="number" min=".1" max="100" step=".1"></label></div>
         <label>原区域底色<input class="pe-bg" type="color" value="#ffffff"></label><button data-pe="apply-edit" class="pe-primary">应用修改</button><button data-pe="delete-content">删除选中内容</button><button data-pe="cancel-edit">取消选择</button>
       </div>
-      <p class="pe-hint">编辑原文字时点击文字框。编辑图案时拖动框选区域，再设置位置、大小或替换图片。原区域会用所选底色填充，复杂背景需检查效果。编辑原内容的页面导出时会转为图像，文字将无法搜索或复制。白色覆盖仅用于视觉遮挡。</p>
+      <p class="pe-hint">点击改文字可选择识别到的文字。扫描件、轮廓字或无法点击时，使用「框选改文字」拖出原文字区域。编辑图案可框选后调整位置、大小或替换。原区域使用所选底色填充。修改页导出为图像，文字无法搜索或复制。白色覆盖不能安全脱敏。</p>
       <div class="pe-stage"><div class="pe-sheet" hidden><canvas class="pe-base"></canvas><canvas class="pe-overlay"></canvas></div><p class="pe-placeholder">导入 PDF 后显示页面预览</p></div></div>
       <div class="pe-panel pe-export"><div><h2>导出 PDF</h2><p>原文件保持不变。导出包含当前页面顺序和标注。</p></div><div class="pe-actions"><button data-pe="export-page">导出当前页</button><button class="pe-primary" data-pe="export">导出全部页面</button></div></div>
       <p class="pe-status" role="status" aria-live="polite"></p>
@@ -109,7 +110,7 @@
     const current=()=>state.pages[state.selected];
     const pageInfo=p=>state.sources[p.source].js.getPage(p.index+1);
     const viewport=(page,p,scale)=>page.getViewport({scale,rotation:angle(page.rotate+p.rotation)});
-    let renderTask=null, drag=null;
+    let renderTask=null, drag=null,manualId=0;
     function overlay(temp) {
       const canvas=q('.pe-overlay'),ctx=canvas.getContext('2d'),p=current();
       ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -133,6 +134,7 @@
       try {
         const page=await pageInfo(p);if(token!==state.render||!host.isConnected)return;
         const raw=viewport(page,p,1),scale=Math.min(2,Math.max(.3,Math.min(1000,Math.max(300,q('.pe-stage').clientWidth-24))/raw.width));
+        state.pageHeight=raw.height;
         const vp=viewport(page,p,scale);
         base.width=over.width=Math.ceil(vp.width);base.height=over.height=Math.ceil(vp.height);
         const target=document.createElement('canvas');target.width=base.width;target.height=base.height;
@@ -146,7 +148,7 @@
         if(state.mode==='edit-text'&&token===state.render){
           const content=await page.getTextContent();if(token!==state.render)return;
           state.boxes=textBoxes(content,raw);overlay();
-          if(!state.boxes.length)status('未识别到可选的水平文字。扫描件可使用编辑图案。');
+          if(!state.boxes.length)status('未识别到可点击文字，请使用「框选改文字」。');
         }
       } catch(e) {if(e.name!=='RenderingCancelledException'&&token===state.render)status('页面预览失败：'+e.message);}
     }
@@ -177,7 +179,7 @@
       q('.pe-bg').value=selection.background||'#ffffff';
       if(text){q('.pe-replacement-text').value=selection.text;q('.pe-edit-size').value=Math.round(selection.size*10)/10;q('.pe-edit-color').value=selection.color||'#111111';}
       else {const r=selection.source;for(const [key,value] of Object.entries({dx:r.x,dy:r.y,dw:r.w,dh:r.h}))q('.pe-'+key).value=Number((value*100).toFixed(4));q('.pe-replacement-image').value='';}
-      overlay();panel.scrollIntoView({block:'nearest'});
+      overlay();
     }
     async function visualPage(p){
       const pg=await pageInfo(p),raw=viewport(pg,p,1),scale=Math.min(2.5,5000/Math.max(raw.width,raw.height)),vp=viewport(pg,p,scale);
@@ -305,9 +307,14 @@
       }
       clearSelection();drag={start:at,type:state.mode};over.setPointerCapture(e.pointerId);
     });
-    over.addEventListener('pointermove',e=>{if(drag)overlay({type:drag.type==='edit-graphic'?'highlight':drag.type,...rect(drag.start,point(e))});});
+    over.addEventListener('pointermove',e=>{if(drag)overlay({type:['edit-graphic','region-text'].includes(drag.type)?'highlight':drag.type,...rect(drag.start,point(e))});});
     over.addEventListener('pointerup',e=>{if(!drag)return;const m={type:drag.type,...rect(drag.start,point(e))};drag=null;
-      if(current()&&m.w>.002&&m.h>.002){if(m.type==='edit-graphic'){selectContent({type:'graphic',source:{x:m.x,y:m.y,w:m.w,h:m.h}});return;}snapshot();current().marks.push(m);}overlay();});
+      if(current()&&m.w>.002&&m.h>.002){
+        const source={x:m.x,y:m.y,w:m.w,h:m.h};
+        if(m.type==='edit-graphic'){selectContent({type:'graphic',source});return;}
+        if(m.type==='region-text'){const size=clamp(m.h*(state.pageHeight||100)*.8,1,300);selectContent({type:'text',id:'region-'+(++manualId),source,text:'',size,baseline:size,family:'Arial, sans-serif'});return;}
+        snapshot();current().marks.push(m);
+      }overlay();});
     over.addEventListener('pointercancel',()=>{drag=null;overlay();});
     return ()=>{state.render++;state.thumb++;if(renderTask)renderTask.cancel();state.sources.forEach(s=>s.js.destroy().catch(()=>{}));};
   }
