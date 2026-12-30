@@ -10,6 +10,7 @@
     '/products/voc': { title: 'VOC 评论分析', description: '分析竞品评论中的高频痛点、购买动机、差评原因和产品改进机会。' },
     '/products/lifecycle': { title: '生命周期分析', description: '结合历史销量、BSR、关键词趋势等数据判断产品和市场生命周期。' },
     '/profit': { type: 'profit', title: 'FBA真实利润模拟器', topbar: '利润与风险', context: 'FBA Profit Simulator' },
+    '/roi': { type: 'roi', title: '利润率与 ROI 计算器', topbar: '利润与风险', context: 'Profit & ROI Calculator' },
     '/profitability': { type: 'profitability', title: '广告与利润分析', topbar: '广告与利润', context: 'Advertising & Profitability' },
     '/inventory': { type: 'inventory', title: '库存与补货分析', topbar: '库存与补货', context: 'Inventory & Restock' },
     '/knowledge/experience': { type: 'experience', title: '运营经验问答', topbar: '运营经验问答', context: 'Operations Q&A' },
@@ -28,6 +29,7 @@
 
   const modules = [
     ['01','FBA真实利润模拟器','FBA Profit Simulator','测算单件利润、目标售价、FBA费用、广告盈亏边界与压力情景。','/profit',true,6],
+    ['18','利润率与 ROI 计算器','Profit & ROI Calculator','输入成本与售价，即时计算利润、利润率和投资回报率。','/roi',true,14],
     ['02','广告与利润分析','Advertising & Profitability','按 SKU 分析 ACoS、TACoS、利润与可量化的利润流失。','/profitability',true,8],
     ['03','库存与补货分析','Inventory & Restock','合并 FBA 与 AWD 库存报告，识别缺货、补货和积压风险。','/inventory',true,7],
     ['17','标签合成工具','Label Studio','制作产品、制造商、责任人及条码标签，支持打印和本地模板。','/tools/labels',true,13],
@@ -72,7 +74,7 @@
         <a href="#/" data-route="/"><b>01</b><span>工作台<small>Dashboard</small></span></a>
         <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>即将推出</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>即将推出</em></a></div>
         <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>即将推出</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>即将推出</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>即将推出</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>即将推出</em></a></div>
-        <div class="nav-group"><p>利润与风险</p><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
+        <div class="nav-group"><p>利润与风险</p><a href="#/roi" data-route="/roi">利润率与 ROI 计算器<span class="available-dot">可用</span></a><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
         <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/tools/labels" data-route="/tools/labels">标签合成工具<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
         <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a></div>
         <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心<small>即将推出</small></span></a>
@@ -156,6 +158,49 @@
     menuButton.setAttribute('aria-expanded', 'false');
   }
 
+  function mountRoiCalculator(host) {
+    host.innerHTML=`<section class="roi-calculator">
+      <header class="roi-hero"><div><p>PROFIT & ROI CALCULATOR</p><h1>利润率与 ROI 计算器</h1><span>输入单件成本和售价，实时查看利润与投资回报。</span></div></header>
+      <div class="roi-grid">
+        <section class="roi-panel"><h2>输入数据</h2>
+          <form class="roi-form">
+            <label>币种<select name="currency"><option value="CNY">CNY 人民币</option><option value="USD">USD 美元</option><option value="EUR">EUR 欧元</option><option value="GBP">GBP 英镑</option><option value="JPY">JPY 日元</option></select></label>
+            <label>单件成本<input name="cost" type="number" min="0" step="any" inputmode="decimal" placeholder="例如 100" required><small>填写每件投入成本。若需计入运费、平台费或广告费，请加到成本中。</small></label>
+            <label>单件售价<input name="price" type="number" min="0" step="any" inputmode="decimal" placeholder="例如 150" required><small>成本与售价使用同一币种，无汇率换算。</small></label>
+            <div class="roi-actions"><button type="button" data-roi-example>填入示例</button><button type="reset">清空</button></div>
+          </form>
+        </section>
+        <section class="roi-panel"><h2>计算结果</h2>
+          <div class="roi-results" aria-live="polite">
+            <div><span>单件利润</span><strong data-roi-profit>—</strong><small>售价 − 成本</small></div>
+            <div><span>利润率</span><strong data-roi-margin>—</strong><small>利润 ÷ 售价 × 100%</small></div>
+            <div><span>ROI 投资回报率</span><strong data-roi-return>—</strong><small>利润 ÷ 成本 × 100%</small></div>
+          </div>
+          <p class="roi-note" data-roi-note>填写成本和售价后自动计算。</p>
+        </section>
+      </div>
+    </section>`;
+    const form=host.querySelector('form'),cost=form.elements.cost,price=form.elements.price,currency=form.elements.currency;
+    const profit=host.querySelector('[data-roi-profit]'),margin=host.querySelector('[data-roi-margin]'),roi=host.querySelector('[data-roi-return]'),note=host.querySelector('[data-roi-note]');
+    const percent=n=>Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:2})+'%':'—';
+    function update(){
+      const c=cost.valueAsNumber,p=price.valueAsNumber;
+      [profit,margin,roi].forEach(el=>{el.textContent='—';el.classList.remove('is-loss','is-gain');});
+      if(!Number.isFinite(c)||!Number.isFinite(p)||c<0||p<0){note.textContent='请输入有效的非负成本和售价。';return;}
+      const gain=p-c;
+      profit.textContent=currency.value+' '+gain.toLocaleString('zh-CN',{maximumFractionDigits:4});
+      margin.textContent=p>0?percent(gain/p*100):'无法计算';
+      roi.textContent=c>0?percent(gain/c*100):'无法计算';
+      if(gain<0) [profit,margin,roi].forEach(el=>el.classList.add('is-loss'));
+      else if(gain>0) [profit,margin,roi].forEach(el=>el.classList.add('is-gain'));
+      note.textContent=c===0?'成本为 0，ROI 无法计算。':p===0?'售价为 0，利润率无法计算。':gain<0?'当前售价低于成本，单件亏损。':gain===0?'当前售价等于成本，达到盈亏平衡。':'当前售价高于成本，按所填成本测算。';
+    }
+    form.addEventListener('input',update);form.addEventListener('change',update);
+    form.addEventListener('submit',e=>e.preventDefault());
+    form.addEventListener('reset',()=>setTimeout(update,0));
+    host.querySelector('[data-roi-example]').addEventListener('click',()=>{cost.value='100';price.value='150';update();});
+  }
+
   function renderRoute() {
     const path = currentPath();
     const route = routes[path];
@@ -177,6 +222,10 @@
       inventoryHost.className = 'route-page';
       view.prepend(inventoryHost);
       window.InventoryModule.mount(inventoryHost);
+    }
+    else if (route.type === 'roi') {
+      const host=document.createElement('div');host.className='route-page';view.prepend(host);
+      mountRoiCalculator(host);
     }
     else if (route.type === 'profitability') {
       const profitabilityHost = document.createElement('div');
@@ -241,6 +290,7 @@
     '/products/voc':'M3 5h18v12H9l-5 4v-4H3zM7 9h10M7 13h6',
     '/products/lifecycle':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 3',
     '/profit':'M4 20h16M8 5l4 7 4-7M7 13h10M7 16h10M12 12v7',
+    '/roi':'M5 19L19 5M7 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     '/profitability':'M3 20h18M5 16l5-5 4 3 6-9M16 5h4v4',
     '/tools/labels':'M3 7l9-4 9 4v10l-9 4-9-4zM7 9v6m3-7v8m4-8v8m3-7v6',
     '/tools':'M14 5a5 5 0 0 0-6 7l-5 6 3 3 6-6a5 5 0 0 0 7-6l-4 3-3-3z',
