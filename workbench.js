@@ -11,7 +11,6 @@
     '/products/lifecycle': { title: '生命周期分析', description: '结合历史销量、BSR、关键词趋势等数据判断产品和市场生命周期。' },
     '/profit': { type: 'profit', title: 'FBA真实利润模拟器', topbar: '利润与风险', context: 'FBA Profit Simulator' },
     '/profitability': { type: 'profitability', title: '广告与利润分析', topbar: '广告与利润', context: 'Advertising & Profitability' },
-    '/stock-ledger': { type: 'ledger', title: '多仓库存台账', topbar: '多仓库存台账', context: 'Multi-warehouse Inventory' },
     '/inventory': { type: 'inventory', title: '库存与补货分析', topbar: '库存与补货', context: 'Inventory & Restock' },
     '/news': { type: 'news', title: 'Amazon政策与运营动态', topbar: '政策与运营动态', context: 'Amazon Policy & Seller Updates' },
     '/decision': { title: '决策中心', description: '未来汇总市场、竞争、VOC、利润和风险信息，形成统一选品决策。' },
@@ -41,7 +40,7 @@
         <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>即将推出</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>即将推出</em></a></div>
         <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>即将推出</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>即将推出</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>即将推出</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>即将推出</em></a></div>
         <div class="nav-group"><p>利润与风险</p><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
-        <div class="nav-group"><p>运营管理</p><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a><a href="#/stock-ledger" data-route="/stock-ledger">多仓库存台账<span class="available-dot">可用</span><small>Multi-warehouse Inventory</small></a></div>
+        <div class="nav-group"><p>运营管理</p><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
         <div class="nav-group"><p>知识与情报</p><a href="#/knowledge" data-route="/knowledge">Amazon运营知识库<em>即将推出</em></a><a href="#/news" data-route="/news">Amazon政策与运营动态<span class="available-dot">可用</span><small>Policy &amp; Seller Updates</small></a></div>
         <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心<small>即将推出</small></span></a>
         <div class="nav-group"><p>数据管理</p><a href="#/data/import" data-route="/data/import">数据导入<em>即将推出</em></a></div>
@@ -117,17 +116,6 @@
       view.insertAdjacentHTML('afterbegin', dashboardMarkup());
       if (window.DashboardIntelligence) window.DashboardIntelligence.mount(view.querySelector('#dashboardIntelligence'), window.NewsModule, window.NewsActionState);
     }
-    else if (route.type === 'ledger') {
-      const ledgerHost = document.createElement('div');
-      ledgerHost.className = 'route-page';
-      const frame = document.createElement('iframe');
-      frame.id = 'stockLedgerFrame';
-      frame.title = '多仓库存台账';
-      frame.src = 'stock-ledger.html?v=1';
-      frame.style.cssText = 'display:block;width:100%;height:1200px;border:0;border-radius:12px';
-      ledgerHost.append(frame);
-      view.prepend(ledgerHost);
-    }
     else if (route.type === 'inventory') {
       const inventoryHost = document.createElement('div');
       inventoryHost.id = 'inventoryModule';
@@ -159,13 +147,6 @@
     menuButton.setAttribute('aria-expanded', String(open));
   });
   document.querySelector('#sidebarOverlay').addEventListener('click', closeMenu);
-  window.addEventListener('message', event => {
-    const frame = document.getElementById('stockLedgerFrame');
-    if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
-    if (event.data?.type === 'seller-stock-ledger-height' && Number.isFinite(event.data.height)) {
-      frame.style.height = Math.max(500, Math.min(100000, event.data.height + 8)) + 'px';
-    }
-  });
   window.addEventListener('hashchange', renderRoute);
   if (!location.hash) history.replaceState(null, '', '#/');
   renderRoute();
