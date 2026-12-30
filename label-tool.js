@@ -800,13 +800,14 @@ function restoreTemplate(raw){
   return doc;
 }
 function mount(host){
-  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=50,fitMode='auto',category='全部',query='',limit=6,editing=null;
+  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=50,fitMode='auto',category='全部',query='',recommendedExpanded=false,localExpanded=false,editing=null;
   let pdfSource=null,pdfBytes=null,pdfName='',pdfLoading=false,tab='props',vendorPromise=null,lastRemovedId=null;
   let saved=[];try{saved=JSON.parse(localStorage.getItem('label-tool-templates')||'[]');if(!Array.isArray(saved))saved=[];}catch(_){}
   const cats=['全部',...new Set(catalog.map(c=>c[0]))];
   host.innerHTML='<section class="label-tool"><header class="lt-header"><div><p>LABEL STUDIO</p><h1>标签合成工具</h1><span>选择模板，填写信息，按实际尺寸预览与打印</span></div></header>'+
+  '<section class="lt-gallery lt-local-gallery"><div class="lt-gallery-head"><div><h2>我的本地模板</h2><p>保存在当前浏览器的模板，点击即可编辑。</p></div><button type="button" data-act="more-local" hidden>展开</button></div><div class="lt-local-cards"></div></section>'+
   '<section class="lt-gallery"><div class="lt-gallery-head"><div><h2>推荐模板</h2><p>可编辑示例。请替换信息，并按产品与销售市场核实警示语和标志的适用性。</p></div><input class="lt-search" type="search" placeholder="搜索模板、用途或字段" aria-label="搜索模板"></div>'+
-  '<div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button><details class="lt-saved"><summary>我的本地模板</summary><div class="lt-local"></div></details></section><dialog class="lt-preview"><div class="lt-preview-head"><strong class="lt-preview-title"></strong><button data-act="close-preview">关闭</button></div><div class="lt-preview-sheet"></div><button data-act="edit-preview">打开并编辑此模板</button><p>矢量模板预览 · 实际打印尺寸以毫米设置为准</p></dialog>'+
+  '<div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button></section><dialog class="lt-preview"><div class="lt-preview-head"><strong class="lt-preview-title"></strong><button data-act="close-preview">关闭</button></div><div class="lt-preview-sheet"></div><button data-act="edit-preview">打开并编辑此模板</button><p>矢量模板预览 · 实际打印尺寸以毫米设置为准</p></dialog>'+
   '<div class="lt-focus-head"><button data-act="exit-focus">← 返回模板库</button><input class="lt-name" aria-label="模板名称"><button data-act="save">另存模板</button><button data-act="svg">SVG</button><button data-act="png">PNG</button><button class="lt-primary" data-act="print">打印 / PDF</button><button data-act="toggle-properties" aria-expanded="true">收起属性栏</button></div>'+
   '<dialog class="lt-editor-dialog"><div class="lt-preview-head"><strong class="lt-dialog-title"></strong><button data-act="close-dialog">关闭</button></div><div class="lt-dialog-body"></div></dialog>'+
   '<div class="lt-layout"><aside class="lt-panel"><h2>标签尺寸</h2><div class="lt-dim"><label>宽 (mm)<input data-dim="w" type="number" min="10" max="300" step=".1"></label><label>高 (mm)<input data-dim="h" type="number" min="10" max="300" step=".1"></label></div>'+
@@ -829,16 +830,18 @@ function mount(host){
   const q=s=>host.querySelector(s),msg=t=>q('.lt-message').textContent=t;
   const active=()=>doc.items.find(i=>i.id===selected);
   const remember=()=>{history.push(copy(doc));if(history.length>40)history.shift();};
+  const galleryCols=()=>window.innerWidth<=650?2:window.innerWidth<=1400?4:6;
   function gallery(){
     q('.lt-cats').innerHTML=cats.map(c=>'<button data-cat="'+esc(c)+'" class="'+(category===c?'is-active':'')+'">'+esc(c)+'</button>').join('');
     const term=query.trim().toLowerCase();
     const matches=catalog.map((c,i)=>({c,i})).sort((a,b)=>(b.i===rollerIndex?3:b.i===textileIndex?2:b.i===specialIndex?1:0)-(a.i===rollerIndex?3:a.i===textileIndex?2:a.i===specialIndex?1:0)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
-    q('.lt-cards').innerHTML='<div class="lt-card-wrap"><button class="lt-card lt-create" data-act="new"><span class="lt-thumb">＋</span><strong>创建空白模板</strong><small>自定义标签尺寸</small></button></div>'+matches.slice(0,limit).map(({c,i})=>{
+    q('.lt-cards').innerHTML='<div class="lt-card-wrap"><button class="lt-card lt-create" data-act="new"><span class="lt-thumb">＋</span><strong>创建空白模板</strong><small>自定义标签尺寸</small></button></div>'+matches.slice(0,recommendedExpanded?matches.length:galleryCols()*2-1).map(({c,i})=>{
       const d=makeTemplate(i);
       return '<div class="lt-card-wrap"><button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button><button class="lt-peek" data-peek="'+i+'" aria-label="放大预览 '+esc(c[1])+'">放大</button></div>';
     }).join('')||'<p class="lt-empty">没有找到匹配的模板</p>';
-    q('.lt-more').hidden=matches.length<=limit;
-    q('.lt-more').textContent='查看更多模板（'+Math.max(0,matches.length-limit)+'）';
+    const visible=galleryCols()*2-1;
+    q('.lt-more').hidden=matches.length<=visible;
+    q('.lt-more').textContent=recommendedExpanded?'收起推荐模板':'查看更多模板（'+Math.max(0,matches.length-visible)+'）';
   }
   function canvas(){
     if(inline)return;
@@ -909,6 +912,9 @@ function mount(host){
     render();msg('已删除选中元素，可撤回恢复');
   }
   function locals(){
+    const count=galleryCols(), shown=localExpanded?saved:saved.slice(0,count);
+    q('.lt-local-cards').innerHTML=shown.map((d,n)=>'<button type="button" class="lt-local-card" data-load="'+n+'"><strong>'+esc(d.name||'未命名模板')+'</strong><small>'+esc(String(d.w||''))+' × '+esc(String(d.h||''))+' mm</small></button>').join('')||'<p class="lt-empty">还没有本地模板，编辑后可另存模板。</p>';
+    const toggle=q('[data-act="more-local"]');toggle.hidden=saved.length<=count;toggle.textContent=localExpanded?'收起':'展开更多（'+Math.max(0,saved.length-count)+'）';toggle.setAttribute('aria-expanded',String(localExpanded));
     q('.lt-local').innerHTML=saved.map((d,n)=>'<button data-load="'+n+'">'+esc(d.name)+'</button>').join('')||'<p>保存在当前浏览器</p>';
   }
   function render(){
@@ -1023,7 +1029,7 @@ function mount(host){
     }
     if(el.matches('.lt-name')){doc.name=el.value;return;}
     if(el.matches('.lt-zoom-range')){setZoom(+el.value);return;}
-    if(el.matches('.lt-search')){query=el.value;limit=6;gallery();return;}
+    if(el.matches('.lt-search')){query=el.value;recommendedExpanded=false;gallery();return;}
     if(el.dataset.field){const i=doc.items.find(x=>x.id===+el.dataset.field);if(!i)return;updateField(i,el.value);if(doc.design)fitSpecialText(i,(i.layoutFont||2.5)*Math.min(doc.w,doc.h)/100);else if(doc.special)fitSpecialText(i,i.size);else if(!doc.table)arrange(doc);canvas();layers();return;}
     if(el.dataset.prop==='value'&&active()){const i=active();i.value=el.value;if(i.autoHeight)reflowText(i,true);else reflowText(i);if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;canvas();layers();}
   });
@@ -1079,7 +1085,7 @@ function mount(host){
       q('.lt-preview').dataset.template=String(b.dataset.peek);q('.lt-preview-title').textContent=d.name+' · '+d.w+' × '+d.h+' mm';
       q('.lt-preview-sheet').innerHTML=svg(d,null,false);dialog.showModal();return;
     }
-    if(b.dataset.cat){category=b.dataset.cat;limit=6;gallery();return;}
+    if(b.dataset.cat){category=b.dataset.cat;recommendedExpanded=false;gallery();return;}
     if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;zoom=50;render();msg('已载入模板，请填写实际信息');focusEditor();return;}
     if(b.dataset.select){selected=+b.dataset.select;canvas();properties();layers();q('.lt-canvas').focus({preventScroll:true});return;}
     if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;try{const safe=restoreTemplate(d);remember();doc=safe;selected=doc.items[0]?.id;render();focusEditor();msg('已载入本地模板');}catch(_){msg('模板数据无效，无法载入。');}return;}
@@ -1134,7 +1140,8 @@ function mount(host){
     if(act==='edit-preview'){const d=q('.lt-preview');remember();doc=makeTemplate(+d.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;d.close();render();focusEditor();return;}
     if(act==='close-preview'){q('.lt-preview').close();return;}
     if(act==='gallery'){q('.label-tool').classList.remove('is-focus');zoom=100;q('.lt-gallery').scrollIntoView({block:'start'});return;}
-    if(act==='more'){limit+=6;gallery();}
+    if(act==='more'){recommendedExpanded=!recommendedExpanded;gallery();return;}
+    if(act==='more-local'){localExpanded=!localExpanded;locals();return;}
     if(['fit','fit-width','fit-page'].includes(act)){
       fitMode=act==='fit-width'?'width':act==='fit-page'?'page':'auto';zoom=100;canvas();q('.lt-canvas').scrollTo(0,0);
     }
@@ -1392,6 +1399,9 @@ function mount(host){
   const end=()=>{stopPan();if(drag){drag=null;properties();layers();}};
   stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
   render();
+  let lastCols=galleryCols();
+  const updateGallerySize=()=>{if(!host.isConnected){window.removeEventListener('resize',updateGallerySize);return;}const cols=galleryCols();if(cols!==lastCols){lastCols=cols;locals();gallery();}};
+  window.addEventListener('resize',updateGallerySize);
   if(typeof ResizeObserver!=='undefined'){
     const observer=new ResizeObserver(()=>{if(!host.isConnected){observer.disconnect();return;}canvas();});observer.observe(stage);
   }
