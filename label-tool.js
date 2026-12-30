@@ -914,7 +914,7 @@ function mount(host){
   '<main class="lt-stage"><div class="lt-stage-head"><strong>标签预览</strong><span class="lt-size"></span><button data-act="gallery">返回模板库</button></div>' +
   '<div class="lt-toolbar" aria-label="画布工具"><button data-act="undo">↶ 撤回</button><button data-add="line">╱ 线条</button><button data-add="box">▭ 矩形</button><button data-add="text">T 文字</button><button data-act="symbols">◇ 标志</button><button data-act="warning">△ 警示语</button><button data-act="image">▧ 图片</button><button data-act="package">▣ 包装说明</button><button data-add="barcode">▥ 条码</button><button data-act="qr">▦ 二维码</button><button data-act="size">↔ 调整尺寸</button></div>'+
   '<section class="lt-palette"><div class="lt-palette-head"><strong>标志与警示素材</strong><span>点击即可插入画布</span><button data-act="toggle-palette" aria-expanded="true">收起</button><button data-act="symbols">展开素材库</button></div><div class="lt-palette-body">'+paletteMarkup()+'<div class="lt-quick-warnings"><span>常用警示语</span>'+['bag','parts','battery'].map(k=>'<button data-preset="'+k+'">'+quickWarnings[k][0]+'</button>').join('')+'</div></div></section>'+
-    '<div class="lt-quick" aria-label="选中元素工具"><span class="lt-selection">未选中元素</span><label>字号<input data-quick="size" type="number" min="1" max="100" step=".5"></label><label>行距<input data-quick="leading" type="number" min=".8" max="3" step=".1"></label><button data-act="quick-bold">加粗</button><button data-act="layer-up">上一层</button><button data-act="layer-down">下一层</button><button data-act="layer-top">置顶</button><button data-act="layer-bottom">置底</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div>'+
+    '<div class="lt-quick" aria-label="选中元素工具"><span class="lt-selection">未选中元素</span><label>字号<input data-quick="size" type="number" min="1" max="100" step=".5"></label><label>行距<input data-quick="leading" type="number" min=".8" max="3" step=".1"></label><button data-act="quick-bold" aria-pressed="false">加粗</button><button data-act="layer-up">上一层</button><button data-act="layer-down">下一层</button><button data-act="layer-top">置顶</button><button data-act="layer-bottom">置底</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div>'+
   '<div class="lt-zoom"><button data-act="minus" aria-label="缩小">−</button><output class="lt-zoom-value">50%</output><button data-act="plus" aria-label="放大">+</button><input class="lt-zoom-range" type="range" min="25" max="800" step="5" value="50" aria-label="画布缩放比例"><button data-act="fit">适应画布</button><button data-act="fit-width">适应宽度</button><button data-act="fit-page">完整显示</button><button data-act="pan" aria-pressed="false">拖动画布</button><small>Ctrl + 滚轮缩放 · 空格或中键拖动</small></div>'+
   '<div class="lt-canvas" tabindex="0" aria-label="标签画布"></div><p class="lt-hint">点击选中，双击文字直接编辑。拖动四角调整大小，右侧可精确设置毫米和字号。</p><div class="lt-warnings" role="status"></div></main>'+
   '<aside class="lt-panel lt-properties"><div class="lt-tabs" role="tablist"><button data-tab="props">属性</button><button data-tab="pdf">条码合成</button><button data-tab="layers">图层</button><button data-tab="fields">字段</button></div>'+
@@ -1003,7 +1003,8 @@ function mount(host){
     const i=active(),text=i?.type==='text',quick=q('.lt-quick');
     quick.querySelector('.lt-selection').textContent=i?({text:'文字',symbol:'标志',image:'图片',line:'线条',box:'矩形',barcode:'条码',qr:'二维码',pdfslot:'PDF 区域'}[i.type]||i.type):'未选中元素';
     quick.querySelectorAll('[data-quick]').forEach(e=>{e.parentElement.hidden=!text;if(text)e.value=e.dataset.quick==='size'?i.size:(i.leading||1.2);});
-    quick.querySelector('[data-act=quick-bold]').hidden=!text;
+    const bold=quick.querySelector('[data-act=quick-bold]');
+    bold.hidden=!text;bold.setAttribute('aria-pressed',String(!!i?.bold));
     quick.querySelectorAll('button').forEach(b=>b.disabled=!i);
   }
   function switchTab(name){
@@ -1433,7 +1434,7 @@ function mount(host){
       remember();const side=Math.min(25,doc.w*.4,doc.h*.4),n=element('qr',doc.w*.1,doc.h*.1,side,side,value,3);
       doc.items.push(n);selected=n.id;q('.lt-editor-dialog').close();render();switchTab('props');return;
     }
-    if(act==='quick-bold'&&i?.type==='text'){remember();i.bold=!i.bold;canvas();properties();return;}
+    if(act==='quick-bold'&&i?.type==='text'){remember();i.bold=!i.bold;reflowText(i,true);canvas();properties();return;}
     if(['layer-up','layer-down','layer-top','layer-bottom'].includes(act)&&i){
       const from=doc.items.indexOf(i),to=act==='layer-up'?Math.min(doc.items.length-1,from+1):act==='layer-down'?Math.max(0,from-1):act==='layer-top'?doc.items.length-1:0;
       if(from!==to){remember();doc.items.splice(from,1);doc.items.splice(to,0,i);canvas();layers();}return;
@@ -1643,14 +1644,23 @@ function mount(host){
   function point(e){const s=q('.lt-sheet svg'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse());}
   function finishInline(commit){
     if(!inline)return;
-    const {el,id,before}=inline;inline=null;
-    const i=doc.items.find(v=>v.id===id);
-    if(commit&&i&&el.value!==i.value){
-      history.push(before);if(history.length>40)history.shift();
-      i.value=el.value;if(i.type==='text'){if(i.autoHeight)reflowText(i,true);else reflowText(i);}if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;
+    const {el,id,before,toolbar}=inline;inline=null;
+    let i=doc.items.find(v=>v.id===id);
+    const original=before.items.find(v=>v.id===id);
+    if(i&&original){
+      if(commit){
+        i.value=el.value;
+        const changed=i.value!==original.value||i.size!==original.size||i.bold!==original.bold;
+        if(changed){
+          history.push(before);if(history.length>40)history.shift();
+          if(i.type==='text'){i.autoHeight=true;reflowText(i,true);}
+          if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;
+        }
+      }else{
+        const n=doc.items.indexOf(i);doc.items[n]=copy(original);i=doc.items[n];
+      }
     }
-    el.remove();canvas();fields();layers();
-    const content=q('[data-prop="value"]');if(content&&i&&selected===id&&document.activeElement!==content)content.value=i.value;
+    el.remove();toolbar?.remove();canvas();fields();layers();properties();
   }
   function editInline(i){
     if(!i||!['text','barcode','qr'].includes(i.type))return;
@@ -1658,10 +1668,34 @@ function mount(host){
     const sheet=q('.lt-sheet'),scale=sheet.getBoundingClientRect().width/doc.w;
     const el=document.createElement('textarea');el.className='lt-inline-editor';el.value=i.value;
     el.setAttribute('aria-label','直接编辑画布文字');
-    Object.assign(el.style,{left:i.x*scale+'px',top:i.y*scale+'px',width:Math.max(70,i.w*scale)+'px',
-      height:Math.max(34,i.h*scale)+'px',fontSize:Math.max(12,i.size*scale)+'px',fontWeight:i.bold?'700':'400'});
-    inline={el,id:i.id,before:copy(doc)};sheet.append(el);
-    el.addEventListener('blur',()=>finishInline(true),{once:true});
+    const position=()=>Object.assign(el.style,{left:i.x*scale+'px',top:i.y*scale+'px',width:Math.max(70,i.w*scale)+'px',
+      height:Math.max(34,i.h*scale)+'px',fontSize:Math.max(6,i.size*scale)+'px',fontWeight:i.bold?'700':'400'});
+    position();
+    const before=copy(doc);
+    let toolbar=null;
+    if(i.type==='text'){
+      toolbar=document.createElement('div');toolbar.className='lt-inline-style';toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','页内文字样式');
+      toolbar.innerHTML='<label>字号 (mm)<input class="lt-inline-size" type="number" min="1" max="100" step=".1"></label><button type="button" data-step="-1" aria-label="减小字号">−</button><button type="button" data-step="1" aria-label="增大字号">+</button><input class="lt-inline-range" type="range" min="0" max="100" step="1" aria-label="滑动调整字号"><button type="button" class="lt-inline-bold" aria-pressed="false"><b>加粗</b></button><button type="button" class="lt-inline-finish">完成</button>';
+      sheet.append(toolbar);
+      const size=toolbar.querySelector('.lt-inline-size'),range=toolbar.querySelector('.lt-inline-range'),bold=toolbar.querySelector('.lt-inline-bold');
+      const sync=()=>{size.value=Math.round(i.size*10)/10;range.value=Math.round(Math.log(i.size)/Math.log(100)*100);bold.setAttribute('aria-pressed',String(!!i.bold));};
+      const update=(value)=>{if(!Number.isFinite(value))return;i.size=clamp(Math.round(value*10)/10,1,100);i.autoHeight=true;reflowText(i,true);position();canvas();sync();};
+      sync();
+      size.addEventListener('input',()=>{const n=Number(size.value);if(size.value!==''&&n>=1&&n<=100){i.size=n;i.autoHeight=true;reflowText(i,true);position();canvas();range.value=Math.round(Math.log(n)/Math.log(100)*100);}});
+      size.addEventListener('change',()=>update(Number(size.value)||i.size));
+      range.addEventListener('input',()=>update(Math.pow(100,Number(range.value)/100)));
+      toolbar.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>update(i.size+Number(b.dataset.step)*.1)));
+      bold.addEventListener('click',()=>{i.bold=!i.bold;i.autoHeight=true;reflowText(i,true);position();canvas();sync();});
+      toolbar.querySelector('.lt-inline-finish').addEventListener('click',()=>finishInline(true));
+      const left=Math.max(0,Math.min(i.x*scale,sheet.clientWidth-toolbar.offsetWidth));
+      toolbar.style.left=left+'px';
+      const top=i.y*scale-toolbar.offsetHeight-5;
+      toolbar.style.top=(top>=0?top:Math.min(sheet.clientHeight-toolbar.offsetHeight,(i.y+i.h)*scale+5))+'px';
+      toolbar.addEventListener('focusout',e=>{if(e.relatedTarget===el||toolbar.contains(e.relatedTarget))return;setTimeout(()=>{if(inline?.el===el&&document.activeElement!==el&&!toolbar.contains(document.activeElement))finishInline(true);},0);});
+    }
+    inline={el,id:i.id,before,toolbar};sheet.append(el);
+    el.addEventListener('input',()=>{i.value=el.value;if(i.type==='text'){i.autoHeight=true;reflowText(i,true);}canvas();});
+    el.addEventListener('blur',e=>{if(inline?.el!==el||e.relatedTarget&&toolbar?.contains(e.relatedTarget))return;finishInline(true);});
     el.addEventListener('keydown',e=>{
       if(e.key==='Escape'){e.preventDefault();finishInline(false);}
       if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();finishInline(true);}
@@ -1674,7 +1708,7 @@ function mount(host){
       stage.classList.add('is-panning');stage.setPointerCapture(e.pointerId);e.preventDefault();return;
     }
     if(e.button!==0)return;
-    if(inline){if(e.target===inline.el)return;finishInline(true);}
+    if(inline){if(e.target===inline.el||inline.toolbar?.contains(e.target))return;finishInline(true);}
     stage.focus({preventScroll:true});
     const handle=e.target.closest('[data-resize]'),g=e.target.closest('[data-id]');
     if(handle&&active()){
