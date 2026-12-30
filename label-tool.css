@@ -316,3 +316,23 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
 .label-tool .lt-delete-local:hover{background:#fff1ee;border-color:#b65a50}
 
 
+
+/* Template library and batch workflows */
+.lt-library-actions,.lt-local-filter,.lt-platforms{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lt-local-filter{margin:12px 0}
+.lt-local-filter input,.lt-local-filter select,.lt-manage-row select,.lt-dialog-body select,.lt-dialog-body input{
+  border:1px solid #c7d8cb;border-radius:7px;padding:8px;background:#fff;color:#244635;max-width:100%;box-sizing:border-box
+}
+.lt-platforms{margin:14px 0 8px}
+.lt-platforms span{font-size:13px;color:#52705d;font-weight:600}
+.lt-platforms button{border-radius:20px;padding:5px 12px;font-size:12px}
+.lt-platforms button.is-active{background:#215b41;color:white;border-color:#215b41}
+.lt-dialog-body label{display:grid;gap:5px;margin:8px 0;font-size:13px}
+.lt-manage-list,.lt-excel-mapping{display:grid;gap:8px;max-height:45vh;overflow:auto}
+.lt-manage-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #dbe6dd;padding:8px 0}
+.lt-manage-row strong{flex:1 1 130px;overflow-wrap:anywhere}
+.lt-import-preview,.lt-excel-samples{background:#f0f4ef;padding:10px;border-radius:8px;margin:10px 0}
+.lt-import-preview svg,.lt-excel-samples svg{display:block;width:100%;height:auto;max-height:260px}
+.lt-excel-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lt-batch-warning{color:#94611d;font-size:13px}
+.lt-local-gallery .lt-library-actions [hidden]{display:none!important}

@@ -232,7 +232,7 @@ function renderItem(it,selected,interactive){
   const x=clamp(it.x,0,10000),y=clamp(it.y,0,10000),w=clamp(it.w,.01,10000),h=clamp(it.h,.01,10000);let content='';
   if(it.type==='text'){
     const size=clamp(it.size,1,100), lines=wrap(it.value,w,size,it.bold),lineHeight=size*clamp(it.leading||1.2,.8,3);
-    const baseline=size+(it.vAlign==='middle'?Math.max(0,(h-lines.length*lineHeight)/2):0);
+    const baseline=(Number.isFinite(it.pdfBaseline)?it.pdfBaseline:size)+(it.vAlign==='middle'?Math.max(0,(h-lines.length*lineHeight)/2):0);
     content='<svg x="0" y="0" width="'+w+'" height="'+h+'" overflow="hidden"><text fill="#111" font-family="Arial, Noto Sans CJK SC, sans-serif" font-size="'+size+'" font-weight="'+(it.bold?700:400)+'" '+(it.role==='special-origin'||it.align==='right'?'text-anchor="end"':it.align==='center'?'text-anchor="middle"':'')+'>'+lines.map((line,i)=>'<tspan x="'+(it.role==='special-origin'||it.align==='right'?w:it.align==='center'?w/2:0)+'" y="'+(baseline+i*lineHeight)+'">'+esc(line)+'</tspan>').join('')+'</text></svg>';
   }else if(it.type==='barcode'){
     const pattern=code128(it.value);
@@ -269,10 +269,10 @@ function renderItem(it,selected,interactive){
     };
     content='<svg width="'+w+'" height="'+h+'" viewBox="0 0 100 100" color="#111">'+(shapes[it.value]||shapes.warning)+'</svg>';
   }
-  const border=interactive&&!['line','box'].includes(it.type)?'<rect width="'+w+'" height="'+h+'" fill="transparent" stroke="'+(selected?'#168461':'transparent')+'" stroke-width=".45" stroke-dasharray="1 1"/>':'';
+  const border=interactive&&!it.background&&!['line','box'].includes(it.type)?'<rect width="'+w+'" height="'+h+'" fill="transparent" stroke="'+(selected?'#168461':'transparent')+'" stroke-width=".45" stroke-dasharray="1 1"/>':'';
   const boxHit=interactive&&it.type==='box'?'<rect x=".25" y=".25" width="'+Math.max(.1,w-.5)+'" height="'+Math.max(.1,h-.5)+'" fill="none" stroke="transparent" stroke-width="2.4" pointer-events="stroke"/>'+(selected?'<rect width="'+w+'" height="'+h+'" fill="none" stroke="#168461" stroke-width=".65" stroke-dasharray="1 1" pointer-events="none"/>':''):'';
 
-  return '<g '+(interactive?'data-id="'+esc(it.id)+'" ':'')+'transform="translate('+x+' '+y+')">'+content+boxHit+border+'</g>';
+  return '<g '+(interactive&&!it.background?'data-id="'+esc(it.id)+'" ':'')+'transform="translate('+x+' '+y+')">'+content+boxHit+border+'</g>';
 }
 function resizeOverlay(doc,selected,handle){
   const i=doc.items.find(v=>v.id===selected);if(!i||i.type==='line')return '';
@@ -361,6 +361,18 @@ const textileIndex=catalog.length;
 catalog.push(['纺织服装','跨境纺织品 · 欧英土多国组合',100,100,'manufacturer address batch email eu tur importer material size care sku origin']);
 const rollerIndex=catalog.length;
 catalog.push(['电子电器','小标签可编辑',65,40,'manufacturer address batch voltage power CE WEEE']);
+const platformPresets=new Map();
+for(const [platform,name,base] of [
+  ['Temu','Temu · 包装信息与批次',26],
+  ['SHEIN','SHEIN · 服装成分与洗护',16],
+  ['TikTok Shop','TikTok Shop · 产品与 SKU',31],
+  ['速卖通','速卖通 · 制造商与责任人',specialIndex],
+  ['Amazon','Amazon · FNSKU 条码',29]
+]){
+  const index=catalog.length,source=catalog[base];
+  catalog.push([source[0],name,source[2],source[3],source[4]]);
+  platformPresets.set(index,{platform,base});
+}
 function arrangeDesigned(doc){
   for(const i of doc.items){
     if(!i.layoutBox)continue;
@@ -669,6 +681,10 @@ function makeRollerLabel(){
 }
 
 function makeTemplate(index){
+  if(platformPresets.has(index)){
+    const preset=platformPresets.get(index),doc=makeTemplate(preset.base);
+    doc.templateId=index;doc.name=catalog[index][1];doc.platform=preset.platform;return doc;
+  }
   if(index===rollerIndex)return makeRollerLabel();
   if(index===specialIndex)return makeSpecial();
   return makeDesigned(index>=0&&index<catalog.length?index:0);
@@ -808,7 +824,7 @@ function restoreTemplate(raw){
     i.w=clamp(i.w,.01,Math.max(.01,doc.w-i.x));i.h=clamp(i.h,.01,Math.max(.01,doc.h-i.y));
     i.size=clamp(i.size,1,100);i.stroke=clamp(i.stroke||.45,.05,10);
     i.leading=clamp(i.leading||1.2,.8,3);
-    i.value=String(i.value??'').slice(0,i.type==='image'?3000000:20000);
+    i.value=String(i.value??'').slice(0,i.type==='image'?12000000:20000);
     if(i.type==='image'&&!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(i.value))i.value='';
     if(i.layoutBox&&(!Array.isArray(i.layoutBox)||i.layoutBox.length!==4||!i.layoutBox.every(Number.isFinite)))delete i.layoutBox;
     if(i.layoutFont!=null)i.layoutFont=clamp(i.layoutFont,1,100);
@@ -821,13 +837,29 @@ function mount(host){
   let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=50,fitMode='auto',category='全部',query='',recommendedExpanded=false,localExpanded=false,editing=null;
   let pdfSource=null,pdfBytes=null,pdfName='',pdfLoading=false,tab='props',vendorPromise=null,lastRemovedId=null;
   let saved=[];try{saved=JSON.parse(localStorage.getItem('label-tool-templates')||'[]');if(!Array.isArray(saved))saved=[];}catch(_){}
+  let storageMode='indexedDB',platform='全部平台',libraryQueue=Promise.resolve(),importSource=null,excelBook=null,excelMappings=[],excelDocs=[];
+  const platforms=['Temu','SHEIN','TikTok Shop','速卖通','Amazon'],libraryCategories=['未分类','通用','电子电器','纺织服装','鞋类','玩具与儿童','美妆个护','食品接触','包装与物流','责任人','多国组合','其他'];
+  const libraryReady=LabelWorkflow.readLibrary().then(data=>{if(Array.isArray(data))saved=data;}).catch(()=>{storageMode='localStorage';});
+  function changeLibrary(change){
+    const task=libraryQueue.then(async()=>{await libraryReady;const next=change(copy(saved));
+      try{if(storageMode==='indexedDB')await LabelWorkflow.writeLibrary(next);
+        else localStorage.setItem('label-tool-templates',JSON.stringify(next));
+      }catch(_){throw Error('本地存储失败或空间不足，请先备份模板');}
+      saved=next;locals();return next;
+    });libraryQueue=task.catch(()=>{});return task;
+  }
+  function platformTags(index){
+    if(platformPresets.has(index))return [platformPresets.get(index).platform];
+    if(index===29)return ['Amazon'];
+    return platforms;
+  }
   const cats=['全部',...new Set(catalog.map(c=>c[0]))];
   host.innerHTML='<section class="label-tool"><header class="lt-header"><div><p>LABEL STUDIO</p><h1>标签合成工具</h1><span>选择模板，填写信息，按实际尺寸预览与打印</span></div></header>'+
-  '<section class="lt-gallery lt-local-gallery"><div class="lt-gallery-head"><div><h2>我的本地模板</h2><p>保存在当前浏览器的模板，点击即可编辑。</p></div><button type="button" data-act="more-local" hidden>展开</button></div><div class="lt-local-cards"></div></section>'+
+  '<section class="lt-gallery lt-local-gallery"><div class="lt-gallery-head"><div><h2>我的本地模板</h2><p>保存在当前浏览器的模板，点击即可编辑。</p></div><div class="lt-library-actions"><button type="button" data-act="import-pdf-template">＋ 导入 PDF 模板</button><button type="button" data-act="manage-templates">模板管理</button><button type="button" data-act="more-local" hidden>展开</button></div></div><div class="lt-local-filter"><input class="lt-local-search" type="search" placeholder="搜索本地模板"><select class="lt-local-category" aria-label="本地模板分类"><option value="">全部分类</option>'+libraryCategories.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select><select class="lt-local-platform" aria-label="本地模板平台"><option value="">全部平台</option>'+['通用',...platforms].map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></div><div class="lt-local-cards"></div></section>'+
   '<section class="lt-gallery"><div class="lt-gallery-head"><div><h2>推荐模板</h2><p>可编辑示例。请替换信息，并按产品与销售市场核实警示语和标志的适用性。</p></div><input class="lt-search" type="search" placeholder="搜索模板、用途或字段" aria-label="搜索模板"></div>'+
-  '<div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button></section><dialog class="lt-preview"><div class="lt-preview-head"><strong class="lt-preview-title"></strong><button data-act="close-preview">关闭</button></div><div class="lt-preview-sheet"></div><button data-act="edit-preview">打开并编辑此模板</button><p>矢量模板预览 · 实际打印尺寸以毫米设置为准</p></dialog>'+
+  '<div class="lt-platforms"></div><div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button></section><dialog class="lt-preview"><div class="lt-preview-head"><strong class="lt-preview-title"></strong><button data-act="close-preview">关闭</button></div><div class="lt-preview-sheet"></div><button data-act="edit-preview">打开并编辑此模板</button><p>矢量模板预览 · 实际打印尺寸以毫米设置为准</p></dialog>'+
   '<div class="lt-focus-head"><button data-act="exit-focus">← 返回模板库</button><input class="lt-name" aria-label="模板名称"><button data-act="save">另存模板</button><button data-act="svg">SVG</button><button data-act="png">PNG</button><button class="lt-primary" data-act="print">打印 / PDF</button><button data-act="toggle-properties" aria-expanded="true">收起属性栏</button></div>'+
-  '<dialog class="lt-editor-dialog"><div class="lt-preview-head"><strong class="lt-dialog-title"></strong><button data-act="close-dialog">关闭</button></div><div class="lt-dialog-body"></div></dialog>'+
+  '<input class="lt-import-pdf" type="file" accept="application/pdf,.pdf" hidden><dialog class="lt-editor-dialog"><input class="lt-import-excel" type="file" accept=".xlsx,.xls,.csv" hidden><input class="lt-import-backup" type="file" accept=".json,application/json" hidden><div class="lt-preview-head"><strong class="lt-dialog-title"></strong><button data-act="close-dialog">关闭</button></div><div class="lt-dialog-body"></div></dialog>'+
   '<div class="lt-layout"><aside class="lt-panel"><h2>标签尺寸</h2><div class="lt-dim"><label>宽 (mm)<input data-dim="w" type="number" min="10" max="300" step=".1"></label><label>高 (mm)<input data-dim="h" type="number" min="10" max="300" step=".1"></label></div>'+
   '<h2>添加元素</h2><div class="lt-tools"><button data-add="text">文字</button><button data-add="barcode">条形码</button><button data-add="box">矩形</button><button data-add="line">线条</button><button data-act="image">图片 / 标志</button></div><input class="lt-image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
   '<h2>图层</h2><div class="lt-layers"></div><h2>本地模板</h2><div class="lt-local"></div><button data-act="save">保存当前模板</button></aside>'+
@@ -844,7 +876,7 @@ function mount(host){
   '<section data-pane="fields" hidden><h2>模板字段</h2><div class="lt-fields"></div><button data-act="arrange">自动排版</button></section></aside></div>'+
   '<section class="lt-output"><div><h2>打印与导出</h2><p>打印选择实际大小 / 100%，关闭页眉页脚。标志和标签内容需按产品及销售地核实。</p></div>'+
   '<div class="lt-actions"><button data-act="svg">导出矢量 SVG</button><button data-act="png">导出 300 DPI PNG</button><button class="lt-primary" data-act="print">打印 / 保存 PDF</button></div></section>'+
-  '<details class="lt-batch"><summary>批量条码打印</summary><p>每行一个条码，替换第一个条形码元素，最多 100 张。</p><textarea class="lt-batch-input" rows="4" placeholder="X001234567&#10;X001234568"></textarea><button data-act="batch">批量打印 / 保存 PDF</button></details><p class="lt-message" role="status" aria-live="polite"></p></section>';
+  '<section class="lt-output lt-excel-output"><div><h2>Excel 批量生成</h2><p>按模板字段替换内容，预览后导出 PDF。</p></div><div class="lt-actions"><button data-act="excel-batch" class="lt-primary">导入 Excel / CSV</button></div></section><details class="lt-batch"><summary>批量条码打印</summary><p>每行一个条码，替换第一个条形码元素，最多 100 张。</p><textarea class="lt-batch-input" rows="4" placeholder="X001234567&#10;X001234568"></textarea><button data-act="batch">批量打印 / 保存 PDF</button></details><p class="lt-message" role="status" aria-live="polite"></p></section>';
   const q=s=>host.querySelector(s),msg=t=>q('.lt-message').textContent=t;
   const active=()=>doc.items.find(i=>i.id===selected);
   const remember=()=>{history.push(copy(doc));if(history.length>40)history.shift();};
@@ -852,7 +884,9 @@ function mount(host){
   function gallery(){
     q('.lt-cats').innerHTML=cats.map(c=>'<button data-cat="'+esc(c)+'" class="'+(category===c?'is-active':'')+'">'+esc(c)+'</button>').join('');
     const term=query.trim().toLowerCase();
-    const matches=catalog.map((c,i)=>({c,i})).sort((a,b)=>(b.i===rollerIndex?3:b.i===textileIndex?2:b.i===specialIndex?1:0)-(a.i===rollerIndex?3:a.i===textileIndex?2:a.i===specialIndex?1:0)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
+    q('.lt-platforms').innerHTML='<span>适用平台</span>'+['全部平台',...platforms].map(p=>'<button data-platform="'+esc(p)+'" class="'+(platform===p?'is-active':'')+'">'+esc(p)+'</button>').join('');
+    const priority=i=>platform!=='全部平台'&&platformPresets.get(i)?.platform===platform?10:i===rollerIndex?3:i===textileIndex?2:i===specialIndex?1:0;
+    const matches=catalog.map((c,i)=>({c,i})).filter(({i})=>platform==='全部平台'||platformTags(i).includes(platform)).sort((a,b)=>priority(b.i)-priority(a.i)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
     q('.lt-cards').innerHTML='<div class="lt-card-wrap"><button class="lt-card lt-create" data-act="new"><span class="lt-thumb">＋</span><strong>创建空白模板</strong><small>自定义标签尺寸</small></button></div>'+matches.slice(0,recommendedExpanded?matches.length:galleryCols()*2-1).map(({c,i})=>{
       const d=makeTemplate(i);
       return '<div class="lt-card-wrap"><button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button><button class="lt-peek" data-peek="'+i+'" aria-label="放大预览 '+esc(c[1])+'">放大</button></div>';
@@ -923,12 +957,13 @@ function mount(host){
       (['symbol','image','qr'].includes(i.type)?'<label class="lt-check"><input type="checkbox" data-lock '+(lockRatio?'checked':'')+'> 锁定宽高比</label>':'')+
     (i.type==='text'?'<div class="lt-wrap-tools"><label>左右拖动绿色手柄调整换行宽度</label><label>文字框宽度 <output class="lt-wrap-value">'+Math.round(i.w*10)/10+' mm</output><input type="range" data-wrap-width min="1" max="'+doc.w+'" step=".1" value="'+i.w+'" aria-label="调整文字换行宽度"></label><div class="lt-width-actions"><button data-act="width-minus">变窄</button><button data-act="width-plus">加宽</button><button data-act="width-fit">适应文字</button></div><button data-act="insert-break">在光标处换行</button><small>宽度调整不改变字号。空间不足时自动向左移动文字框。</small></div>':'')+
       (i.type==='text'?'<div class="lt-font-tools"><button data-act="font-minus">字号 −</button><button data-act="font-plus">字号 +</button></div>':'')+
+      (['text','barcode','qr'].includes(i.type)?'<label>批量字段名<input data-bind-field value="'+esc(i.key||'')+'" placeholder="留空则不参与文字批量替换"></label>':'')+
       (i.type==='line'?'<label>方向<select data-line-axis><option value="horizontal" '+(i.axis!=='vertical'?'selected':'')+'>水平</option><option value="vertical" '+(i.axis==='vertical'?'selected':'')+'>垂直</option></select></label>':'')+
       (i.type==='text'?'<button data-act="edit-text">单独编辑文字</button><label class="lt-check"><input data-prop="bold" type="checkbox" '+(i.bold?'checked':'')+'> 加粗</label>':'');
   }
   function layers(){
     const names={text:'文字',barcode:'条形码',box:'矩形',line:'线条',image:'图片',symbol:'标志',qr:'二维码',pdfslot:'PDF 区域'};
-    const markup=doc.items.slice().reverse().map(i=>{
+    const markup=doc.items.filter(i=>!i.background).reverse().map(i=>{
       const label=i.type==='symbol'?(markInfo[i.value]?.name||extraInfo[i.value]?.name||i.value):i.type==='image'?'图片':i.type==='text'?String(i.value||'空文字').slice(0,17):'图形';
       const name=names[i.type]+' · '+label;
       return '<div class="lt-layer-row"><button data-select="'+i.id+'" class="'+(i.id===selected?'is-active':'')+'">'+esc(name)+'</button><button data-remove-id="'+i.id+'" aria-label="删除 '+esc(name)+'" title="删除此图层">×</button></div>';
@@ -948,9 +983,11 @@ function mount(host){
     return localThumbCache.get(d);
   }
   function locals(){
-    const count=galleryCols(), shown=localExpanded?saved:saved.slice(0,count);
-    q('.lt-local-cards').innerHTML=shown.map((d,n)=>'<div class="lt-card-wrap"><button type="button" class="lt-card" data-load="'+n+'">'+localThumbnail(d)+'<strong>'+esc(d?.name||'未命名模板')+'</strong><small>本地模板 · '+esc(String(d?.w||''))+' × '+esc(String(d?.h||''))+' mm</small></button><button type="button" class="lt-peek" data-peek-local="'+n+'" aria-label="放大预览 '+esc(d?.name||'本地模板')+'">放大</button><button type="button" class="lt-delete-local" data-delete-local="'+n+'" aria-label="删除 '+esc(d?.name||'本地模板')+'">删除</button></div>').join('')||'<p class="lt-empty">还没有本地模板，编辑后可另存模板。</p>';
-    const toggle=q('[data-act="more-local"]');toggle.hidden=saved.length<=count;toggle.textContent=localExpanded?'收起':'展开更多（'+Math.max(0,saved.length-count)+'）';toggle.setAttribute('aria-expanded',String(localExpanded));
+    const count=galleryCols(),term=q('.lt-local-search').value.trim().toLowerCase(),cat=q('.lt-local-category').value,plat=q('.lt-local-platform').value;
+    const matches=saved.map((d,n)=>({d,n})).filter(({d})=>(!term||String(d.name||'').toLowerCase().includes(term))&&(!cat||(d.category||'未分类')===cat)&&(!plat||(d.platform||'通用')===plat));
+    const shown=localExpanded?matches:matches.slice(0,count);
+    q('.lt-local-cards').innerHTML=shown.map(({d,n})=>'<div class="lt-card-wrap"><button type="button" class="lt-card" data-load="'+n+'">'+localThumbnail(d)+'<strong>'+esc(d?.name||'未命名模板')+'</strong><small>'+esc(d.category||'未分类')+' · '+esc(d.platform||'通用')+' · '+esc(String(d?.w||''))+' × '+esc(String(d?.h||''))+' mm</small></button><button type="button" class="lt-peek" data-peek-local="'+n+'">放大</button><button type="button" class="lt-delete-local" data-delete-local="'+n+'">删除</button></div>').join('')||'<p class="lt-empty">没有匹配的本地模板。</p>';
+    const toggle=q('[data-act="more-local"]');toggle.hidden=matches.length<=count;toggle.textContent=localExpanded?'收起':'展开更多（'+Math.max(0,matches.length-count)+'）';toggle.setAttribute('aria-expanded',String(localExpanded));
     q('.lt-local').innerHTML=saved.map((d,n)=>'<button data-load="'+n+'">'+esc(d.name)+'</button>').join('')||'<p>保存在当前浏览器</p>';
   }
   function render(){
@@ -977,7 +1014,7 @@ function mount(host){
   }
   function fitItem(i){const min=i.type==='line'?.1:1;i.w=clamp(i.w,min,doc.w);i.h=clamp(i.h,min,doc.h);i.x=clamp(i.x,0,doc.w-i.w);i.y=clamp(i.y,0,doc.h-i.h);}
   function focusEditor(){q('.label-tool').classList.add('is-focus');fitMode='auto';zoom=50;canvas();q('.label-tool').scrollTop=0;canvas();}
-  function dialog(title,body){const d=q('.lt-editor-dialog');q('.lt-dialog-title').textContent=title;q('.lt-dialog-body').innerHTML=body;d.showModal();}
+  function dialog(title,body){const d=q('.lt-editor-dialog');q('.lt-dialog-title').textContent=title;q('.lt-dialog-body').innerHTML=body;if(!d.open)d.showModal();}
   function addText(value){remember();const i=element('text',doc.w*.1,doc.h*.1,doc.w*.8,Math.min(12,doc.h*.3),value,3);doc.items.push(i);selected=i.id;render();}
   function symbolPicker(){
     dialog('标志与警示素材库','<p>点击标志插入。示意图和代表文字框须按实际要求核对，不能作为认证证明。</p><div class="lt-palette-dialog">'+paletteMarkup('常用','dialog')+'</div><button data-act="warning">组合多语言警示语</button>');
@@ -1032,6 +1069,119 @@ function mount(host){
     q('.label-tool').scrollTop+=dy-(stage.scrollTop-oldTop);
   }
 
+  function useDocument(raw){
+    const next=restoreTemplate(raw);remember();doc=next;selected=(doc.items.find(i=>i.type==='text')||doc.items.find(i=>!i.background))?.id;
+    q('.lt-editor-dialog').close();render();focusEditor();switchTab('props');
+  }
+  let pdfDraft=null,pdfRequest=0;
+  async function showPdfPage(n){
+    if(!importSource)return;const ticket=++pdfRequest;pdfDraft=null;
+    const body=q('.lt-dialog-body'),preview=body.querySelector('.lt-import-preview'),button=body.querySelector('[data-act="accept-pdf-template"]');
+    button.disabled=true;preview.textContent='正在解析页面…';
+    try{
+      const result=await LabelWorkflow.importPage(importSource,n);if(ticket!==pdfRequest)return;
+      pdfDraft=result.doc;preview.innerHTML=svg(result.doc,null,false);
+      body.querySelector('.lt-import-info').textContent='可编辑文字 '+result.count+' 块，保留为背景的文字 '+result.skipped+' 块。扫描件没有可提取文字。';
+      button.disabled=false;
+    }catch(e){if(ticket===pdfRequest)preview.textContent='解析失败：'+e.message;}
+  }
+  async function receivePdfTemplate(file){
+    if(!file)return;
+    try{
+      if(importSource){await importSource.pdf.destroy();importSource=null;}
+      importSource=await LabelWorkflow.openPdf(file);
+      dialog('导入 PDF 模板','<p>提取可识别文字为可编辑元素，其他内容作为位图背景。白底清除可能影响重叠图形，请核对预览。</p><label>选择页面<select class="lt-pdf-page">'+Array.from({length:importSource.pdf.numPages},(_,i)=>'<option value="'+(i+1)+'">第 '+(i+1)+' 页</option>').join('')+'</select></label><div class="lt-import-preview"></div><p class="lt-import-info" role="status"></p><button class="lt-primary" data-act="accept-pdf-template" disabled>打开此页编辑</button>');
+      await showPdfPage(1);
+    }catch(e){msg('导入失败：'+e.message);}
+  }
+  function manageLibrary(){
+    const rows=saved.map((d,n)=>'<div class="lt-manage-row"><strong>'+esc(d.name||'未命名')+'</strong><select data-library-category="'+n+'" aria-label="模板分类">'+libraryCategories.map(c=>'<option '+((d.category||'未分类')===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select><select data-library-platform="'+n+'" aria-label="模板平台">'+['通用',...platforms].map(c=>'<option '+((d.platform||'通用')===c?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select><button data-library-rename="'+n+'">重命名</button><button data-library-copy="'+n+'">复制</button><button data-library-remove="'+n+'">删除</button></div>').join('');
+    dialog('模板管理','<p>分类和平台仅用于整理本地模板。备份可在其他浏览器恢复。</p><div class="lt-library-actions"><button data-act="backup-library">导出模板备份</button><button data-act="restore-library">导入备份</button></div><div class="lt-manage-list">'+(rows||'<p>还没有本地模板。</p>')+'</div>');
+  }
+  async function libraryAction(kind,n,value){
+    try{
+      if(!saved[n])return;
+      await changeLibrary(list=>{
+        if(!list[n])return list;
+        if(kind==='rename')list[n].name=value.slice(0,80);
+        if(kind==='copy'){const d=copy(list[n]);d.name=(d.name+' 副本').slice(0,80);list.push(d);}
+        if(kind==='remove')list.splice(n,1);
+        if(kind==='category')list[n].category=value;
+        if(kind==='platform')list[n].platform=value;
+        return list;
+      });manageLibrary();msg('模板库已更新');
+    }catch(e){msg(e.message);}
+  }
+  async function restoreLibrary(file){
+    if(!file)return;
+    try{
+      if(file.size>30*1024*1024)throw Error('备份不能超过 30 MB');
+      const data=JSON.parse(await file.text()),list=Array.isArray(data)?data:data.templates;
+      if(!Array.isArray(list)||list.length>500)throw Error('备份格式不正确');
+      const valid=list.map(restoreTemplate);
+      await changeLibrary(old=>[...old,...valid]);manageLibrary();msg('已合并 '+valid.length+' 个模板');
+    }catch(e){msg('备份导入失败：'+e.message);}
+  }
+  function excelStart(){
+    const fields=LabelWorkflow.excelFields(doc);
+    if(!fields.length){msg('请先为文字设置模板字段，或添加条码、二维码。');return;}
+    excelBook=null;excelDocs=[];excelMappings=[];
+    dialog('Excel 批量生成','<p>当前模板有 '+fields.length+' 个可替换字段。先下载表格填写，再导入 Excel 或 CSV。</p><div class="lt-library-actions"><button data-act="excel-sample">下载 Excel 模板</button><button class="lt-primary" data-act="excel-file">选择表格</button></div><div class="lt-excel-preview"></div>');
+  }
+  async function receiveExcel(file){
+    if(!file)return;
+    try{
+      excelBook=await LabelWorkflow.readExcel(file);
+      dialog('匹配表格字段','<label>工作表<select class="lt-excel-sheet">'+excelBook.SheetNames.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label><div class="lt-excel-mapping"></div><div class="lt-excel-preview"></div><div class="lt-library-actions"><button data-act="excel-preview">检查并预览</button><button data-act="excel-export" class="lt-primary" disabled>导出批量 PDF</button></div>');
+      mapExcel();
+    }catch(e){msg('读取表格失败：'+e.message);}
+  }
+  function mapExcel(){
+    excelDocs=[];const name=q('.lt-excel-sheet').value,{headers,rows}=LabelWorkflow.rowsFor(excelBook,name);
+    const fields=LabelWorkflow.excelFields(doc),norm=s=>String(s).toLowerCase().replace(/[\s_./-]/g,'');
+    q('.lt-excel-mapping').innerHTML='<p>共 '+rows.length+' 行。为每个字段选择对应列。</p>'+fields.map((f,n)=>{
+      const idx=headers.findIndex(h=>norm(h)===norm(f.label)||norm(h)===norm(f.key));
+      return '<label>'+esc(f.label)+'<select data-map-field="'+n+'"><option value="-1">保留模板内容</option>'+headers.map((h,j)=>'<option value="'+j+'" '+(j===idx?'selected':'')+'>'+esc(h||'第 '+(j+1)+' 列')+'</option>').join('')+'</select></label>';
+    }).join('');
+    q('.lt-excel-preview').textContent='选择列后点击「检查并预览」。';q('[data-act="excel-export"]').disabled=true;
+  }
+  function checkExcel(){
+    try{
+      const {rows}=LabelWorkflow.rowsFor(excelBook,q('.lt-excel-sheet').value),fields=LabelWorkflow.excelFields(doc);
+      if(rows.length>200)throw Error('每次最多生成 200 张，请拆分表格');
+      const maps=Array.from(q('.lt-excel-mapping').querySelectorAll('select')).map(el=>+el.value);
+      if(!maps.some(n=>n>=0))throw Error('请至少匹配一列');
+      const result=rows.map((row,n)=>{
+        const d=copy(doc);
+        fields.forEach((f,j)=>{
+          if(maps[j]<0)return;
+          const val=row[maps[j]]??'';
+          for(const id of f.items){
+            const item=d.items.find(i=>i.id===id);item.value=(item.prefix||'')+val;if(item.key)item.entry=val;
+            if(item.type==='barcode'&&!code128(item.value))throw Error('第 '+(n+2)+' 行条码为空或含非 ASCII 字符');
+            if(item.type==='qr'&&!qrPath(item.value))throw Error('第 '+(n+2)+' 行二维码内容无效');
+          }
+        });return d;
+      });
+      excelDocs=result;q('.lt-excel-preview').innerHTML='<p>已检查 '+result.length+' 张，展示前 '+Math.min(3,result.length)+' 张。请检查文字溢出和条码尺寸。</p><div class="lt-excel-samples">'+result.slice(0,3).map(d=>'<div>'+svg(d,null,false)+'</div>').join('')+'</div>'+([...new Set(result.flatMap(warnings))].length?'<p class="lt-batch-warning">'+esc([...new Set(result.flatMap(warnings))].join('；'))+'</p>':'');
+      q('[data-act="excel-export"]').disabled=false;
+    }catch(e){excelDocs=[];q('.lt-excel-preview').textContent='检查失败：'+e.message;q('[data-act="excel-export"]').disabled=true;}
+  }
+  async function exportExcel(){
+    if(!excelDocs.length)return;
+    const button=q('[data-act="excel-export"]'),out=q('.lt-excel-preview');button.disabled=true;
+    try{
+      if(excelDocs[0].w>300||excelDocs[0].h>300)throw Error('批量导出尺寸须不超过 300 × 300 mm');
+      const lib=await pdfLibrary(),pdf=await lib.PDFDocument.create(),pt=72/25.4;
+      for(let n=0;n<excelDocs.length;n++){
+        out.textContent='正在生成 '+(n+1)+' / '+excelDocs.length;
+        const d=excelDocs[n],image=await pdf.embedPng(await labelPng(d)),page=pdf.addPage([d.w*pt,d.h*pt]);
+        page.drawImage(image,{x:0,y:0,width:d.w*pt,height:d.h*pt});
+      }
+      download(new Blob([await pdf.save()],{type:'application/pdf'}),'labels-batch.pdf');
+      out.textContent='已生成 '+excelDocs.length+' 页 PDF。';msg('批量 PDF 已生成');
+    }catch(e){out.textContent='生成失败：'+e.message;button.disabled=false;}
+  }
   function updateField(i,val){i.entry=val;i.value=(i.prefix||'')+val;}
   host.addEventListener('focusin',e=>{
     if(e.target.matches('[data-field],[data-prop],[data-dim],[data-quick],[data-wrap-width]'))editing={el:e.target,before:copy(doc)};
@@ -1072,12 +1222,29 @@ function mount(host){
     }
     if(el.matches('.lt-name')){doc.name=el.value;return;}
     if(el.matches('.lt-zoom-range')){setZoom(+el.value);return;}
+    if(el.matches('.lt-local-search')){localExpanded=false;locals();return;}
     if(el.matches('.lt-search')){query=el.value;recommendedExpanded=false;gallery();return;}
     if(el.dataset.field){const i=doc.items.find(x=>x.id===+el.dataset.field);if(!i)return;updateField(i,el.value);if(doc.design)fitSpecialText(i,(i.layoutFont||2.5)*Math.min(doc.w,doc.h)/100);else if(doc.special)fitSpecialText(i,i.size);else if(!doc.table)arrange(doc);canvas();layers();return;}
     if(el.dataset.prop==='value'&&active()){const i=active();i.value=el.value;if(i.autoHeight)reflowText(i,true);else reflowText(i);if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;canvas();layers();}
   });
   host.addEventListener('change',e=>{
     const el=e.target;
+    if(el.matches('.lt-local-category,.lt-local-platform')){localExpanded=false;locals();return;}
+    if(el.matches('.lt-import-pdf')){const f=el.files[0];el.value='';receivePdfTemplate(f);return;}
+    if(el.matches('.lt-import-excel')){const f=el.files[0];el.value='';receiveExcel(f);return;}
+    if(el.matches('.lt-import-backup')){const f=el.files[0];el.value='';restoreLibrary(f);return;}
+    if(el.matches('.lt-pdf-page')){showPdfPage(+el.value);return;}
+    if(el.matches('.lt-excel-sheet')){try{mapExcel();}catch(err){q('.lt-excel-preview').textContent=err.message;}return;}
+    if(el.matches('[data-map-field]')){excelDocs=[];q('[data-act="excel-export"]').disabled=true;q('.lt-excel-preview').textContent='字段已变更，请重新检查并预览。';return;}
+    if(el.matches('[data-library-category],[data-library-platform]')){
+      const cat=el.dataset.libraryCategory,plat=el.dataset.libraryPlatform;
+      libraryAction(cat!==undefined?'category':'platform',+(cat??plat),el.value);return;
+    }
+    if(el.matches('[data-bind-field]')&&active()){
+      const i=active(),key=el.value.trim().slice(0,60);remember();
+      if(key){i.key=key;i.entry=i.value;i.prefix='';}else{delete i.key;delete i.entry;delete i.prefix;}
+      fields();return;
+    }
     if(el.matches('[data-wrap-width]')){
       if(editing&&JSON.stringify(editing.before)!==JSON.stringify(doc)){history.push(editing.before);if(history.length>40)history.shift();}
       editing=null;properties();layers();return;
@@ -1113,8 +1280,16 @@ function mount(host){
     host.querySelectorAll('[data-dim]').forEach(e=>e.value=doc[e.dataset.dim]);
     canvas();properties();layers();fields();
   });
-  host.addEventListener('click',e=>{
+  host.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b||!host.contains(b))return;
+    if(b.dataset.libraryRename!==undefined){
+      const n=+b.dataset.libraryRename,name=window.prompt('模板名称',saved[n]?.name||'');
+      if(name?.trim())await libraryAction('rename',n,name.trim());return;
+    }
+    if(b.dataset.libraryCopy!==undefined){await libraryAction('copy',+b.dataset.libraryCopy);return;}
+    if(b.dataset.libraryRemove!==undefined){
+      const n=+b.dataset.libraryRemove;if(window.confirm('确定删除此本地模板？'))await libraryAction('remove',n);return;
+    }
     if(b.dataset.tab){switchTab(b.dataset.tab);return;}
     if(b.dataset.markCat){
       const scope=b.dataset.paletteMode==='dialog'?q('.lt-palette-dialog'):q('.lt-palette-body');
@@ -1126,9 +1301,8 @@ function mount(host){
     if(b.dataset.deleteLocal!==undefined){
       const n=Number(b.dataset.deleteLocal),item=saved[n];if(!item)return;
       if(!window.confirm('确定删除本地模板「'+(item.name||'未命名模板')+'」？此操作无法撤销。'))return;
-      const remaining=saved.filter((_,i)=>i!==n);
-      try{localStorage.setItem('label-tool-templates',JSON.stringify(remaining));saved=remaining;locals();msg('本地模板已删除');}
-      catch(_){msg('删除失败，浏览器本地存储不可用。');}return;
+      try{await changeLibrary(list=>list.filter((_,i)=>i!==n));msg('本地模板已删除');}
+      catch(e){msg(e.message);}return;
     }
     if(b.dataset.peekLocal!==undefined){
       try{const n=+b.dataset.peekLocal,d=restoreTemplate(saved[n]),dialog=q('.lt-preview');
@@ -1142,12 +1316,27 @@ function mount(host){
       delete q('.lt-preview').dataset.local;q('.lt-preview').dataset.template=String(b.dataset.peek);q('.lt-preview-title').textContent=d.name+' · '+d.w+' × '+d.h+' mm';
       q('.lt-preview-sheet').innerHTML=svg(d,null,false);dialog.showModal();return;
     }
+    if(b.dataset.platform){platform=b.dataset.platform;recommendedExpanded=false;gallery();return;}
     if(b.dataset.cat){category=b.dataset.cat;recommendedExpanded=false;gallery();return;}
     if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;zoom=50;render();msg('已载入模板，请填写实际信息');focusEditor();return;}
     if(b.dataset.select){selected=+b.dataset.select;canvas();properties();layers();q('.lt-canvas').focus({preventScroll:true});return;}
-    if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;try{const safe=restoreTemplate(d);remember();doc=safe;selected=doc.items[0]?.id;render();focusEditor();msg('已载入本地模板');}catch(_){msg('模板数据无效，无法载入。');}return;}
+    if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;try{const safe=restoreTemplate(d);remember();doc=safe;selected=(doc.items.find(i=>i.type==='text')||doc.items.find(i=>!i.background))?.id;render();focusEditor();msg('已载入本地模板');}catch(_){msg('模板数据无效，无法载入。');}return;}
     if(b.dataset.add){remember();const t=b.dataset.add,i=element(t,doc.w*.1,doc.h*.1,doc.w*.65,t==='line'?.1:doc.h*.2,t==='text'?'输入文字':t==='barcode'?'X001234567':'',3);if(t==='line')i.axis='horizontal';fitItem(i);doc.items.push(i);selected=i.id;render();return;}
     const act=b.dataset.act,i=active();
+    if(act==='import-pdf-template'){q('.lt-import-pdf').click();return;}
+    if(act==='accept-pdf-template'&&pdfDraft){const d=pdfDraft;useDocument(d);msg('PDF 页面已导入，请检查文字与背景，完成后另存模板。');return;}
+    if(act==='manage-templates'){await libraryReady;manageLibrary();return;}
+    if(act==='backup-library'){await libraryReady;download(new Blob([JSON.stringify({version:1,templates:saved})],{type:'application/json'}),'label-templates.json');return;}
+    if(act==='restore-library'){q('.lt-import-backup').click();return;}
+    if(act==='excel-batch'){excelStart();return;}
+    if(act==='excel-file'){q('.lt-import-excel').click();return;}
+    if(act==='excel-sample'){
+      try{const fields=LabelWorkflow.excelFields(doc).map(f=>({...f,sample:doc.items.find(i=>i.id===f.items[0])?.value||''}));
+        download(new Blob([LabelWorkflow.makeWorkbook(fields)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'label-fields.xlsx');
+      }catch(err){msg(err.message);}return;
+    }
+    if(act==='excel-preview'){checkExcel();return;}
+    if(act==='excel-export'){await exportExcel();return;}
     if(act==='new'){
       dialog('创建空白模板','<label>模板名称<input id="lt-new-name" value="新标签"></label><div class="lt-dim"><label>宽 (mm)<input id="lt-new-w" type="number" min="10" max="300" value="100"></label><label>高 (mm)<input id="lt-new-h" type="number" min="10" max="300" value="100"></label></div><button data-act="create-blank">创建并编辑</button>');return;
     }
@@ -1223,8 +1412,8 @@ function mount(host){
     if(act==='delete'&&i){removeItem(i.id);return;}
     if(act==='save'){
       const name=window.prompt('本地模板名称',doc.name);if(!name?.trim())return;
-      const d=copy(doc);d.name=name.trim().slice(0,80);saved.push(d);
-      try{localStorage.setItem('label-tool-templates',JSON.stringify(saved));locals();msg('模板已保存在当前浏览器');}catch(_){saved.pop();msg('本地存储空间不足');}
+      const d=copy(doc);d.name=name.trim().slice(0,80);d.category=libraryCategories.includes(doc.category)?doc.category:'未分类';d.platform=platforms.includes(doc.platform)?doc.platform:'通用';
+      try{await changeLibrary(list=>[...list,d]);msg('模板已保存在当前浏览器');}catch(e){msg(e.message);}return;
     }
     if(act==='svg'||act==='png'||act==='print'){
       if(doc.items.some(i=>i.type==='barcode'&&!code128(i.value))){msg('请修正条码内容');return;}
@@ -1472,7 +1661,10 @@ function mount(host){
     remember();Object.assign(i,textSideGeometry(i,button.dataset.resize,button.dataset.resize==='w'?-1:1,doc.w));
     i.autoHeight=true;reflowText(i,true);canvas();properties();
   });
-  render();
+  q('.lt-editor-dialog').addEventListener('close',()=>{
+    ++pdfRequest;pdfDraft=null;if(importSource){const old=importSource;importSource=null;old.pdf.destroy().catch(()=>{});}
+  });
+  render();libraryReady.then(()=>{if(host.isConnected)locals();});
   let lastCols=galleryCols();
   const updateGallerySize=()=>{if(!host.isConnected){window.removeEventListener('resize',updateGallerySize);return;}const cols=galleryCols();if(cols!==lastCols){lastCols=cols;locals();gallery();}};
   window.addEventListener('resize',updateGallerySize);
@@ -1480,7 +1672,7 @@ function mount(host){
     const observer=new ResizeObserver(()=>{if(!host.isConnected){observer.disconnect();return;}canvas();});observer.observe(stage);
   }
 }
-root.LabelTool={mount,code128,makeTemplate,catalog,svg,warnings};
+root.LabelTool={mount,code128,makeTemplate,catalog,svg,warnings,fieldNames};
 if(typeof module==='object'&&module.exports)module.exports=root.LabelTool;
 })(typeof window!=='undefined'?window:globalThis);
 
