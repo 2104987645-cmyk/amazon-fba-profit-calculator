@@ -4,7 +4,7 @@ const prefix=new URL('site/',root).pathname;
 let archivePromise;
 async function archive(){
  if(!archivePromise)archivePromise=(async()=>{
-  const response=await fetch(new URL('bundle.zip?v=1',root),{cache:'force-cache'});
+  const response=await fetch(new URL('bundle.zip?v=2',root),{cache:'force-cache'});
   if(!response.ok)throw Error('工具资源加载失败');
   const bytes=new Uint8Array(await response.arrayBuffer()),view=new DataView(bytes.buffer);
   let end=-1;
