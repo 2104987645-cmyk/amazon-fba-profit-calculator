@@ -60,3 +60,10 @@
 .roi-detail-form h3{font-size:16px;margin:4px 0 0}.roi-detail-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.roi-detail-form>small{color:#607466;line-height:1.5}.roi-results .is-loss{color:#b33e30}.roi-results .is-gain{color:#176341}
 [data-roi-detail]>.roi-formulas{margin-top:16px}
 @media(max-width:520px){.roi-detail-fields{grid-template-columns:1fr}}
+
+.box-label-page{min-width:0}
+.box-label-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.box-label-head h1{margin:0;font-size:24px;color:#194b35}
+.box-label-head p{margin:4px 0;color:#536b5a}
+.box-label-head a{color:#20583e;text-decoration:underline}
+.box-label-page iframe{display:block;width:100%;height:max(700px,calc(100dvh - 180px));border:1px solid #cbdccd;border-radius:12px;background:#f3f7f2}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amazon 箱唛归集</title>
+<style>body{font:16px system-ui,sans-serif;color:#23563c;background:#f3f7f2;padding:24px}button{padding:8px 14px}</style></head>
+<body><p id="status">正在准备箱唛工具，请稍等…</p><button id="retry" hidden>重试</button>
+<script>
+(async()=>{
+ const status=document.querySelector('#status'),retry=document.querySelector('#retry');
+ retry.onclick=()=>location.reload();
+ try{
+  if(!('serviceWorker' in navigator)||!('DecompressionStream' in window))throw Error('请使用新版 Chrome 或 Edge 浏览器');
+  await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+  await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('工具初始化超时，请重试')),15000);
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timer);resolve();},{once:true});
+  });
+  location.replace('./site/index.html');
+ }catch(e){status.textContent='无法启动箱唛工具 · '+e.message;retry.hidden=false;}
+})();
+</script></body></html>
