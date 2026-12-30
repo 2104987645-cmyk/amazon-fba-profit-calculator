@@ -34,3 +34,11 @@
 .wb-entry-panel{margin:14px 0;background:#fff;border:2px solid #79a98d;border-radius:14px;padding:17px;box-shadow:0 5px 16px #164d3712}
 .wb-entry-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.wb-entry-heading h2{margin:0;color:#154d39;font-size:20px}.wb-entry-heading p{margin:3px 0;color:#587062;font-size:13px}
 @media(max-width:650px){.wb-header{flex-direction:column;align-items:stretch}.wb-header-action{align-items:stretch}.wb-header-action small{text-align:center}.wb-board .wb-add-hero{width:100%}}
+
+.wb-header-action{align-items:flex-start;margin-right:clamp(0px,3vw,48px)}
+.wb-header-buttons{display:flex;align-items:stretch;gap:12px}
+.wb-board .wb-header-buttons .wb-add-hero,.wb-board .wb-header-buttons .wb-export-hero{min-height:52px;min-width:150px;white-space:nowrap}
+.wb-board .wb-export-hero{border:2px solid #b7d5c5;background:#f0f7f2;color:#174a35;border-radius:12px;padding:12px 20px;font-size:17px;font-weight:750;box-shadow:0 5px 14px #082a2233}
+.wb-board .wb-export-hero:hover:not(:disabled){background:white;border-color:white}
+.wb-board .wb-export-hero:disabled{opacity:.65}
+@media(max-width:650px){.wb-header-action{margin-right:0;align-items:stretch}.wb-header-buttons>*{flex:1}.wb-board .wb-header-buttons .wb-add-hero,.wb-board .wb-header-buttons .wb-export-hero{min-width:0;padding:10px 8px;font-size:16px}}
