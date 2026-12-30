@@ -99,6 +99,21 @@ const extraArt={
  jar:()=>jarArt(''),jar6:()=>jarArt('6'),jar12:()=>jarArt('12'),jar24:()=>jarArt('24'),
  hourglass:()=>'<path d="M27 9h46v10H27Zm0 72h46v10H27ZM33 19v12l17 19-17 20v11m34-62v12L50 50l17 20v11" fill="none" stroke="black" stroke-width="5"/><path d="m35 79 15-18 15 18Z" fill="black"/>'
 };
+Object.assign(extraInfo,{
+ wash30:{name:'30°C 水洗示意',cat:'纺织洗护',note:'洗护图形示意，请按产品实际洗护资料选择。'},
+ noBleach:{name:'不可漂白示意',cat:'纺织洗护',note:'洗护图形示意。'},
+ tumble:{name:'滚筒烘干示意',cat:'纺织洗护',note:'洗护图形示意，请核实烘干温度。'},
+ ironLow:{name:'低温熨烫示意',cat:'纺织洗护',note:'洗护图形示意。'},
+ noDryClean:{name:'不可干洗示意',cat:'纺织洗护',note:'洗护图形示意。'}
+});
+Object.assign(extraArt,{
+ wash30:()=>'<g fill="none" stroke="black" stroke-width="4" stroke-linejoin="round"><path d="m8 27 10 54h64l10-54M12 35q9-7 19 0t19 0 19 0 19 0"/></g><text x="50" y="68" font-family="Arial,sans-serif" font-size="26" text-anchor="middle">30</text>',
+ noBleach:()=>'<g fill="none" stroke="black" stroke-width="4"><path d="M50 10 92 84H8Z M15 12 85 90M85 12 15 90"/></g>',
+ tumble:()=>'<g fill="none" stroke="black" stroke-width="4"><rect x="12" y="12" width="76" height="76"/><circle cx="50" cy="50" r="29"/></g>',
+ ironLow:()=>'<path d="M8 76q13-37 49-42h20l15 42Z" fill="none" stroke="black" stroke-width="4" stroke-linejoin="round"/><circle cx="54" cy="58" r="4"/>',
+ noDryClean:()=>'<g fill="none" stroke="black" stroke-width="4"><circle cx="50" cy="50" r="35"/><path d="m17 17 66 66m0-66-66 66"/></g>'
+});
+
 function extraMark(key,w,h){
  if(!extraArt[key])return '';
  const vb=['usrep','eurep','ukrep','turrep'].includes(key)?'0 0 100 40':'0 0 100 100';
@@ -135,7 +150,7 @@ function paletteEntries(){
   ...Object.entries(extraInfo).filter(([k,v])=>!['ecrep','usrep','eurep','ukrep','turrep'].includes(k))
  ];
 }
-const paletteCats=['常用','地区代表','认证与电器','安全警示','包装回收','美妆','警示语'];
+const paletteCats=['常用','地区代表','认证与电器','安全警示','包装回收','纺织洗护','美妆','警示语'];
 const commonMarks=['ecrep','ukrep','ce','ukca','fcc','weee','alert','outlineAlert','food','age03','jar12','recycle'];
 function paletteContent(cat){
  if(cat==='警示语')return '<div class="lt-preset-grid">'+Object.entries(quickWarnings).map(([k,v])=>'<button data-preset="'+k+'"><strong>'+esc(v[0])+'</strong><small>'+esc(v[1])+'</small></button>').join('')+'</div><p class="lt-palette-note">示例警示语可编辑。多语言组合请使用上方「警示语」。</p>';
@@ -188,7 +203,7 @@ function renderItem(it,selected,interactive){
   const {x,y,w,h}=it;let content='';
   if(it.type==='text'){
     const size=clamp(it.size,1,100), lines=wrap(it.value,w,size,it.bold),lineHeight=size*clamp(it.leading||1.2,.8,3);
-    content='<svg x="0" y="0" width="'+w+'" height="'+h+'" overflow="hidden"><text fill="#111" font-family="Arial, Noto Sans CJK SC, sans-serif" font-size="'+size+'" font-weight="'+(it.bold?700:400)+'" '+(it.role==='special-origin'?'text-anchor="end"':'')+'>'+lines.map((line,i)=>'<tspan x="'+(it.role==='special-origin'?w:0)+'" y="'+(size+i*lineHeight)+'">'+esc(line)+'</tspan>').join('')+'</text></svg>';
+    content='<svg x="0" y="0" width="'+w+'" height="'+h+'" overflow="hidden"><text fill="#111" font-family="Arial, Noto Sans CJK SC, sans-serif" font-size="'+size+'" font-weight="'+(it.bold?700:400)+'" '+(it.role==='special-origin'||it.align==='right'?'text-anchor="end"':it.align==='center'?'text-anchor="middle"':'')+'>'+lines.map((line,i)=>'<tspan x="'+(it.role==='special-origin'||it.align==='right'?w:it.align==='center'?w/2:0)+'" y="'+(size+i*lineHeight)+'">'+esc(line)+'</tspan>').join('')+'</text></svg>';
   }else if(it.type==='barcode'){
     const pattern=code128(it.value);
     if(pattern){
@@ -242,7 +257,7 @@ const fieldNames={
  email:'Email',phone:'Phone',batch:'Batch / Lot',serial:'Serial number',origin:'Country of origin',
  date:'Production date',eu:'EU responsible person',uk:'UK contact',importer:'Importer',
  material:'Material',size:'Size',care:'Care instructions',warning:'Warning',age:'Age guidance',
- quantity:'Quantity',vol:'Net contents',ingredients:'Ingredients',expiry:'Expiry date',
+ quantity:'Quantity',vol:'Net contents',tur:'Türkiye representative',vat:'VAT number',ingredients:'Ingredients',expiry:'Expiry date',
  fccid:'FCC ID',sku:'SKU',fnsku:'FNSKU',carton:'Carton number',weight:'Gross weight',package:'Packaging instructions',
  voltage:'Rated voltage',power:'Rated power',country:'Market'
 };
@@ -251,7 +266,7 @@ const examples={product:'Product name here',model:'Model number',brand:'Brand na
  batch:'LOT-001',serial:'SN-001',origin:'China',date:'YYYY-MM-DD',eu:'Company name',
  uk:'Company name',importer:'Company name',material:'Material composition',size:'Size / dimensions',
  care:'Enter care instructions',warning:'Enter applicable warning',age:'Enter age guidance',
- quantity:'1 pc',vol:'100 ml',ingredients:'Enter ingredients',expiry:'YYYY-MM-DD',sku:'SKU-001',
+ quantity:'1 pc',vol:'100 ml',tur:'Name: Company name\nAddress: Street, city, Türkiye\nEmail: contact@example.com',vat:'Enter VAT number',ingredients:'Enter ingredients',expiry:'YYYY-MM-DD',sku:'SKU-001',
  fccid:'Enter certified ID',fnsku:'X001234567',carton:'1 / 1',weight:'1 kg',package:'Enter packaging instructions',
  voltage:'Enter rating',power:'Enter rating',country:'Enter market'};
 const titles=['Product information','Manufacturer information','Product traceability','Brand information','Serial number','EU contact information','UK contact information','Manufacturer and importer','EU and UK contacts','Importer information','Electrical rating','Power adapter','Product traceability','Product warning','Battery information','Textile information','Garment information','Footwear information','Home textile information','Toy information','Toy traceability','Product contact information','Packaging information','Cosmetic information','Personal care information','Responsible person','Packaging information','Carton information','Batch information','Product barcode','SKU barcode','Product information'];
@@ -310,34 +325,200 @@ const advanced=[
 for(const a of advanced)catalog.push(['多国组合',a[0],a[1],a[2],a[3]]);
 const specialIndex=catalog.length;
 catalog.push(['包装与物流','速卖通包装标签 · 双列表格',100,100,'manufacturer address email product batch serial eu date warning origin']);
+const textileIndex=catalog.length;
+catalog.push(['纺织服装','跨境纺织品 · 欧英土多国组合',100,100,'manufacturer address batch email eu tur importer material size care sku origin']);
+function arrangeDesigned(doc){
+  for(const i of doc.items){
+    if(!i.layoutBox)continue;
+    const [x,y,w,h]=i.layoutBox,sx=doc.w/100,sy=doc.h/100;
+    Object.assign(i,{x:x*sx,y:y*sy,w:w*sx,h:h*sy});
+    if(i.type==='text'&&i.layoutFont)fitSpecialText(i,i.layoutFont*Math.min(sx,sy));
+  }
+}
+function makeDesigned(index){
+  const [category,name,w,h,keys]=catalog[index]||catalog[0],doc={templateId:index,category,name,w,h,design:true,table:true,items:[]};
+  const fields=keys.split(' '),used=new Set();
+  const add=(type,value,x,y,bw,bh,fs=0,opts={})=>{
+    const i=element(type,0,0,1,1,value,fs||3);
+    i.layoutBox=[x,y,bw,bh];if(fs)i.layoutFont=fs;
+    Object.assign(i,opts);doc.items.push(i);return i;
+  };
+  const t=(value,x,y,bw,bh,fs=2.7,opts={})=>add('text',value,x,y,bw,bh,fs,opts);
+  const box=(x,y,bw,bh)=>add('box','',x,y,bw,bh);
+  const line=(x,y,bw,bh)=>add('line','',x,y,bw,bh,0,{axis:bh>bw?'vertical':'horizontal',stroke:.3});
+  const sym=(key,x,y,bw,bh)=>add('symbol',key,x,y,bw,bh);
+  const field=(key,x,y,bw,bh,fs=2.7,opts={})=>{
+    used.add(key);const value=(key==='warning'?warningTexts[index===14?'battery':index===19||index===22?'parts':'bag'].en:examples[key])||'Enter '+(fieldNames[key]||key);
+    return t(value,x,y,bw,bh,fs,{key,entry:value,prefix:'',...opts});
+  };
+  const label=(key,x,y,bw,bh,fs=2.5)=>t((fieldNames[key]||key)+':',x,y,bw,bh,fs,{bold:true});
+  const title=(value,x=2,y=2,bw=96,bh=8)=>{box(x,y,bw,bh);t(value,x+2,y+.8,bw-4,bh-1.6,3.5,{bold:true});};
+  const rows=(list,x,y,bw,bh,split=32,fs=2.7)=>{
+    if(!list.length)return;
+    box(x,y,bw,bh);line(x+bw*split/100,y,.1,bh);
+    const rh=bh/list.length;
+    list.forEach((key,n)=>{
+      const yy=y+n*rh;if(n)line(x,yy,bw,.1);
+      label(key,x+1,yy+.45,bw*split/100-2,rh-.9,fs);
+      field(key,x+bw*split/100+1,yy+.45,bw*(100-split)/100-2,rh-.9,fs);
+    });
+  };
+  const tiles=(list,x,y,bw,bh,cols=2,fs=2.6)=>{
+    if(!list.length)return;
+    const nr=Math.ceil(list.length/cols),cw=bw/cols,rh=bh/nr;
+    list.forEach((key,n)=>{
+      const xx=x+(n%cols)*cw,yy=y+Math.floor(n/cols)*rh;
+      box(xx,yy,cw,rh);
+      t((fieldNames[key]||key)+':',xx+1,yy+.5,cw-2,Math.min(3.5,rh*.35),2.1,{bold:true});
+      field(key,xx+1,yy+Math.min(3.5,rh*.35)+.7,cw-2,Math.max(1,rh-Math.min(3.5,rh*.35)-1.2),fs);
+    });
+  };
+  const block=(heading,list,x,y,bw,bh,fs=2.55)=>{
+    if(!list.length)return;
+    box(x,y,bw,bh);const head=Math.min(6,bh*.19);
+    line(x,y+head,bw,.1);t(heading,x+1.2,y+.5,bw-2.4,head-1,2.6,{bold:true});
+    const each=(bh-head-1.4)/list.length;
+    list.forEach((key,n)=>{
+      const yy=y+head+.7+n*each;
+      t((fieldNames[key]||key)+':',x+1.2,yy,bw-2.4,Math.min(each*.38,3.3),2.15,{bold:true});
+      field(key,x+1.2,yy+Math.min(each*.38,3.3),bw-2.4,Math.max(1,each-Math.min(each*.38,3.3)-.2),fs);
+    });
+  };
+  const warning=(hazard,langs,x,y,bw,bh)=>{
+    const list=langs.filter(k=>warningTexts[hazard]?.[k]);if(!list.length)return;
+    box(x,y,bw,bh);
+    const top=4; t('WARNING / 警示',x+1,y+.5,bw-2,top,2.35,{bold:true});line(x,y+top+1,bw,.1);
+    const cols=list.length>3?2:1,rows=Math.ceil(list.length/cols),cw=bw/cols,each=(bh-top-2)/rows;
+    if(cols===2)line(x+cw,y+top+1,.1,bh-top-1);
+    list.forEach((lang,n)=>t(warningTexts[hazard][lang],x+(n%cols)*cw+1,y+top+1.5+Math.floor(n/cols)*each,cw-2,each-.25,2.25,{lang}));
+  };
+  const marks=(list,x,y,bw,bh)=>{
+    const each=bw/Math.max(1,list.length);
+    list.forEach((m,n)=>sym(m,x+n*each+.7,y+.5,each-1.4,bh-1));
+  };
+  if(index===textileIndex){
+    const x=1.5,bw=97;box(x,2,bw,39);
+    const rowY=[2,8.5,15,21.5,31,41];for(const y of rowY.slice(1,-1))line(x,y,bw,.1);
+    line(31.5,2,.1,39);
+    t('Manufacturer\nÜretici',2.5,2.5,28,5.5,2.7,{bold:true});field('manufacturer',32.5,2.6,65,5.3,2.6);
+    t('Address\nAdres',2.5,9,28,5.5,2.7,{bold:true});field('address',32.5,9,65,5.5,2.5);
+    line(53,15,.1,6.5);line(75,15,.1,6.5);
+    t('Batch / Parti',2.5,15.5,28,5.5,2.6,{bold:true});field('batch',32.5,15.5,19,5.5,2.5);
+    t('E-mail',54,15.5,20,5.5,2.6,{bold:true});field('email',76,15.5,21.5,5.5,2.3);
+    sym('ecrep',5,23,22,6.5);t('Name: EU company\nAddress: EU address\nEmail: contact@example.com',32.5,22,65,8.5,2.45,{key:'eu',entry:'Name: EU company\nAddress: EU address\nEmail: contact@example.com',prefix:''});
+    sym('turrep',5,32.5,22,6.5);t('Ad: Türkiye company\nAdres: Türkiye address\nEmail: contact@example.com',32.5,31.5,65,9,2.45,{key:'tur',entry:'Ad: Türkiye company\nAdres: Türkiye address\nEmail: contact@example.com',prefix:''});
+    box(1.5,41,97,41);line(52,41,.1,41);
+    sym('alert',2.5,42,7,7);t(quickWarnings.bag[1],10,41.7,40.5,10,2.15,{bold:true});
+    t('UYARI: Boğulma tehlikesini önlemek için bu plastik torbayı bebeklerden ve çocuklardan uzak tutun. Bu torba oyuncak değildir.',2.5,52,48,8.5,2.05,{bold:true});
+    t('For EU\nImporter: EU company\nAddress: EU address\nElectronic address: contact@example.com\nFor UK\nImporter: UK company\nAddress: UK address',2.5,61,48,13.5,2.05,{key:'importer',entry:'For EU\nImporter: EU company\nAddress: EU address\nElectronic address: contact@example.com\nFor UK\nImporter: UK company\nAddress: UK address',prefix:''});
+    sym('triman',2.5,75,7,6);t('FR · ÉLÉMENTS D’EMBALLAGE À SÉPARER ET À DÉPOSER DANS LE BAC DE TRI',10,75,40,6,1.7,{bold:true});
+    t('L',54,42,43,4.5,4.2,{bold:true,align:'center',key:'size',entry:'L',prefix:''});
+    marks(['wash30','noBleach','tumble','ironLow','noDryClean'],54,47,43,6);
+    t('Wash at 30°C',54,53,43,2,1.7,{key:'care',entry:'Wash at 30°C',prefix:''});
+    t('Composition: 88% Polyester, 12% Elastane\nZusammensetzung: 88% Polyester, 12% Elasthan\nComposition : 88% Polyester, 12% Élasthanne\nComposizione: 88% Poliestere, 12% Elastan\nComposición: 88% Poliéster, 12% Elastano\nSammansättning: 88% Polyester, 12% Elastan',54,55.5,43,15.5,2.0,{bold:true,key:'material',entry:'Composition: 88% Polyester, 12% Elastane\nZusammensetzung: 88% Polyester, 12% Elasthan\nComposition : 88% Polyester, 12% Élasthanne\nComposizione: 88% Poliestere, 12% Elastan\nComposición: 88% Poliéster, 12% Elastano\nSammansättning: 88% Polyester, 12% Elastan',prefix:''});
+    box(65,72,22,6);t('QR 预留区',66,72.6,20,4.8,2,{align:'center'});
+    t('VAT No. / Número de IVA:',54,78.5,29,3,1.9,{bold:true});field('vat',83,78.5,14,3,1.9);
+    box(1.5,84,64,14.5);
+    t('2 pcs',3,84.5,10,3,2.1);t('条码示例',15,84.5,29,3,1.7);t('Rows 9 mm',48,84.5,16,3,1.8);
+    add('barcode','1234567890',3,88,60,9,1.8,{key:'sku',entry:'1234567890',prefix:''});
+    sym('triman',68,84.5,8,8);t('分类投放 / FR',77,85,21,6,2.1,{bold:true});
+    t('Made in China',69,93,29,5,3.3,{bold:true,align:'right',key:'origin',entry:'Made in China',prefix:''});
+    arrangeDesigned(doc);return doc;
+  }
+  if(index===29||index===30||index===31){
+    if(index===31){field('product',3,3,94,20,5,{bold:true});line(2,26,96,.1);}
+    const key=index===29?'fnsku':'sku',v=examples[key];
+    add('barcode',v,3,index===31?30:5,94,index===31?65:90,2.5,{key,entry:v,prefix:''});
+    arrangeDesigned(doc);return doc;
+  }
+  if(category==='通用'){
+    if(index===0){title('PRODUCT INFORMATION');rows(fields,2,11,96,87,31,2.85);}
+    if(index===1){t('MANUFACTURER',3,3,94,13,4,{bold:true});rows(fields,2,20,96,77,28,3.3);}
+    if(index===2||index===4){title('PRODUCT TRACEABILITY');block('PRODUCT',fields.slice(0,2),2,11,96,31,3.3);rows(fields.slice(2),2,44,96,54,35,3);}
+    if(index===3){title('BRAND / PRODUCT');field('brand',4,12,92,12,5,{bold:true});rows(fields.slice(1),2,26,96,72,32,3);}
+  }else if(category==='责任人'){
+    title(index===8?'EU / UK CONTACTS':index===5?'EU CONTACT':index===6?'UK CONTACT':'CONTACT INFORMATION');
+    if(index===8){
+      field('product',3,10,94,9,3.5,{bold:true});
+      block('EU REPRESENTATIVE',['eu','address','email'],2,21,47,77,2.6);
+      block('UK CONTACT',['uk'],51,21,47,77,2.6);
+    }else if(index===7){
+      field('product',3,10,94,8,3.5,{bold:true});
+      block('MANUFACTURER',['manufacturer','address'],2,20,47,78,2.6);
+      block('IMPORTER',['importer','email'],51,20,47,78,2.6);
+    }else block('CONTACT DETAILS',fields,2,12,96,86,3.2);
+  }else if(category==='电子电器'){
+    title(index===11?'POWER ADAPTER':index===14?'BATTERY INFORMATION':'ELECTRICAL PRODUCT');
+    const ratings=fields.filter(k=>['model','voltage','power','serial','batch'].includes(k));
+    field('product',3,10,94,9,3.7,{bold:true});
+    if(ratings.length)tiles(ratings,2,21,96,30,Math.min(3,ratings.length),3);
+    const rest=fields.filter(k=>k!=='product'&&!ratings.includes(k)&&k!=='warning');
+    block('MANUFACTURER / CONTACT',rest,2,53,96,fields.includes('warning')?28:45,2.65);
+    if(fields.includes('warning')){
+      box(2,83,96,15);sym('alert',3,85,10,10);field('warning',15,84,82,13,2.5,{bold:true});
+    }
+  }else if(category==='纺织服装'){
+    title(index===17?'FOOTWEAR LABEL':index===18?'HOME TEXTILE':'TEXTILE LABEL');
+    field('product',3,10,70,10,3.7,{bold:true});
+    if(fields.includes('size'))field('size',76,10,21,10,4,{bold:true,align:'center'});
+    else t('TEXTILE',76,10,21,10,2.5,{align:'center'});
+    box(2,22,96,43);
+    if(fields.includes('material'))field('material',4,24,92,15,3,{bold:true});
+    marks(['wash30','noBleach','tumble','ironLow','noDryClean'],5,41,90,20);
+    if(fields.includes('care'))field('care',3,67,94,10,2.6);
+    const rest=fields.filter(k=>!['product','size','material','care'].includes(k));
+    if(rest.length)rows(rest,2,79,96,19,30,2.5);
+  }else if(category==='玩具与儿童'){
+    title('PRODUCT / AGE INFORMATION');field('product',3,10,94,8,3.6,{bold:true});
+    const rest=fields.filter(k=>!['product','warning','age'].includes(k));
+    rows(rest,2,20,96,45,32,2.7);
+    sym('alert',3,68,12,12);
+    if(fields.includes('age'))field('age',17,67,80,9,2.8,{bold:true});
+    if(fields.includes('warning'))field('warning',17,77,80,20,2.6,{bold:true});
+    else t(warningTexts.parts.en,17,68,80,28,2.6,{bold:true});
+  }else if(category==='美妆个护'){
+    title('COSMETIC PRODUCT');field('product',3,10,70,10,3.6,{bold:true});
+    if(fields.includes('vol'))field('vol',75,10,22,10,3,{align:'center'});
+    const rest=fields.filter(k=>!['product','vol','ingredients','warning'].includes(k));
+    if(rest.length)rows(rest,2,22,96,35,32,2.6);
+    box(2,59,96,25);t(fields.includes('ingredients')?'INGREDIENTS':'PRODUCT INFORMATION',3,60,60,5,2.5,{bold:true});
+    if(fields.includes('ingredients'))field('ingredients',3,66,94,16,2.5);
+    if(fields.includes('warning'))field('warning',3,66,94,16,2.5);
+    sym('jar12',4,86,11,11);t('示例开封期限',17,88,40,8,2.1);
+    t('BATCH / DATE',60,87,36,10,2.5,{bold:true});
+  }else if(category==='包装与物流'){
+    title(index===27?'CARTON LABEL':index===28?'BATCH / DATE':'PACKAGE INFORMATION');
+    rows(fields,2,13,96,71,32,3.2);sym('recycle',3,86,11,11);
+    t('PACKAGING / ORIGIN',18,86,78,11,2.8,{bold:true});
+  }else if(category==='多国组合'){
+    const extra=advanced[index-32],marksList=extra?.[4]||[],hazard=extra?.[5]||'bag',langs=extra?.[6]||['en'];
+    const region=({32:'EU',33:'EU ELECTRICAL',34:'UK ELECTRICAL',35:'US / FCC',36:'EU / UK',37:'EU TOY',38:'US TOY',39:'BATTERY',40:'EU PACKAGING',41:'UK PACKAGING',42:'JP / EN / CN',43:'ELECTRICAL',44:'US / SDoC',45:'EU IMPORTER',46:'US TRACEABILITY',47:'EU TRACEABILITY'})[index];
+    title('PRODUCT LABEL / '+(region||'MARKET'));
+    const contacts=fields.filter(k=>['manufacturer','address','email','eu','uk','importer'].includes(k));
+    const details=fields.filter(k=>!contacts.includes(k));
+    const top=10,infoH=details.length?16:0;
+    if(details.length){if(details.length>2)tiles(details,2,top,96,infoH,Math.min(3,details.length),2.5);else rows(details,2,top,96,infoH,32,2.5);}
+    const cy=top+infoH+1,reps=contacts.filter(k=>k==='eu'||k==='uk');
+    if(reps.length){
+      const others=contacts.filter(k=>!reps.includes(k)),rh=36/(reps.length+(others.length?1:0));
+      if(others.length)rows(others,2,cy,96,rh,30,2.35);
+      reps.forEach((k,n)=>{
+        const yy=cy+(n+(others.length?1:0))*rh;
+        box(2,yy,96,rh);line(22,yy,.1,rh);sym(k==='eu'?'ecrep':'ukrep',4,yy+rh*.25,16,rh*.5);
+        const v=k==='eu'?'Name: EU company\nAddress: EU address\nEmail: contact@example.com':'Name: UK company\nAddress: UK address\nEmail: contact@example.com';
+        t(v,23,yy+.6,74,rh-1.2,2.3,{key:k,entry:v,prefix:''});
+      });
+    }else rows(contacts,2,cy,96,36,30,2.45);
+    const y=top+infoH+38,markH=marksList.length?9:0;
+    if(markH)marks(marksList,3,y,Math.min(55,marksList.length*13),markH);
+    warning(hazard,langs,2,y+markH+1,96,98-y-markH-1);
+  }
+  arrangeDesigned(doc);return doc;
+}
+
 function makeTemplate(index){
   if(index===specialIndex)return makeSpecial();
-  const [category,name,w,h,keys]=catalog[index]||catalog[0];
-  const doc={templateId:index,category,name,w,h,items:[]};
-  const list=keys.split(' '), barcode=list.includes('fnsku')||(category==='包装与物流'&&list.includes('sku')&&index!==27);
-  if(barcode){
-    const key=list.find(k=>k==='fnsku'||k==='sku');
-    if(list.length>1){const t=element('text',3,2,w-6,6,examples.product,3);t.key='product';t.prefix='';t.entry=examples.product;doc.items.push(t);}
-    const b=element('barcode',3,list.length>1?10:2,w-6,list.length>1?h-12:h-4,examples[key],2.3);
-    b.key=key;b.prefix='';b.entry=examples[key];doc.items.push(b);return doc;
-  }
-  doc.table=true;
-  const extra=advanced[index-32];
-  if(extra)doc.footer={marks:extra[4],hazard:extra[5],langs:extra[6]};
-  const frame=element('box',0,0,w,h,'',1);frame.role='table-frame';doc.items.push(frame);
-  const split=element('line',0,0,.1,h,'',1);split.role='table-split';split.axis='vertical';doc.items.push(split);
-  list.slice(1).forEach((_,n)=>{const line=element('line',0,0,w,.1,'',1);line.axis='horizontal';line.role='table-row';line.row=n+1;doc.items.push(line);});
-  list.forEach((key,row)=>{
-    const label=element('text',0,0,w,h,fieldNames[key]+':',3);label.bold=true;label.role='cell-label';label.row=row;doc.items.push(label);
-    const value=element('text',0,0,w,h,examples[key],3);value.key=key;value.prefix='';value.entry=examples[key];value.role='cell-value';value.row=row;doc.items.push(value);
-  });
-  if(extra){
-    for(const mark of extra[4]){const it=element('symbol',0,0,10,8,mark,3);it.role='footer-mark';doc.items.push(it);}
-    for(const lang of extra[6]){
-      const t=element('text',0,0,10,10,warningTexts[extra[5]][lang],2.4);t.role='footer-warning';t.lang=lang;doc.items.push(t);
-    }
-  }
-  arrange(doc);return doc;
+  return makeDesigned(index>=0&&index<catalog.length?index:0);
 }
 function makeSpecial(){
   const doc={templateId:specialIndex,category:'包装与物流',name:'速卖通包装标签 · 双列表格',w:100,h:100,special:true,table:true,items:[]};
@@ -355,7 +536,7 @@ function makeSpecial(){
     ['symbol','alert','special-alert'],['text','WARNING: To avoid danger of suffocation, keep this bag away from babies and children. Do not use this bag in cribs, beds, carriages, or playpens. This bag is not a toy.','special-warning'],
     ['symbol','triman','special-triman'],['box','','special-tribox'],['text','FR','special-fr'],['text','ÉLÉMENTS D’EMBALLAGE\nÀ SÉPARER ET À DÉPOSER\nDANS LE BAC DE TRI','special-tritext'],['symbol','bintri','special-bin'],
     ['text','MADE IN CHINA','special-origin']
-  ]){const i=element(type,0,0,1,1,value,3);i.role=role;i.bold=type==='text';doc.items.push(i);}
+  ]){const i=element(type,0,0,1,1,value,3);i.role=role;i.bold=type==='text';if(role==='special-warning'||role==='special-origin'){i.key=role==='special-warning'?'warning':'origin';i.entry=value;i.prefix='';}doc.items.push(i);}
   arrangeSpecial(doc);return doc;
 }
 function fitSpecialText(i,size){
@@ -433,7 +614,7 @@ function arrangeTable(doc){
     texts.forEach((t,n)=>{Object.assign(t,{x:m,y:ty,w,h:heights[n],size:fs});ty+=heights[n];});
   }
 }
-function arrange(doc){if(doc.special)arrangeSpecial(doc);else if(doc.table)arrangeTable(doc);else legacyArrange(doc);}
+function arrange(doc){if(doc.design)arrangeDesigned(doc);else if(doc.special)arrangeSpecial(doc);else if(doc.table)arrangeTable(doc);else legacyArrange(doc);}
 function legacyArrange(doc){
   const margin=Math.max(2,Math.min(5,doc.w*.055)),w=doc.w-margin*2;
   const title=doc.items.find(i=>i.role==='title'),rule=doc.items.find(i=>i.role==='rule');
@@ -500,7 +681,7 @@ function mount(host){
   function gallery(){
     q('.lt-cats').innerHTML=cats.map(c=>'<button data-cat="'+esc(c)+'" class="'+(category===c?'is-active':'')+'">'+esc(c)+'</button>').join('');
     const term=query.trim().toLowerCase();
-    const matches=catalog.map((c,i)=>({c,i})).sort((a,b)=>(b.i===specialIndex)-(a.i===specialIndex)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
+    const matches=catalog.map((c,i)=>({c,i})).sort((a,b)=>(b.i===textileIndex?2:b.i===specialIndex?1:0)-(a.i===textileIndex?2:a.i===specialIndex?1:0)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
     q('.lt-cards').innerHTML='<div class="lt-card-wrap"><button class="lt-card lt-create" data-act="new"><span class="lt-thumb">＋</span><strong>创建空白模板</strong><small>自定义标签尺寸</small></button></div>'+matches.slice(0,limit).map(({c,i})=>{
       const d=makeTemplate(i);
       return '<div class="lt-card-wrap"><button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button><button class="lt-peek" data-peek="'+i+'" aria-label="放大预览 '+esc(c[1])+'">放大</button></div>';
@@ -659,7 +840,7 @@ function mount(host){
     if(el.matches('.lt-name')){doc.name=el.value;return;}
     if(el.matches('.lt-zoom-range')){setZoom(+el.value);return;}
     if(el.matches('.lt-search')){query=el.value;limit=6;gallery();return;}
-    if(el.dataset.field){const i=doc.items.find(x=>x.id===+el.dataset.field);if(!i)return;updateField(i,el.value);if(doc.special)fitSpecialText(i,i.size);else if(!doc.table)arrange(doc);canvas();layers();return;}
+    if(el.dataset.field){const i=doc.items.find(x=>x.id===+el.dataset.field);if(!i)return;updateField(i,el.value);if(doc.design)fitSpecialText(i,(i.layoutFont||2.5)*Math.min(doc.w,doc.h)/100);else if(doc.special)fitSpecialText(i,i.size);else if(!doc.table)arrange(doc);canvas();layers();return;}
     if(el.dataset.prop==='value'&&active()){const i=active();i.value=el.value;if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;canvas();layers();}
   });
   host.addEventListener('change',e=>{
