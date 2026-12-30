@@ -67,12 +67,14 @@
 
   function parseFile(file, source) {
     if (!file || !/\.csv$/i.test(file.name)) { showError('请选择 CSV 文件。'); return; }
+    if (file.size > 10 * 1024 * 1024) { showError('CSV 文件不能超过 10 MB，请拆分后导入。'); return; }
     if (file.size === 0) { showError('CSV 文件为空。'); return; }
     if (!root.Papa) { showError('CSV 解析组件加载失败，请检查网络后刷新页面。'); return; }
     setLoading(true); showError('');
     root.Papa.parse(file, { header: false, skipEmptyLines: true, complete(results) {
       try {
         if (results.errors?.length) throw new Error(`CSV解析出现 ${results.errors.length} 个错误。`);
+        if (results.data?.length > 100001) throw new Error('CSV 数据超过 100000 行，请拆分后导入。');
         if (!results.data?.length) throw new Error('CSV没有可读取的数据。');
         let headerIndex = findHeaderIndex(results.data, source);
         if (headerIndex < 0) headerIndex = results.data.findIndex(row => row.filter(value => String(value ?? '').trim()).length >= 2);
