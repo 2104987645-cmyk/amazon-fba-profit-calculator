@@ -142,3 +142,49 @@
 .label-tool .lt-inline-editor{position:absolute;z-index:3;box-sizing:border-box;resize:none;margin:0;padding:0;border:1px solid #168461;border-radius:0;background:#fff;color:#111;font-family:Arial, "Noto Sans CJK SC", sans-serif;line-height:1.2;outline:2px solid #b5dec7;overflow:auto}
 .lt-font-tools{display:flex;gap:6px}
 .lt-font-tools button{flex:1}
+
+
+/* Template library and focused label workspace */
+.label-tool [hidden]{display:none!important}
+.label-tool:not(.is-focus)>.lt-layout,.label-tool:not(.is-focus)>.lt-output,.label-tool:not(.is-focus)>.lt-batch{display:none}
+.label-tool .lt-local{display:grid;gap:6px}
+.lt-create .lt-thumb{display:grid;place-items:center;font-size:38px;font-weight:300;color:#397756;background:#e9f2e9;border:1px dashed #aac7b1;border-radius:8px}
+.lt-saved{margin-top:15px;color:#315342}
+.lt-saved summary{cursor:pointer;font-weight:650}
+.is-focus>.lt-layout{grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:12px}
+.is-focus .lt-stage{padding:12px;background:#f7f9f7;border:1px solid #d5dfd7}
+.is-focus .lt-stage-head{margin:0 0 8px}
+.is-focus .lt-stage-head [data-act=gallery]{display:none}
+.lt-toolbar{gap:4px;margin:6px 0;padding:5px;border-radius:8px}
+.lt-toolbar button{padding:7px 9px;background:#edf3ed;border:1px solid #d7e2d8;font-size:13px}
+.lt-quick{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;border:1px solid #dce6dd;background:#fff;border-radius:8px}
+.lt-quick label{display:flex;align-items:center;gap:4px;font-size:12px;color:#52675a}
+.lt-quick input{width:62px!important;padding:4px!important}
+.lt-quick button{padding:5px 7px;font-size:12px}
+.lt-selection{font-size:12px;font-weight:650;color:#286145;padding-right:4px}
+.lt-zoom{padding:5px 0;flex-wrap:wrap}
+.is-focus .lt-canvas{height:clamp(340px,calc(100dvh - 285px),1100px);background:#e6ebe7;border:1px solid #d2ddd4;border-radius:8px}
+.lt-sheet{box-shadow:0 2px 9px #173c2526;background:white}
+.lt-tabs{display:flex;gap:3px;position:sticky;top:-12px;background:#f7faf7;z-index:2;padding:8px 0;border-bottom:1px solid #d8e3d9}
+.lt-tabs button{flex:1;padding:7px 3px;font-size:12px;white-space:nowrap;border-color:transparent;background:transparent}
+.lt-tabs .is-active,.lt-layer-actions .is-active{background:#dcebdd!important;color:#19583d;border-color:#abcbb1!important}
+.lt-properties [data-pane]{display:grid;gap:10px;padding-top:10px}
+.lt-properties h2{margin:0;font-size:16px}
+.lt-properties p,.lt-hint{font-size:12px;line-height:1.5;color:#607468}
+.lt-properties label{display:grid;gap:5px;font-size:13px}
+.lt-properties select{font:inherit;background:white;color:#234534;border:1px solid #cbd9ce;border-radius:7px;padding:8px}
+.lt-properties .lt-check{display:flex;align-items:center}
+.lt-layer-actions{display:flex;gap:4px;flex-wrap:wrap}
+.lt-layer-actions button{font-size:12px;padding:5px 8px}
+.lt-properties .lt-drop{border:1px dashed #78a68a;background:#edf6ef;min-height:80px}
+.lt-properties .lt-drop.is-drag{background:#cce5d1;border-color:#286145}
+.lt-pdf-info{font-size:12px;overflow-wrap:anywhere;color:#52675a}
+.is-focus>.lt-batch{display:block}
+.is-focus>.lt-message{display:block}
+@media(max-width:900px){
+ .is-focus>.lt-layout{grid-template-columns:minmax(0,1fr) 245px}
+}
+@media(max-width:760px){
+ .is-focus>.lt-layout{grid-template-columns:1fr}
+ .is-focus .lt-canvas{height:clamp(300px,50dvh,600px)}
+}
