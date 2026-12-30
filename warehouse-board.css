@@ -26,3 +26,11 @@
 .wb-quick output{padding:8px 0;font-weight:700;color:#145a45}.wb-quick .wb-form-error:empty{display:none}.wb-quick .wb-form-error{grid-column:1/-1}
 .wb-inline{width:100px;padding:6px}.wb-inline:focus,.wb-quick input:focus,.wb-quick select:focus{outline:2px solid #479577;outline-offset:1px}
 @media(max-width:760px){.wb-quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.wb-header-action{display:flex;flex-direction:column;align-items:center;gap:7px;flex-shrink:0}
+.wb-board .wb-add-hero{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#dff26b;color:#183c2c;border:2px solid #e9fa94;border-radius:12px;padding:13px 26px;min-height:52px;font-size:20px;font-weight:800;box-shadow:0 5px 14px #082a2255}
+.wb-board .wb-add-hero:hover{background:#edff89;border-color:white;transform:translateY(-1px)}
+.wb-add-hero span{font-size:25px;line-height:1;color:inherit}.wb-header-action small{color:#d4e8db;font-size:12px}
+.wb-entry-panel{margin:14px 0;background:#fff;border:2px solid #79a98d;border-radius:14px;padding:17px;box-shadow:0 5px 16px #164d3712}
+.wb-entry-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.wb-entry-heading h2{margin:0;color:#154d39;font-size:20px}.wb-entry-heading p{margin:3px 0;color:#587062;font-size:13px}
+@media(max-width:650px){.wb-header{flex-direction:column;align-items:stretch}.wb-header-action{align-items:stretch}.wb-header-action small{text-align:center}.wb-board .wb-add-hero{width:100%}}
