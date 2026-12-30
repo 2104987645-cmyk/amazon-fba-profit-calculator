@@ -911,9 +911,15 @@ function mount(host){
     if(selected===id)selected=null;
     render();msg('已删除选中元素，可撤回恢复');
   }
+  const localThumbCache=new WeakMap();
+  function localThumbnail(d){
+    if(!d||typeof d!=='object')return '<span class="lt-thumb">无法预览</span>';
+    if(!localThumbCache.has(d)){try{localThumbCache.set(d,'<span class="lt-thumb">'+svg(restoreTemplate(d),null,false)+'</span>');}catch(_){localThumbCache.set(d,'<span class="lt-thumb">无法预览</span>');}}
+    return localThumbCache.get(d);
+  }
   function locals(){
     const count=galleryCols(), shown=localExpanded?saved:saved.slice(0,count);
-    q('.lt-local-cards').innerHTML=shown.map((d,n)=>'<button type="button" class="lt-local-card" data-load="'+n+'"><strong>'+esc(d.name||'未命名模板')+'</strong><small>'+esc(String(d.w||''))+' × '+esc(String(d.h||''))+' mm</small></button>').join('')||'<p class="lt-empty">还没有本地模板，编辑后可另存模板。</p>';
+    q('.lt-local-cards').innerHTML=shown.map((d,n)=>'<div class="lt-card-wrap"><button type="button" class="lt-card" data-load="'+n+'">'+localThumbnail(d)+'<strong>'+esc(d?.name||'未命名模板')+'</strong><small>本地模板 · '+esc(String(d?.w||''))+' × '+esc(String(d?.h||''))+' mm</small></button><button type="button" class="lt-peek" data-peek-local="'+n+'" aria-label="放大预览 '+esc(d?.name||'本地模板')+'">放大</button></div>').join('')||'<p class="lt-empty">还没有本地模板，编辑后可另存模板。</p>';
     const toggle=q('[data-act="more-local"]');toggle.hidden=saved.length<=count;toggle.textContent=localExpanded?'收起':'展开更多（'+Math.max(0,saved.length-count)+'）';toggle.setAttribute('aria-expanded',String(localExpanded));
     q('.lt-local').innerHTML=saved.map((d,n)=>'<button data-load="'+n+'">'+esc(d.name)+'</button>').join('')||'<p>保存在当前浏览器</p>';
   }
@@ -1080,9 +1086,16 @@ function mount(host){
     if(b.dataset.removeId!==undefined){removeItem(+b.dataset.removeId);return;}
     if(b.dataset.symbol){insertSymbol(b.dataset.symbol);return;}
     if(b.dataset.preset){insertPreset(b.dataset.preset);return;}
+    if(b.dataset.peekLocal!==undefined){
+      try{const n=+b.dataset.peekLocal,d=restoreTemplate(saved[n]),dialog=q('.lt-preview');
+        delete dialog.dataset.template;dialog.dataset.local=String(n);
+        q('.lt-preview-title').textContent=d.name+' · '+d.w+' × '+d.h+' mm';
+        q('.lt-preview-sheet').innerHTML=svg(d,null,false);dialog.showModal();
+      }catch(_){msg('模板数据无效，无法预览。');}return;
+    }
     if(b.dataset.peek!==undefined){
       const d=makeTemplate(+b.dataset.peek),dialog=q('.lt-preview');
-      q('.lt-preview').dataset.template=String(b.dataset.peek);q('.lt-preview-title').textContent=d.name+' · '+d.w+' × '+d.h+' mm';
+      delete q('.lt-preview').dataset.local;q('.lt-preview').dataset.template=String(b.dataset.peek);q('.lt-preview-title').textContent=d.name+' · '+d.w+' × '+d.h+' mm';
       q('.lt-preview-sheet').innerHTML=svg(d,null,false);dialog.showModal();return;
     }
     if(b.dataset.cat){category=b.dataset.cat;recommendedExpanded=false;gallery();return;}
@@ -1137,7 +1150,7 @@ function mount(host){
     }
     if(act==='edit-text'&&i?.type==='text'){editInline(i);return;}
     if(act==='apply-text'&&i){remember();i.value=q('#lt-edit-value').value;if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;q('.lt-editor-dialog').close();render();return;}
-    if(act==='edit-preview'){const d=q('.lt-preview');remember();doc=makeTemplate(+d.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;d.close();render();focusEditor();return;}
+    if(act==='edit-preview'){const d=q('.lt-preview');try{const next=d.dataset.local!==undefined?restoreTemplate(saved[+d.dataset.local]):makeTemplate(+d.dataset.template);remember();doc=next;selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;d.close();render();focusEditor();}catch(_){msg('模板数据无效，无法载入。');}return;}
     if(act==='close-preview'){q('.lt-preview').close();return;}
     if(act==='gallery'){q('.label-tool').classList.remove('is-focus');zoom=100;q('.lt-gallery').scrollIntoView({block:'start'});return;}
     if(act==='more'){recommendedExpanded=!recommendedExpanded;gallery();return;}
