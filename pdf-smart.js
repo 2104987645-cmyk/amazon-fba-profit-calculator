@@ -64,25 +64,17 @@
       return lines;
     },close:()=>worker.terminate()};
   }
-  function searchLayer(lib,doc,page,lines,width,height){
-    if(!lines?.length)return;
-    const c=doc.context,chars=new Map(),hex=n=>n.toString(16).padStart(4,'0'),utf16=s=>Array.from({length:s.length},(_,i)=>hex(s.charCodeAt(i))).join('');
-    for(const line of lines)for(const ch of String(line.text||''))if(!chars.has(ch)&&chars.size<65534)chars.set(ch,chars.size+1);
-    if(!chars.size)return;
-    const pairs=Array.from(chars,([ch,id])=>'<'+hex(id)+'> <'+utf16(ch)+'>'),chunks=[];
-    for(let i=0;i<pairs.length;i+=100){const group=pairs.slice(i,i+100);chunks.push(group.length+' beginbfchar\n'+group.join('\n')+'\nendbfchar');}
-    const cmap='/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /OCR-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n'+chunks.join('\n')+'\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend';
-    const descriptor=c.register(c.obj({Type:'FontDescriptor',FontName:'OCRLayer',Flags:4,FontBBox:[0,-200,1000,900],ItalicAngle:0,Ascent:800,Descent:-200,CapHeight:700,StemV:80}));
-    const cid=c.register(c.obj({Type:'Font',Subtype:'CIDFontType2',BaseFont:'OCRLayer',CIDSystemInfo:{Registry:lib.PDFString.of('Adobe'),Ordering:lib.PDFString.of('Identity'),Supplement:0},FontDescriptor:descriptor,DW:1000,CIDToGIDMap:'Identity'}));
-    const unicode=c.register(c.flateStream(cmap)),font=c.register(c.obj({Type:'Font',Subtype:'Type0',BaseFont:'OCRLayer',Encoding:'Identity-H',DescendantFonts:[cid],ToUnicode:unicode}));
-    page.node.normalize();page.node.setFontDictionary(lib.PDFName.of('OCR'),font);
-    const ops=[];
-    for(const line of lines){const r=line.source,text=String(line.text||'');if(!text||!r)continue;
-      const encoded=Array.from(text,ch=>chars.has(ch)?hex(chars.get(ch)):'').join(''),count=Array.from(text).length,size=Math.max(1,r.h*height*.85),x=r.x*width,y=height-(r.y*height+size);
-      const stretch=clamp(r.w*width/(count*size)*100,10,1000);
-      ops.push('BT /OCR '+size.toFixed(3)+' Tf 3 Tr '+stretch.toFixed(3)+' Tz 1 0 0 1 '+x.toFixed(3)+' '+y.toFixed(3)+' Tm <'+encoded+'> Tj ET');
+  function searchLayer(lib,doc,page,lines,width,height,fontInfo){
+    if(!lines?.length||!fontInfo)return;
+    for(const line of lines){
+      const r=line.source,text=String(line.text||'').replace(/[\r\n]+/g,' ');
+      if(!r||!text||Array.from(text).some(ch=>!fontInfo.characters.has(ch.codePointAt(0))))continue;
+      const size=Math.max(1,r.h*height*.85);
+      try{
+        page.drawText(text,{x:r.x*width,y:height-(r.y*height+size),size,
+          font:fontInfo.font,opacity:0});
+      }catch(_){/* Unsupported text must not corrupt the visible page. */}
     }
-    if(ops.length)page.node.addContentStream(c.register(c.flateStream(ops.join('\n'))));
   }
   window.PdfSmart={enhance,createRecognizer,searchLayer,nativeFont,drawNative};
 })();
