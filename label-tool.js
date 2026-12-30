@@ -342,7 +342,7 @@ catalog.push(['包装与物流','速卖通包装标签 · 双列表格',100,100,
 const textileIndex=catalog.length;
 catalog.push(['纺织服装','跨境纺织品 · 欧英土多国组合',100,100,'manufacturer address batch email eu tur importer material size care sku origin']);
 const rollerIndex=catalog.length;
-catalog.push(['电子电器','滚轮电子铭牌 · 制造商与电源',65,40,'manufacturer address batch voltage power CE WEEE']);
+catalog.push(['电子电器','小标签可编辑',65,40,'manufacturer address batch voltage power CE WEEE']);
 function arrangeDesigned(doc){
   for(const i of doc.items){
     if(!i.layoutBox)continue;
@@ -626,7 +626,7 @@ function makeDesigned(index){
 }
 
 function makeRollerLabel(){
-  const doc={templateId:rollerIndex,category:'电子电器',name:'滚轮电子铭牌 · 制造商与电源',w:65,h:40,design:true,reworked:true,items:[]};
+  const doc={templateId:rollerIndex,category:'电子电器',name:'小标签可编辑',w:65,h:40,design:true,reworked:true,items:[]};
   function add(type,value,x,y,w,h,fs,opts={}){
     const i=element(type,0,0,1,1,value,fs||3);
     i.layoutBox=[x,y,w,h];if(fs)i.layoutFont=fs;
