@@ -4,6 +4,7 @@
   const PREFS_KEY = 'amazonSellerWorkbench.inventoryPreferences.v1';
   const STATUS_LABELS = { critical: '严重缺货风险', low: '补货风险', healthy: '健康', high: '偏高', overstock: '积压风险', unknown: '未知' };
   let host = null;
+  let shell = null;
   let state = null;
 
   function freshState() {
@@ -196,7 +197,19 @@
     el('applyThresholds').addEventListener('click',()=>{const values=['criticalMax','lowMax','healthyMax','highMax'].map(id=>Number(el(id).value));if(values.some(v=>!Number.isFinite(v)||v<0)||!(values[0]<values[1]&&values[1]<values[2]&&values[2]<values[3])){showError('阈值必须是依次递增的非负数字。');return;}state.thresholds={criticalMax:values[0],lowMax:values[1],healthyMax:values[2],highMax:values[3]};savePrefs();showError('');analyzeAndRender();});
   }
 
-  function mount(container) { unmount(); host=container;state=freshState();host.innerHTML=markup();bind(); }
-  function unmount() { if(state)destroyCharts();host=null;state=null; }
+  function mount(container) {
+    unmount(); shell=container;
+    shell.innerHTML='<div class="wb-shell"><div class="wb-tabs" role="tablist"><button type="button" role="tab" data-inv-tab="board" aria-selected="true" class="active">多仓库存总览</button><button type="button" role="tab" data-inv-tab="analysis" aria-selected="false">FBA / AWD 补货分析</button></div><div id="warehouseBoard"></div><div id="inventoryAnalysis" hidden></div></div>';
+    if(root.WarehouseBoard) root.WarehouseBoard.mount(shell.querySelector('#warehouseBoard'));
+    host=shell.querySelector('#inventoryAnalysis');state=freshState();host.innerHTML=markup();bind();
+    shell.querySelector('.wb-tabs').addEventListener('click',event=>{
+      const button=event.target.closest('[data-inv-tab]');if(!button)return;
+      const analysis=button.dataset.invTab==='analysis';
+      shell.querySelector('#warehouseBoard').hidden=analysis;host.hidden=!analysis;
+      shell.querySelectorAll('[data-inv-tab]').forEach(b=>{const active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));});
+      if(analysis&&state.analysis)requestAnimationFrame(()=>{if(state&&host)renderCharts();});
+    });
+  }
+  function unmount() { if(state)destroyCharts();host=null;state=null;shell=null; }
   root.InventoryModule=Object.freeze({mount,unmount});
 })(typeof globalThis!=='undefined'?globalThis:this);
