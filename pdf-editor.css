@@ -30,4 +30,9 @@
 .pe-edit-settings input,.pe-edit-settings textarea{border:1px solid #b9cdbd;border-radius:7px;padding:7px;background:white;color:#173e30;font:inherit}
 .pe-edit-settings input[type=number]{width:90px}.pe-edit-settings input[type=color]{width:52px;height:36px}
 .pe-edit-settings textarea{min-width:180px;max-width:100%}
+.pe-smart summary{font-size:19px;font-weight:700;cursor:pointer}.pe-smart-fields{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.pe-smart-fields label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}.pe-smart-fields input[type=range]{width:110px;accent-color:#20583e}
+.pe-smart-fields select{border:1px solid #b9cdbd;border-radius:8px;background:white;color:#173e30;padding:7px}
+.pe-ocr-review{margin-top:14px}.pe-ocr-review summary{font-size:14px}.pe-ocr-lines{display:grid;gap:6px;max-height:230px;overflow:auto;margin-top:8px}
+.pe-ocr-lines button{text-align:left;overflow-wrap:anywhere;font-size:13px}
 @media(max-width:600px){.pe-panel{padding:13px}.pe-thumbs{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}

@@ -85,6 +85,15 @@
       <header class="pe-hero"><p>PDF EDITOR</p><h1>PDF 编辑器</h1><span>本地整理页面，编辑原有文字与图案，添加标注并导出。</span></header>
       <div class="pe-panel pe-upload"><div><h2>导入 PDF</h2><p>支持一次选择多个文件，按导入顺序合并。文件仅在当前浏览器处理。</p></div>
       <label class="pe-primary">＋ 选择 PDF<input type="file" accept="application/pdf,.pdf" multiple hidden></label></div>
+      <details class="pe-panel pe-smart" open><summary>清晰度增强与 OCR</summary>
+        <p>增强适合低对比度扫描件。OCR 在浏览器内识别中英文，识别后可校对文字并导出可搜索 PDF。</p>
+        <div class="pe-smart-fields"><label>对比度 <input class="pe-contrast" type="range" min="0" max="80" value="25"></label><label>锐化 <input class="pe-sharp" type="range" min="0" max="100" value="35"></label><label>降噪 <input class="pe-denoise" type="range" min="0" max="100" value="30"></label><label><input class="pe-gray" type="checkbox"> 灰度</label><label><input class="pe-all" type="checkbox"> 应用于全部页</label></div>
+        <div class="pe-actions"><button data-pe="enhance">应用增强</button><button data-pe="reset-enhance">取消增强</button></div>
+        <div class="pe-smart-fields"><label>识别语言 <select class="pe-language"><option value="both">简体中文 + 英文</option><option value="chi_sim">简体中文</option><option value="eng">英文</option></select></label></div>
+        <div class="pe-actions"><button class="pe-primary" data-pe="ocr">识别文字</button><button data-pe="cancel-ocr" hidden>停止识别</button><button data-mode="ocr-text" aria-pressed="false">校对 OCR 文字</button><button data-pe="rebuild" aria-pressed="false">重建本页文字</button></div>
+        <p>重建会用识别结果替换文字区域，导出为可编辑的 PDF 文字。请先校对，复杂背景可能需要调整。</p>
+        <details class="pe-ocr-review" hidden><summary>查看识别结果</summary><div class="pe-ocr-lines"></div></details>
+      </details>
       <div class="pe-panel pe-pages"><div class="pe-head"><h2>页面整理</h2><span class="pe-count">尚未导入</span></div>
       <div class="pe-actions"><button data-pe="left">← 前移</button><button data-pe="right">后移 →</button><button data-pe="rotate">↻ 旋转</button><button data-pe="delete">删除页</button><button data-pe="undo">撤回</button><button data-pe="clear">清空</button></div>
       <div class="pe-thumbs"></div></div>
@@ -106,18 +115,27 @@
     </section>`;
     const q=s=>host.querySelector(s), status=t=>q('.pe-status').textContent=t;
     const state={pages:[],sources:[],selected:0,mode:'view',history:[],render:0,thumb:0,busy:false,boxes:[],selection:null};
-    const snapshot=()=>{state.history.push({pages:state.pages.map(p=>({...p,marks:p.marks.map(m=>({...m})),edits:(p.edits||[]).slice()})),selected:state.selected});if(state.history.length>40)state.history.shift();};
+    const snapshot=()=>{state.history.push({pages:state.pages.map(p=>({...p,marks:p.marks.map(m=>({...m})),edits:(p.edits||[]).slice(),ocr:p.ocr?.slice()})),selected:state.selected});if(state.history.length>40)state.history.shift();};
     const current=()=>state.pages[state.selected];
     const pageInfo=p=>state.sources[p.source].js.getPage(p.index+1);
     const viewport=(page,p,scale)=>page.getViewport({scale,rotation:angle(page.rotate+p.rotation)});
     let renderTask=null, drag=null,manualId=0;
+    function ocrBox(line,height){const size=clamp(line.source.h*height*.85,1,300);return {...line,type:'text',size,baseline:size,family:'Arial, "Noto Sans CJK SC", sans-serif'};}
+    function rebuildEdits(p,raw){return (p.ocr||[]).map(line=>{
+      const prior=(p.edits||[]).findLast(e=>e.type==='text'&&e.id===line.id&&e.rotation===p.rotation),box=ocrBox(line,raw.height);
+      return {...box,rotation:p.rotation,background:prior?.background||'#ffffff',color:prior?.color||'#111111',size:prior?.size||box.size,baseline:prior?.baseline||box.baseline};
+    });}
+    function review(){
+      const lines=current()?.ocr||[],details=q('.pe-ocr-review'),list=q('.pe-ocr-lines');details.hidden=!lines.length;list.replaceChildren();
+      lines.forEach((line,i)=>{const b=document.createElement('button');b.type='button';b.dataset.ocrIndex=i;b.textContent=(i+1)+'. '+line.text+(Number.isFinite(line.confidence)?' · '+Math.round(line.confidence)+'%':'');list.append(b);});
+    }
     function overlay(temp) {
       const canvas=q('.pe-overlay'),ctx=canvas.getContext('2d'),p=current();
       ctx.clearRect(0,0,canvas.width,canvas.height);
       if(!p)return;
       const scale=Number(canvas.dataset.scale)||1;
       ctx.save();ctx.scale(scale,scale);paintMarks(ctx,p.marks,canvas.width/scale,canvas.height/scale);
-      if(state.mode==='edit-text'){
+      if(state.mode==='edit-text'||state.mode==='ocr-text'){
         for(const box of state.boxes){const r=box.source;ctx.strokeStyle='#29935f';ctx.lineWidth=1;ctx.strokeRect(r.x*canvas.width/scale,r.y*canvas.height/scale,r.w*canvas.width/scale,r.h*canvas.height/scale);}
       }
       if(state.selection){const r=state.selection.source;ctx.strokeStyle='#157cce';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.strokeRect(r.x*canvas.width/scale,r.y*canvas.height/scale,r.w*canvas.width/scale,r.h*canvas.height/scale);ctx.setLineDash([]);}
@@ -142,7 +160,9 @@
         over.dataset.scale=String(scale);sheet.style.width=vp.width+'px';overlay();
         renderTask=page.render({canvasContext:ctx,viewport:vp});await renderTask.promise;
         if(token!==state.render)return;
+        if(p.enhance)window.PdfSmart.enhance(target,p.enhance);
         if(p.edits?.length){ctx.save();ctx.scale(scale,scale);try{await paintEdits(ctx,p.edits,raw.width,raw.height,p.rotation);}finally{ctx.restore();}}
+        if(p.rebuild&&p.ocr?.length){ctx.save();ctx.scale(scale,scale);try{await paintEdits(ctx,rebuildEdits(p,raw),raw.width,raw.height,p.rotation);}finally{ctx.restore();}}
         if(token!==state.render)return;
         base.getContext('2d').drawImage(target,0,0);
         if(state.mode==='edit-text'&&token===state.render){
@@ -150,6 +170,7 @@
           state.boxes=textBoxes(content,raw);overlay();
           if(!state.boxes.length)status('未识别到可点击文字，请使用「框选改文字」。');
         }
+        if(state.mode==='ocr-text'&&token===state.render){state.boxes=(p.ocr||[]).map(line=>ocrBox(line,raw.height));overlay();}
       } catch(e) {if(e.name!=='RenderingCancelledException'&&token===state.render)status('页面预览失败：'+e.message);}
     }
     async function thumbnails() {
@@ -169,7 +190,7 @@
         }catch(_){}
       }
     }
-    function refresh(){state.boxes=[];clearSelection();thumbnails();preview();}
+    function refresh(){state.boxes=[];clearSelection();review();q('[data-pe="rebuild"]').setAttribute('aria-pressed',String(!!current()?.rebuild));thumbnails();preview();}
     function clearSelection(){state.selection=null;q('.pe-edit-settings').hidden=true;}
     function mode(m){state.mode=m;drag=null;state.boxes=[];clearSelection();q('.pe-settings').hidden=m!=='text';q('.pe-overlay').style.cursor=m==='view'?'default':'crosshair';
       host.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));preview();}
@@ -181,11 +202,13 @@
       else {const r=selection.source;for(const [key,value] of Object.entries({dx:r.x,dy:r.y,dw:r.w,dh:r.h}))q('.pe-'+key).value=Number((value*100).toFixed(4));q('.pe-replacement-image').value='';}
       overlay();
     }
-    async function visualPage(p){
+    async function visualPage(p,omitText=false,omitRebuild=false){
       const pg=await pageInfo(p),raw=viewport(pg,p,1),scale=Math.min(2.5,5000/Math.max(raw.width,raw.height)),vp=viewport(pg,p,scale);
       const canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
       const ctx=canvas.getContext('2d');await pg.render({canvasContext:ctx,viewport:vp}).promise;
-      ctx.save();ctx.scale(scale,scale);try{await paintEdits(ctx,p.edits,raw.width,raw.height,p.rotation);}finally{ctx.restore();}
+      if(p.enhance)window.PdfSmart.enhance(canvas,p.enhance);
+      ctx.save();ctx.scale(scale,scale);try{await paintEdits(ctx,omitText?[]:p.edits,raw.width,raw.height,p.rotation);}finally{ctx.restore();}
+      if(!omitRebuild&&p.rebuild&&p.ocr?.length){ctx.save();ctx.scale(scale,scale);try{await paintEdits(ctx,rebuildEdits(p,raw),raw.width,raw.height,p.rotation);}finally{ctx.restore();}}
       return {canvas,raw};
     }
     async function applyContent(remove=false){
@@ -215,7 +238,27 @@
       }
       snapshot();p.edits=p.edits||[];
       if(s.type==='text')p.edits=p.edits.filter(e=>!(e.type==='text'&&e.id===s.id));
-      p.edits.push(edit);clearSelection();preview();status('修改已应用。');
+      p.edits.push(edit);
+      if(p.ocr){if(typeof s.id==='string'&&s.id.startsWith('ocr-'))p.ocr=p.ocr.map(line=>line.id===s.id?{...line,text:edit.text}:line).filter(line=>line.text.trim());else {p.ocr=null;p.rebuild=false;}}
+      clearSelection();review();preview();status('修改已应用。');
+    }
+    async function runOcr(){
+      if(!state.pages.length||state.busy)return;
+      state.busy=true;state.cancelOcr=false;q('[data-pe="cancel-ocr"]').hidden=false;
+      const pages=q('.pe-all').checked?state.pages.slice():[current()];let session,done=0;
+      try{
+        status('正在加载本地 OCR 引擎和语言模型…');
+        session=await window.PdfSmart.createRecognizer(q('.pe-language').value,(phase,progress)=>{if(phase==='recognizing text')status('正在识别 '+(done+1)+' / '+pages.length+' 页 · '+Math.round((progress||0)*100)+'%');});
+        for(const p of pages){
+          if(state.cancelOcr)break;
+          status('正在准备第 '+(done+1)+' / '+pages.length+' 页…');
+          const {canvas}=await visualPage(p),lines=await session.recognize(canvas);
+          if(!done)snapshot();p.ocr=lines;p.rebuild=false;done++;
+        }
+        mode('ocr-text');review();q('[data-pe="rebuild"]').setAttribute('aria-pressed','false');q('.pe-ocr-review').open=true;
+        status('已识别 '+done+' 页。点击绿色文字框或识别结果进行校对。');
+      }catch(e){status('OCR 失败：'+(e.message||String(e)));}
+      finally{if(session)await session.close();state.busy=false;q('[data-pe="cancel-ocr"]').hidden=true;}
     }
     async function addFiles(files){
       if(state.busy)return;state.busy=true;
@@ -238,17 +281,77 @@
       }catch(e){status('组件加载失败：'+e.message);}
       finally{state.busy=false;q('input[type=file]').value='';}
     }
+    async function searchableLines(p,raw,omitNative){
+      const edits=p.edits||[],eligible=edits.filter(e=>e.type==='text'&&e.rotation===p.rotation);
+      const original=p.ocr||textBoxes(await (await pageInfo(p)).getTextContent(),raw);
+      const overlaps=(a,b)=>{const w=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)),h=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));return w*h>Math.max(.000001,a.w*a.h*.25);};
+      const lines=original.flatMap(line=>{
+        const edit=eligible.find(e=>e.id===line.id);if(edit)return [{...line,text:edit.text,source:edit.source}];
+        if(edits.some(e=>e.rotation===p.rotation&&overlaps(line.source,e.source)))return [];
+        return [line];
+      });
+      for(const edit of eligible)if(!lines.some(l=>l.id===edit.id))lines.push({id:edit.id,text:edit.text,source:edit.source});
+      return lines.filter(l=>l.text&&!(omitNative&&eligible.some(e=>e.id===l.id)));
+    }
     async function exportPdf(one){
       if(!state.pages.length||state.busy)return;state.busy=true;status('正在生成 PDF…');
       try {
         const lib=await pdfLib(),out=await lib.PDFDocument.create(),pages=one?[current()]:state.pages.slice();
+        let fontInfo=null,fontFailed=false,fallback=false;
         for(const p of pages){
-          if(p.edits?.length){
+          if(p.edits?.length||p.enhance||p.ocr?.length){
+            if(p.rebuild&&p.ocr?.length){
+              const {canvas,raw}=await visualPage(p,false,true),rebuilt=rebuildEdits(p,raw);let supported=false;
+              try{if(!fontInfo&&!fontFailed)fontInfo=await window.PdfSmart.nativeFont(lib,out);
+                supported=!!fontInfo&&rebuilt.every(e=>Array.from(e.text).every(ch=>fontInfo.characters.has(ch.codePointAt(0))));
+              }catch(_){fontFailed=true;}
+              if(supported){
+                const png=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('页面转换失败')),'image/png'));
+                const image=await out.embedPng(await png.arrayBuffer()),page=out.addPage([raw.width,raw.height]);
+                page.drawImage(image,{x:0,y:0,width:raw.width,height:raw.height});window.PdfSmart.drawNative(lib,page,rebuilt,fontInfo.font,raw.width,raw.height);
+                if(p.marks.length){
+                  const layer=document.createElement('canvas'),scale=Math.min(2.5,4096/Math.max(raw.width,raw.height));
+                  layer.width=Math.ceil(raw.width*scale);layer.height=Math.ceil(raw.height*scale);
+                  const ctx=layer.getContext('2d');ctx.scale(layer.width/raw.width,layer.height/raw.height);paintMarks(ctx,p.marks,raw.width,raw.height);
+                  const blob=await new Promise((resolve,reject)=>layer.toBlob(b=>b?resolve(b):reject(Error('标注转换失败')),'image/png'));
+                  page.drawImage(await out.embedPng(await blob.arrayBuffer()),{x:0,y:0,width:raw.width,height:raw.height});
+                }
+                continue;
+              }
+              fallback=true;
+            }
+            const edits=p.edits||[],nativeCandidate=!p.rebuild&&edits.length>0&&edits.every(e=>e.type==='text'&&e.rotation===p.rotation);
+            let native=nativeCandidate;
+            if(native&&edits.some(e=>e.text)){
+              try{
+                if(!fontInfo&&!fontFailed)fontInfo=await window.PdfSmart.nativeFont(lib,out);
+                if(!fontInfo||edits.some(e=>Array.from(e.text||'').some(ch=>ch!=='\n'&&ch!=='\r'&&!fontInfo.characters.has(ch.codePointAt(0)))))native=false;
+              }catch(_){fontFailed=true;native=false;}
+            }
+            if(nativeCandidate&&!native)fallback=true;
+            if(native){
+              const {canvas,raw}=await visualPage(p,true);
+              const png=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('页面转换失败')),'image/png'));
+              const image=await out.embedPng(await png.arrayBuffer()),page=out.addPage([raw.width,raw.height]);
+              page.drawImage(image,{x:0,y:0,width:raw.width,height:raw.height});
+              window.PdfSmart.drawNative(lib,page,edits,fontInfo?.font,raw.width,raw.height);
+              window.PdfSmart.searchLayer(lib,out,page,await searchableLines(p,raw,true),raw.width,raw.height);
+              if(p.marks.length){
+                const layer=document.createElement('canvas'),scale=Math.min(2.5,4096/Math.max(raw.width,raw.height));
+                layer.width=Math.ceil(raw.width*scale);layer.height=Math.ceil(raw.height*scale);
+                const ctx=layer.getContext('2d');ctx.scale(layer.width/raw.width,layer.height/raw.height);paintMarks(ctx,p.marks,raw.width,raw.height);
+                const blob=await new Promise((resolve,reject)=>layer.toBlob(b=>b?resolve(b):reject(Error('标注转换失败')),'image/png'));
+                page.drawImage(await out.embedPng(await blob.arrayBuffer()),{x:0,y:0,width:raw.width,height:raw.height});
+              }
+              continue;
+            }
             const {canvas,raw}=await visualPage(p),ctx=canvas.getContext('2d');
             ctx.save();ctx.scale(canvas.width/raw.width,canvas.height/raw.height);paintMarks(ctx,p.marks,raw.width,raw.height);ctx.restore();
             const png=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('页面转换失败')),'image/png'));
             const image=await out.embedPng(await png.arrayBuffer()),page=out.addPage([raw.width,raw.height]);
-            page.drawImage(image,{x:0,y:0,width:raw.width,height:raw.height});continue;
+            page.drawImage(image,{x:0,y:0,width:raw.width,height:raw.height});
+            window.PdfSmart.searchLayer(lib,out,page,await searchableLines(p,raw,false),raw.width,raw.height);
+            continue;
           }
           const src=state.sources[p.source],copied=(await out.copyPages(src.doc,[p.index]))[0];out.addPage(copied);
           const pg=await pageInfo(p),rotation=angle(pg.rotate+p.rotation),vp=viewport(pg,p,1);
@@ -264,23 +367,36 @@
           }
         }
         const blob=new Blob([await out.save()],{type:'application/pdf'}),url=URL.createObjectURL(blob),link=document.createElement('a');
-        link.href=url;link.download=one?'edited-page.pdf':'edited-document.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status('PDF 已生成并开始下载。');
+        link.href=url;link.download=one?'edited-page.pdf':'edited-document.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status(fallback?'PDF 已生成。部分文字因字体不可用或编辑组合复杂而以图像呈现。':'PDF 已生成并开始下载。');
       }catch(e){status('导出失败：'+e.message);}
       finally{state.busy=false;}
     }
     host.addEventListener('click',e=>{
-      const b=e.target.closest('button');if(!b||state.busy)return;
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.pe==='cancel-ocr'){state.cancelOcr=true;status('当前页识别完成后停止。');return;}
+      if(state.busy)return;
+      if(b.dataset.ocrIndex!==undefined){const line=current()?.ocr?.[+b.dataset.ocrIndex];if(line){mode('ocr-text');selectContent(ocrBox(line,state.pageHeight||100));}return;}
       if(b.dataset.index!==undefined){state.selected=+b.dataset.index;refresh();return;}
       if(b.dataset.mode){mode(b.dataset.mode);return;}
       const a=b.dataset.pe,p=current(),i=state.selected;if(!a)return;
+      if(a==='ocr'){runOcr();return;}
       if(a==='apply-edit'||a==='delete-content'){applyContent(a==='delete-content');return;}
       if(a==='cancel-edit'){clearSelection();overlay();return;}
       if(a==='export'||a==='export-page'){exportPdf(a==='export-page');return;}
       if(a==='undo'){const s=state.history.pop();if(s){state.pages=s.pages;state.selected=s.selected;refresh();status('已撤回。');}return;}
       if(!p)return;
+      if(a==='enhance'||a==='reset-enhance'){
+        snapshot();const options=a==='enhance'?{contrast:+q('.pe-contrast').value,sharp:+q('.pe-sharp').value,denoise:+q('.pe-denoise').value,gray:q('.pe-gray').checked}:null;
+        for(const page of q('.pe-all').checked?state.pages:[p])page.enhance=options?{...options}:null;
+        preview();status(options?'清晰度增强已应用。':'已取消增强。');return;
+      }
+      if(a==='rebuild'){
+        if(!p.ocr?.length){status('请先识别并校对本页文字。');return;}
+        snapshot();p.rebuild=!p.rebuild;b.setAttribute('aria-pressed',String(p.rebuild));preview();status(p.rebuild?'已重建本页文字，请检查排版后导出。':'已取消本页文字重建。');return;
+      }
       if(a==='undo-mark'){if(p.marks.length){snapshot();p.marks.pop();overlay();status('已撤回上一条标注。');}return;}
       if(a==='left'||a==='right'){const j=i+(a==='left'?-1:1);if(j<0||j>=state.pages.length)return;snapshot();[state.pages[i],state.pages[j]]=[state.pages[j],state.pages[i]];state.selected=j;}
-      if(a==='rotate'){snapshot();p.rotation=angle(p.rotation+90);p.marks=p.marks.map(rotateMark);}
+      if(a==='rotate'){snapshot();p.rotation=angle(p.rotation+90);p.marks=p.marks.map(rotateMark);if(p.ocr){p.ocr=null;p.rebuild=false;status('页面已旋转，请重新识别文字。');}}
       if(a==='delete'){snapshot();state.pages.splice(i,1);state.selected=Math.max(0,Math.min(i,state.pages.length-1));}
       if(a==='clear'){if(!window.confirm('清空当前工作区？原始文件不会删除。'))return;snapshot();state.pages=[];state.selected=0;}
       refresh();
@@ -294,7 +410,7 @@
     over.addEventListener('pointerdown',e=>{
       const p=current();if(!p||state.busy||state.mode==='view')return;
       const at=point(e);
-      if(state.mode==='edit-text'){
+      if(state.mode==='edit-text'||state.mode==='ocr-text'){
         const box=state.boxes.filter(b=>at.x>=b.source.x&&at.x<=b.source.x+b.source.w&&at.y>=b.source.y&&at.y<=b.source.y+b.source.h).sort((a,b)=>a.source.w*a.source.h-b.source.w*b.source.h)[0];
         if(!box){clearSelection();overlay();return;}
         const previous=(p.edits||[]).findLast(e=>e.type==='text'&&e.id===box.id);
