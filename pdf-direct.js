@@ -39,6 +39,11 @@
     try{
       const N=lib.PDFName.of,fonts=resources.lookup(N('Font')),font=fonts?.lookup(N(name));if(!(font instanceof lib.PDFDict))return null;
       const subtype=font.get(N('Subtype'))?.toString(),encoding=font.get(N('Encoding'))?.toString(),width=subtype==='/Type0'?2:1;
+      // ToUnicode describes extraction, not necessarily the glyph encoding.
+      // Only rewrite standard, non-embedded fonts whose encoding is known.
+      const base=font.get(N('BaseFont'))?.toString()||'';
+      if(subtype!=='/Type1'||!/^\/(?:Helvetica(?:-Bold|-Oblique|-BoldOblique)?|Times-(?:Roman|Bold|Italic|BoldItalic)|Courier(?:-Bold|-Oblique|-BoldOblique)?)$/.test(base)||
+        ![undefined,'/WinAnsiEncoding','/StandardEncoding'].includes(encoding)||font.has(N('ToUnicode'))||font.has(N('FontDescriptor')))return null;
       if(width===2&&encoding!=='/Identity-H')return null;
       const map=new Map(),toUnicode=font.lookupMaybe(N('ToUnicode'),lib.PDFRawStream);
       function put(code,uni){if(code.length===width*2&&uni.length&&map.size<65536)map.set(code.toUpperCase(),uni);}

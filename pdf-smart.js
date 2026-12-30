@@ -37,8 +37,15 @@
       s.onerror=()=>{s.remove();fontkitPromise=null;reject(Error('字体组件加载失败'));};document.head.append(s);
     });
     if(!fontBytesPromise)fontBytesPromise=fetch(new URL('vendor/ocr/NotoSansSC-Regular.ttf',document.baseURI)).then(r=>{if(!r.ok)throw Error('字体下载失败');return r.arrayBuffer();}).catch(e=>{fontBytesPromise=null;throw e;});
-    const [kit,bytes]=await Promise.all([fontkitPromise,fontBytesPromise]);doc.registerFontkit(kit);
-    const font=await doc.embedFont(bytes,{subset:true});return {font,characters:new Set(font.getCharacterSet())};
+    const [kit,bytes]=await Promise.all([fontkitPromise,fontBytesPromise]);
+    return embedUnicodeFont(doc,kit,bytes);
+  }
+  async function embedUnicodeFont(doc,kit,bytes){
+    doc.registerFontkit(kit);
+    // The bundled fontkit subset encoder drops some CJK glyphs when rendered.
+    // Embed the full font once per output document until subsetting is verified.
+    const font=await doc.embedFont(bytes,{subset:false});
+    return {font,characters:new Set(font.getCharacterSet())};
   }
   function drawNative(lib,page,edits,font,width,height){
     const color=s=>{const n=parseInt((s||'#ffffff').slice(1),16);return lib.rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255);};
@@ -76,5 +83,5 @@
       }catch(_){/* Unsupported text must not corrupt the visible page. */}
     }
   }
-  window.PdfSmart={enhance,createRecognizer,searchLayer,nativeFont,drawNative};
+  window.PdfSmart={enhance,createRecognizer,searchLayer,nativeFont,embedUnicodeFont,drawNative};
 })();

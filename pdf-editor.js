@@ -215,7 +215,7 @@
       host.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));preview();}
     function selectContent(selection){
       state.selection=selection;const panel=q('.pe-edit-settings'),text=selection.type==='text';
-      panel.hidden=false;q('.pe-edit-text').hidden=!text;q('.pe-edit-graphic').hidden=text;
+      panel.hidden=text&&state.mode==='smart-text';q('.pe-edit-text').hidden=!text;q('.pe-edit-graphic').hidden=text;
       q('.pe-bg').value=selection.background||'#ffffff';
       q('.pe-text-style').hidden=!!selection.direct;q('.pe-direct-note').hidden=!selection.direct;q('.pe-bg-label').hidden=!!selection.direct;
       if(text){q('.pe-replacement-text').value=selection.text;q('.pe-edit-size').value=Math.round(selection.size*10)/10;q('.pe-edit-color').value=selection.color||'#111111';}
