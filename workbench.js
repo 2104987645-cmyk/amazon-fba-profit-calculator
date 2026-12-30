@@ -16,6 +16,7 @@
     '/knowledge/training': { type: 'training', title: '高阶运营知识库', topbar: '高阶运营知识库', context: 'Operations Knowledge Library' },
     '/knowledge/fba-flow': { type: 'fba-flow', title: 'FBA 运营流程导航', topbar: 'FBA 运营流程', context: 'FBA Operations' },
     '/knowledge': { type: 'knowledge', title: 'Amazon运营资料中心', topbar: 'Amazon运营资料中心', context: 'Operations Library' },
+    '/tools/labels': { type: 'labels', title: '标签合成工具', context: 'Label Studio' },
     '/tools': { type: 'seller-tools', tool: 'units', title: '卖家实用工具', context: 'Seller Toolkit' },
     '/tools/fees': { type: 'seller-tools', tool: 'fees', title: 'FBA 费用查询', context: 'FBA Fee Lookup' },
     '/tools/translate': { type: 'seller-tools', tool: 'translate', title: '跨境翻译工具', context: 'Translation Tool' },
@@ -29,6 +30,7 @@
     ['01','FBA真实利润模拟器','FBA Profit Simulator','测算单件利润、目标售价、FBA费用、广告盈亏边界与压力情景。','/profit',true,6],
     ['02','广告与利润分析','Advertising & Profitability','按 SKU 分析 ACoS、TACoS、利润与可量化的利润流失。','/profitability',true,8],
     ['03','库存与补货分析','Inventory & Restock','合并 FBA 与 AWD 库存报告，识别缺货、补货和积压风险。','/inventory',true,7],
+    ['17','标签合成工具','Label Studio','制作产品、制造商、责任人及条码标签，支持打印和本地模板。','/tools/labels',true,13],
     ['04','卖家实用工具','Seller Toolkit','使用单位换算、FBA费用查询、跨境翻译与补货模拟工具。','/tools',true,3],
     ['05','Amazon运营资料中心','Operations Library','按运营主题查找站内指南、操作清单和第三方文档入口。','/knowledge',true,10],
     ['06','高阶运营知识库','Advanced Training Notes','检索训练笔记，双栏对照原页与清晰正文，按目录同步跳转。','/knowledge/training',true,11],
@@ -71,7 +73,7 @@
         <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>即将推出</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>即将推出</em></a></div>
         <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>即将推出</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>即将推出</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>即将推出</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>即将推出</em></a></div>
         <div class="nav-group"><p>利润与风险</p><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
-        <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
+        <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/tools/labels" data-route="/tools/labels">标签合成工具<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
         <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a></div>
         <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心<small>即将推出</small></span></a>
         <div class="nav-group"><p>数据管理</p><a href="#/data/import" data-route="/data/import">数据导入<em>即将推出</em></a></div>
@@ -122,6 +124,7 @@
     ['#e5f1e4','#397650','M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14'],
     ['#e2f1ed','#277362','M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'],
     ['#f8eadb','#9d6030','M4 6h12l-3-3m3 3-3 3M20 18H8l3-3m-3 3 3 3']
+    ,['#e4efff','#3868a5','M3 7l9-4 9 4v10l-9 4-9-4zM7 9v6m3-7v8m4-8v8m3-7v6']
   ];
   function moduleIcon(index) {
     const [bg,fg,path]=moduleArt[index]||moduleArt[0];
@@ -182,6 +185,10 @@
       view.prepend(profitabilityHost);
       window.ProfitabilityModule.mount(profitabilityHost);
     }
+    else if (route.type === 'labels') {
+      const host=document.createElement('div');host.className='route-page';view.prepend(host);
+      window.LabelTool.mount(host);
+    }
     else if (route.type === 'seller-tools') {
       const toolsHost = document.createElement('div');
       toolsHost.className = 'route-page';
@@ -235,6 +242,7 @@
     '/products/lifecycle':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 3',
     '/profit':'M4 20h16M8 5l4 7 4-7M7 13h10M7 16h10M12 12v7',
     '/profitability':'M3 20h18M5 16l5-5 4 3 6-9M16 5h4v4',
+    '/tools/labels':'M3 7l9-4 9 4v10l-9 4-9-4zM7 9v6m3-7v8m4-8v8m3-7v6',
     '/tools':'M14 5a5 5 0 0 0-6 7l-5 6 3 3 6-6a5 5 0 0 0 7-6l-4 3-3-3z',
     '/inventory':'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
     '/resources':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-6 5-6 13 0 18 6-5 6-13 0-18',
