@@ -120,6 +120,20 @@ Object.assign(extraArt,{
  noDryClean:()=>'<g fill="none" stroke="black" stroke-width="4"><circle cx="50" cy="50" r="35"/><path d="m17 17 66 66m0-66-66 66"/></g>'
 });
 
+Object.assign(extraInfo,{
+ dc:{name:'直流 DC ⎓',cat:'认证与电器',note:'直流电源符号，适用于直流额定值。'},
+ ac:{name:'交流 AC ~',cat:'认证与电器',note:'交流电源符号，适用于交流额定值。'},
+ powerOn:{name:'电源开启 I',cat:'认证与电器',note:'电源接通符号。'},
+ powerOff:{name:'电源关闭 O',cat:'认证与电器',note:'电源断开符号。'},
+ standby:{name:'待机电源',cat:'认证与电器',note:'待机符号，使用前核实设备开关功能。'}
+});
+Object.assign(extraArt,{
+ dc:()=>'<g fill="none" stroke="black" stroke-width="7"><path d="M12 35H88"/><path d="M12 64H30 M41 64H59 M70 64H88"/></g>',
+ ac:()=>'<path d="M8 51 C22 15 38 15 50 51 S78 87 92 51" fill="none" stroke="black" stroke-width="7" stroke-linecap="round"/>',
+ powerOn:()=>'<path d="M50 15V85" stroke="black" stroke-width="8"/>',
+ powerOff:()=>'<circle cx="50" cy="50" r="32" fill="none" stroke="black" stroke-width="7"/>',
+ standby:()=>'<g fill="none" stroke="black" stroke-width="7" stroke-linecap="round"><path d="M32 22 A35 35 0 1 0 68 22"/><path d="M50 10V47"/></g>'
+});
 function extraMark(key,w,h){
  if(!extraArt[key])return '';
  const vb=citeoImages[key]?'0 0 '+citeoImages[key][0]+' '+citeoImages[key][1]:['usrep','eurep','ukrep','turrep'].includes(key)?'0 0 100 40':'0 0 100 100';
@@ -157,7 +171,7 @@ function paletteEntries(){
  ];
 }
 const paletteCats=['常用','地区代表','认证与电器','安全警示','包装回收','纺织洗护','美妆','警示语'];
-const commonMarks=['ecrep','ukrep','ce','ukca','fcc','weee','alert','outlineAlert','food','age03','jar12','recycle'];
+const commonMarks=['dc','ac','ecrep','ukrep','ce','ukca','fcc','weee','alert','outlineAlert','food','age03','jar12','recycle'];
 function paletteContent(cat){
  if(cat==='警示语')return '<div class="lt-preset-grid">'+Object.entries(quickWarnings).map(([k,v])=>'<button data-preset="'+k+'"><strong>'+esc(v[0])+'</strong><small>'+esc(v[1])+'</small></button>').join('')+'</div><p class="lt-palette-note">示例警示语可编辑。多语言组合请使用上方「警示语」。</p>';
  const entries=paletteEntries(),chosen=cat==='常用'?commonMarks.map(k=>entries.find(([id])=>id===k)).filter(Boolean):entries.filter(([,v])=>v.cat===cat);
