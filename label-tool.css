@@ -300,3 +300,6 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
 
 .lt-local-cards .lt-card{min-height:0}
 .lt-local-cards .lt-thumb{width:100%}
+
+.label-tool .lt-delete-local{position:absolute;top:12px;left:12px;padding:4px 7px;font-size:11px;background:#fff;border:1px solid #e2c4c0;color:#9a332a;box-shadow:0 1px 4px #183a281a}
+.label-tool .lt-delete-local:hover{background:#fff1ee;border-color:#b65a50}
