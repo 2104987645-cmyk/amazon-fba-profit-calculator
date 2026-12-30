@@ -98,17 +98,17 @@
       <div class="pe-actions"><button data-pe="left">← 前移</button><button data-pe="right">后移 →</button><button data-pe="rotate">↻ 旋转</button><button data-pe="delete">删除页</button><button data-pe="undo">撤回</button><button data-pe="clear">清空</button></div>
       <div class="pe-thumbs"></div></div>
       <div class="pe-panel pe-editor"><div class="pe-head"><h2>页面标注</h2><span class="pe-page-label">请选择页面</span></div>
-      <div class="pe-actions"><button data-mode="view" aria-pressed="true">查看</button><button data-mode="edit-text" aria-pressed="false">点击改文字</button><button data-mode="region-text" aria-pressed="false">框选改文字</button><button data-mode="edit-graphic" aria-pressed="false">编辑图案</button><button data-mode="text" aria-pressed="false">添加文字</button><button data-mode="highlight" aria-pressed="false">高亮框</button><button data-mode="cover" aria-pressed="false">白色覆盖</button><button data-pe="undo-mark">撤回标注</button><button data-pe="undo">撤回修改</button></div>
+      <div class="pe-actions"><button data-mode="view" aria-pressed="true">查看</button><button class="pe-primary" data-mode="direct-text" aria-pressed="false">直接编辑原文</button><button data-mode="edit-text" aria-pressed="false">重绘改文字</button><button data-mode="region-text" aria-pressed="false">框选改文字</button><button data-mode="edit-graphic" aria-pressed="false">编辑图案</button><button data-mode="text" aria-pressed="false">添加文字</button><button data-mode="highlight" aria-pressed="false">高亮框</button><button data-mode="cover" aria-pressed="false">白色覆盖</button><button data-pe="undo-mark">撤回标注</button><button data-pe="undo">撤回修改</button></div>
       <div class="pe-settings" hidden><label>文字<textarea class="pe-text" rows="2" placeholder="输入要添加的文字"></textarea></label><label>字号（pt）<input class="pe-size" type="number" min="6" max="72" value="14"></label><label>颜色<input class="pe-color" type="color" value="#111111"></label></div>
       <div class="pe-edit-settings" hidden>
         <strong class="pe-edit-title">编辑选中内容</strong>
-        <div class="pe-edit-text" hidden><label>替换文字<textarea class="pe-replacement-text" rows="3"></textarea></label><label>字号（pt）<input class="pe-edit-size" type="number" min="1" max="300"></label><label>文字颜色<input class="pe-edit-color" type="color" value="#111111"></label></div>
+        <div class="pe-edit-text" hidden><label>替换文字<textarea class="pe-replacement-text" rows="3"></textarea></label><div class="pe-text-style"><label>字号（pt）<input class="pe-edit-size" type="number" min="1" max="300"></label><label>文字颜色<input class="pe-edit-color" type="color" value="#111111"></label></div><p class="pe-direct-note" hidden>直接修改原文字对象，沿用原字体、字号和颜色。原字体缺少字符或文字块结构复杂时会提示。</p></div>
         <div class="pe-edit-graphic" hidden><label>替换图片（可选）<input class="pe-replacement-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
         <label>左边位置 %<input class="pe-dx" type="number" min="0" max="100" step=".1"></label><label>上边位置 %<input class="pe-dy" type="number" min="0" max="100" step=".1"></label>
         <label>宽度 %<input class="pe-dw" type="number" min=".1" max="100" step=".1"></label><label>高度 %<input class="pe-dh" type="number" min=".1" max="100" step=".1"></label></div>
-        <label>原区域底色<input class="pe-bg" type="color" value="#ffffff"></label><button data-pe="apply-edit" class="pe-primary">应用修改</button><button data-pe="delete-content">删除选中内容</button><button data-pe="cancel-edit">取消选择</button>
+        <label class="pe-bg-label">原区域底色<input class="pe-bg" type="color" value="#ffffff"></label><button data-pe="apply-edit" class="pe-primary">应用修改</button><button data-pe="delete-content">删除选中内容</button><button data-pe="cancel-edit">取消选择</button>
       </div>
-      <p class="pe-hint">点击改文字可选择识别到的文字。扫描件、轮廓字或无法点击时，使用「框选改文字」拖出原文字区域。编辑图案可框选后调整位置、大小或替换。原区域使用所选底色填充。修改页导出为图像，文字无法搜索或复制。白色覆盖不能安全脱敏。</p>
+      <p class="pe-hint">「直接编辑原文」修改 PDF 原文字对象，保留原字体和矢量内容。仅支持可唯一定位、原字体含所需字符的文字块。扫描件和轮廓字可用重绘或框选，重绘页会图像化。白色覆盖不能安全脱敏。</p>
       <div class="pe-stage"><div class="pe-sheet" hidden><canvas class="pe-base"></canvas><canvas class="pe-overlay"></canvas></div><p class="pe-placeholder">导入 PDF 后显示页面预览</p></div></div>
       <div class="pe-panel pe-export"><div><h2>导出 PDF</h2><p>原文件保持不变。导出包含当前页面顺序和标注。</p></div><div class="pe-actions"><button data-pe="export-page">导出当前页</button><button class="pe-primary" data-pe="export">导出全部页面</button></div></div>
       <p class="pe-status" role="status" aria-live="polite"></p>
@@ -135,7 +135,7 @@
       if(!p)return;
       const scale=Number(canvas.dataset.scale)||1;
       ctx.save();ctx.scale(scale,scale);paintMarks(ctx,p.marks,canvas.width/scale,canvas.height/scale);
-      if(state.mode==='edit-text'||state.mode==='ocr-text'){
+      if(state.mode==='edit-text'||state.mode==='direct-text'||state.mode==='ocr-text'){
         for(const box of state.boxes){const r=box.source;ctx.strokeStyle='#29935f';ctx.lineWidth=1;ctx.strokeRect(r.x*canvas.width/scale,r.y*canvas.height/scale,r.w*canvas.width/scale,r.h*canvas.height/scale);}
       }
       if(state.selection){const r=state.selection.source;ctx.strokeStyle='#157cce';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.strokeRect(r.x*canvas.width/scale,r.y*canvas.height/scale,r.w*canvas.width/scale,r.h*canvas.height/scale);ctx.setLineDash([]);}
@@ -158,16 +158,18 @@
         const target=document.createElement('canvas');target.width=base.width;target.height=base.height;
         const ctx=target.getContext('2d');
         over.dataset.scale=String(scale);sheet.style.width=vp.width+'px';overlay();
+        if(p.edits?.some(e=>e.direct)){const result=await directCanvas(p,scale);ctx.drawImage(result,0,0,target.width,target.height);}else{
         renderTask=page.render({canvasContext:ctx,viewport:vp});await renderTask.promise;
         if(token!==state.render)return;
         if(p.enhance)window.PdfSmart.enhance(target,p.enhance);
         if(p.edits?.length){ctx.save();ctx.scale(scale,scale);try{await paintEdits(ctx,p.edits,raw.width,raw.height,p.rotation);}finally{ctx.restore();}}
         if(p.rebuild&&p.ocr?.length){ctx.save();ctx.scale(scale,scale);try{await paintEdits(ctx,rebuildEdits(p,raw),raw.width,raw.height,p.rotation);}finally{ctx.restore();}}
+        }
         if(token!==state.render)return;
         base.getContext('2d').drawImage(target,0,0);
-        if(state.mode==='edit-text'&&token===state.render){
+        if((state.mode==='edit-text'||state.mode==='direct-text')&&token===state.render){
           const content=await page.getTextContent();if(token!==state.render)return;
-          state.boxes=textBoxes(content,raw);overlay();
+          state.boxes=textBoxes(content,raw);if(state.mode==='direct-text'){const counts=new Map();for(const item of content.items){if(item.str)counts.set(item.str,(counts.get(item.str)||0)+1);}for(const box of state.boxes)box.unique=counts.get(box.text)===1;}overlay();
           if(!state.boxes.length)status('未识别到可点击文字，请使用「框选改文字」。');
         }
         if(state.mode==='ocr-text'&&token===state.render){state.boxes=(p.ocr||[]).map(line=>ocrBox(line,raw.height));overlay();}
@@ -198,12 +200,25 @@
       state.selection=selection;const panel=q('.pe-edit-settings'),text=selection.type==='text';
       panel.hidden=false;q('.pe-edit-text').hidden=!text;q('.pe-edit-graphic').hidden=text;
       q('.pe-bg').value=selection.background||'#ffffff';
+      q('.pe-text-style').hidden=!!selection.direct;q('.pe-direct-note').hidden=!selection.direct;q('.pe-bg-label').hidden=!!selection.direct;
       if(text){q('.pe-replacement-text').value=selection.text;q('.pe-edit-size').value=Math.round(selection.size*10)/10;q('.pe-edit-color').value=selection.color||'#111111';}
       else {const r=selection.source;for(const [key,value] of Object.entries({dx:r.x,dy:r.y,dw:r.w,dh:r.h}))q('.pe-'+key).value=Number((value*100).toFixed(4));q('.pe-replacement-image').value='';}
       overlay();
     }
+    async function directCanvas(p,scale){
+      const lib=await pdfLib(),src=state.sources[p.source],doc=await lib.PDFDocument.create();
+      const page=(await doc.copyPages(src.doc,[p.index]))[0];doc.addPage(page);
+      window.PdfDirect.apply(lib,doc,page,p.edits.filter(e=>e.direct));
+      page.setRotation(lib.degrees(angle(page.getRotation().angle+p.rotation)));
+      const bytes=await doc.save(),renderer=await pdfJs(),js=await renderer.getDocument({data:bytes}).promise;
+      try{const pg=await js.getPage(1),vp=pg.getViewport({scale}),canvas=document.createElement('canvas');
+        canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+        await pg.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;return canvas;
+      }finally{await js.destroy();}
+    }
     async function visualPage(p,omitText=false,omitRebuild=false){
       const pg=await pageInfo(p),raw=viewport(pg,p,1),scale=Math.min(2.5,5000/Math.max(raw.width,raw.height)),vp=viewport(pg,p,scale);
+      if(p.edits?.some(e=>e.direct))return {canvas:await directCanvas(p,scale),raw};
       const canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
       const ctx=canvas.getContext('2d');await pg.render({canvasContext:ctx,viewport:vp}).promise;
       if(p.enhance)window.PdfSmart.enhance(canvas,p.enhance);
@@ -213,10 +228,13 @@
     }
     async function applyContent(remove=false){
       const p=current(),s=state.selection;if(!p||!s||state.busy)return;
+      const hasDirect=p.edits?.some(e=>e.direct);
+      if(s.direct&&(p.enhance||p.rebuild||p.edits?.some(e=>!e.direct))){status('请先撤回本页重绘或增强修改，再直接编辑原文。');return;}
+      if(!s.direct&&hasDirect){status('本页已有原文修改，请先撤回原文修改再使用重绘。');return;}
       const background=q('.pe-bg').value,edit={type:s.type,source:{...s.source},rotation:p.rotation,background};
       if(s.type==='text'){
-        const size=Number(q('.pe-edit-size').value);if(!remove&&(!Number.isFinite(size)||size<1||size>300)){status('字号须在 1–300 pt 之间。');return;}
-        Object.assign(edit,{id:s.id,text:remove?'':q('.pe-replacement-text').value,size:remove?s.size:size,family:s.family,baseline:s.baseline,color:q('.pe-edit-color').value});
+        const size=Number(q('.pe-edit-size').value);if(!s.direct&&!remove&&(!Number.isFinite(size)||size<1||size>300)){status('字号须在 1–300 pt 之间。');return;}
+        Object.assign(edit,{id:s.id,text:remove?'':q('.pe-replacement-text').value,size:s.direct||remove?s.size:size,family:s.family,baseline:s.baseline,color:q('.pe-edit-color').value});
       } else {
         const values=['dx','dy','dw','dh'].map(k=>Number(q('.pe-'+k).value)/100);
         if(!remove&&(!values.every(Number.isFinite)||values[0]<0||values[1]<0||values[2]<=0||values[3]<=0||values[0]+values[2]>1.00001||values[1]+values[3]>1.00001)){status('图案位置和大小必须在页面范围内。');return;}
@@ -235,6 +253,13 @@
             }
           }catch(e){status('图案处理失败：'+(e.message||'无法读取图片'));return;}finally{state.busy=false;}
         }
+      }
+      if(s.direct){
+        edit.direct=true;edit.original=s.original;
+        const proposed=[...(p.edits||[]).filter(e=>!(e.type==='text'&&e.id===s.id)),edit];
+        state.busy=true;
+        try{const lib=await pdfLib(),src=state.sources[p.source];window.PdfDirect.validate(lib,src.doc,src.doc.getPage(p.index),proposed);}
+        catch(e){status('无法直接编辑：'+e.message);return;}finally{state.busy=false;}
       }
       snapshot();p.edits=p.edits||[];
       if(s.type==='text')p.edits=p.edits.filter(e=>!(e.type==='text'&&e.id===s.id));
@@ -299,7 +324,7 @@
         const lib=await pdfLib(),out=await lib.PDFDocument.create(),pages=one?[current()]:state.pages.slice();
         let fontInfo=null,fontFailed=false,fallback=false;
         for(const p of pages){
-          if(p.edits?.length||p.enhance||p.ocr?.length){
+          if(!p.edits?.some(e=>e.direct)&&(p.edits?.length||p.enhance||p.ocr?.length)){
             if(p.rebuild&&p.ocr?.length){
               const {canvas,raw}=await visualPage(p,false,true),rebuilt=rebuildEdits(p,raw);let supported=false;
               try{if(!fontInfo&&!fontFailed)fontInfo=await window.PdfSmart.nativeFont(lib,out);
@@ -354,6 +379,7 @@
             continue;
           }
           const src=state.sources[p.source],copied=(await out.copyPages(src.doc,[p.index]))[0];out.addPage(copied);
+          if(p.edits?.some(e=>e.direct))window.PdfDirect.apply(lib,out,copied,p.edits.filter(e=>e.direct));
           const pg=await pageInfo(p),rotation=angle(pg.rotate+p.rotation),vp=viewport(pg,p,1);
           copied.setRotation(lib.degrees(rotation));
           if(p.marks.length){
@@ -386,11 +412,13 @@
       if(a==='undo'){const s=state.history.pop();if(s){state.pages=s.pages;state.selected=s.selected;refresh();status('已撤回。');}return;}
       if(!p)return;
       if(a==='enhance'||a==='reset-enhance'){
+        if(a==='enhance'&&(q('.pe-all').checked?state.pages:[p]).some(page=>page.edits?.some(e=>e.direct))){status('直接编辑原文的页面不能同时应用清晰度增强，请先撤回原文修改。');return;}
         snapshot();const options=a==='enhance'?{contrast:+q('.pe-contrast').value,sharp:+q('.pe-sharp').value,denoise:+q('.pe-denoise').value,gray:q('.pe-gray').checked}:null;
         for(const page of q('.pe-all').checked?state.pages:[p])page.enhance=options?{...options}:null;
         preview();status(options?'清晰度增强已应用。':'已取消增强。');return;
       }
       if(a==='rebuild'){
+        if(p.edits?.some(e=>e.direct)){status('请先撤回原文修改再重建文字。');return;}
         if(!p.ocr?.length){status('请先识别并校对本页文字。');return;}
         snapshot();p.rebuild=!p.rebuild;b.setAttribute('aria-pressed',String(p.rebuild));preview();status(p.rebuild?'已重建本页文字，请检查排版后导出。':'已取消本页文字重建。');return;
       }
@@ -410,11 +438,12 @@
     over.addEventListener('pointerdown',e=>{
       const p=current();if(!p||state.busy||state.mode==='view')return;
       const at=point(e);
-      if(state.mode==='edit-text'||state.mode==='ocr-text'){
+      if(state.mode==='edit-text'||state.mode==='direct-text'||state.mode==='ocr-text'){
         const box=state.boxes.filter(b=>at.x>=b.source.x&&at.x<=b.source.x+b.source.w&&at.y>=b.source.y&&at.y<=b.source.y+b.source.h).sort((a,b)=>a.source.w*a.source.h-b.source.w*b.source.h)[0];
         if(!box){clearSelection();overlay();return;}
+        if(state.mode==='direct-text'&&!box.unique){status('该文字重复出现，无法安全唯一定位，请使用重绘模式。');return;}
         const previous=(p.edits||[]).findLast(e=>e.type==='text'&&e.id===box.id);
-        selectContent({...box,type:'text',text:previous?previous.text:box.text,size:previous?previous.size:box.size,color:previous?.color,background:previous?.background});return;
+        selectContent({...box,type:'text',direct:state.mode==='direct-text',original:box.text,text:previous?previous.text:box.text,size:previous?previous.size:box.size,color:previous?.color,background:previous?.background});return;
       }
       if(state.mode==='text'){
         const text=q('.pe-text').value.trim(),size=clamp(Number(q('.pe-size').value)||14,6,72);

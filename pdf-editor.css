@@ -36,3 +36,5 @@
 .pe-ocr-review{margin-top:14px}.pe-ocr-review summary{font-size:14px}.pe-ocr-lines{display:grid;gap:6px;max-height:230px;overflow:auto;margin-top:8px}
 .pe-ocr-lines button{text-align:left;overflow-wrap:anywhere;font-size:13px}
 @media(max-width:600px){.pe-panel{padding:13px}.pe-thumbs{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+
+.pe-text-style{display:flex;gap:8px;flex-wrap:wrap}.pe-direct-note{font-size:13px;color:#28563f;max-width:360px}
