@@ -63,6 +63,47 @@ const markInfo={
  weee:{name:'WEEE 垃圾桶',note:'用于需单独收集的电气电子设备。日期标识等要求需另行核实。图形依据英国法规附图描绘。',url:'https://www.legislation.gov.uk/uksi/2006/3289/pdfs/uksi_20063289_en.pdf'},
  fcc:{name:'FCC SDoC',note:'SDoC 图形为自愿使用。认证设备的 FCC ID 需单独填写真实编号。图形依据法规附图描绘。',url:'https://www.govinfo.gov/content/pkg/CFR-2025-title47-vol1/pdf/CFR-2025-title47-vol1-sec2-1074.pdf'}
 };
+const foodSource='https://eur-lex.europa.eu/eli/reg/2004/1935/oj';
+const cosmeticSource='https://eur-lex.europa.eu/eli/reg/2009/1223/oj';
+function repArt(code){return '<rect x="2" y="2" width="96" height="36" fill="white" stroke="black" stroke-width="3"/><path d="M50 2v36" stroke="black" stroke-width="3"/><g font-family="Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle"><text x="26" y="27">'+code+'</text><text x="75" y="27">REP</text></g>';}
+function ageArt(age,red=false){return '<g fill="none" stroke="'+(red?'#c71919':'black')+'" stroke-width="6"><circle cx="50" cy="50" r="43"/><path d="M19 19 81 81"/></g><g fill="none" stroke="black" stroke-width="3"><circle cx="61" cy="35" r="16"/><path d="M57 20q-4 7 4 8m-7 12q8 5 14-1"/></g><text x="31" y="70" font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">'+age+'</text>';}
+function jarArt(months){return '<g fill="none" stroke="black" stroke-width="4" stroke-linejoin="round"><path d="M19 48v36q31 15 62 0V48M19 48q31 14 62 0-31-14-62 0Z"/><ellipse cx="45" cy="21" rx="32" ry="8" transform="rotate(-20 45 21)"/></g>'+(months?'<text x="50" y="76" font-family="Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle">'+months+'M</text>':'');}
+const extraInfo={
+ ecrep:{name:'EC REP',cat:'地区代表',note:'代表信息框示例，须填写实际授权代表资料。'},
+ usrep:{name:'US REP',cat:'地区代表',note:'文字框示例，是否适用取决于具体产品要求。'},
+ eurep:{name:'EU REP',cat:'地区代表',note:'代表信息框示例，须核对实际适用要求。'},
+ ukrep:{name:'UK REP',cat:'地区代表',note:'代表信息框示例，须核对实际适用要求。'},
+ turrep:{name:'TUR REP',cat:'地区代表',note:'代表信息框示例，须核对实际适用要求。'},
+ alert:{name:'实心警示三角',cat:'安全警示',note:'通用警示图形，结合实际风险和警示文字使用。'},
+ outlineAlert:{name:'线框警示三角',cat:'安全警示',note:'通用警示图形，结合实际风险和警示文字使用。'},
+ age01:{name:'0–1 岁示意',cat:'安全警示',note:'年龄提示示意，须核实适用标准和正式图稿。'},
+ age03:{name:'0–3 岁示意',cat:'安全警示',note:'年龄提示示意，须核实适用标准和正式图稿。'},
+ age06:{name:'0–6 岁示意',cat:'安全警示',note:'年龄提示示意，须核实适用标准和正式图稿。'},
+ age03red:{name:'0–3 红色示意',cat:'安全警示',note:'年龄提示示意，须核实适用标准和正式图稿。'},
+ food:{name:'食品接触图形',cat:'包装回收',note:'依据欧盟法规附件图形绘制，适用性需核实。',url:foodSource},
+ recycle:{name:'循环箭头示意',cat:'包装回收',note:'通用示意图形，不代表获准使用注册商标。'},
+ triman:{name:'分类投放示意',cat:'包装回收',note:'示意图，正式印刷请使用适用的官方图稿。'},
+ bintri:{name:'分类桶示意',cat:'包装回收',note:'示意图，正式印刷请使用适用的官方图稿。'},
+ jar:{name:'开盖罐示意',cat:'美妆',note:'开封后期限图形示意。',url:cosmeticSource},
+ jar6:{name:'6M 开盖罐',cat:'美妆',note:'月份为示例，请按产品真实资料修改。',url:cosmeticSource},
+ jar12:{name:'12M 开盖罐',cat:'美妆',note:'月份为示例，请按产品真实资料修改。',url:cosmeticSource},
+ jar24:{name:'24M 开盖罐',cat:'美妆',note:'月份为示例，请按产品真实资料修改。',url:cosmeticSource},
+ hourglass:{name:'保质期沙漏示意',cat:'美妆',note:'日期标识示意。',url:cosmeticSource}
+};
+const extraArt={
+ usrep:()=>repArt('US'),eurep:()=>repArt('EU'),ukrep:()=>repArt('UK'),turrep:()=>repArt('TUR'),
+ outlineAlert:()=>'<path d="M50 4 97 92H3Z" fill="none" stroke="black" stroke-width="5"/><path d="M50 30v27" stroke="black" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="72" r="4"/>',
+ age01:()=>ageArt('0–1'),age03:()=>ageArt('0–3'),age06:()=>ageArt('0–6'),age03red:()=>ageArt('0–3',true),
+ food:()=>'<g fill="none" stroke="black" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12h32v25q0 17-16 19-16-2-16-19Zm16 44v27m-13 3q13-5 26 0M62 10v26q0 10 12 10t12-10V10m-12 0v75m-12 0h24"/></g>',
+ recycle:()=>'<g fill="none" stroke="black" stroke-width="8" stroke-linejoin="round"><path d="m30 27 12-19q5-8 10 0l13 22m-8-3 9 5 5-11M75 43l16 27q4 8-6 8H64m6-8-8 8 8 8M40 78H15q-10 0-5-9l15-27m-10 2 12-5 2 12"/></g>',
+ jar:()=>jarArt(''),jar6:()=>jarArt('6'),jar12:()=>jarArt('12'),jar24:()=>jarArt('24'),
+ hourglass:()=>'<path d="M27 9h46v10H27Zm0 72h46v10H27ZM33 19v12l17 19-17 20v11m34-62v12L50 50l17 20v11" fill="none" stroke="black" stroke-width="5"/><path d="m35 79 15-18 15 18Z" fill="black"/>'
+};
+function extraMark(key,w,h){
+ if(!extraArt[key])return '';
+ const vb=['usrep','eurep','ukrep','turrep'].includes(key)?'0 0 100 40':'0 0 100 100';
+ return '<svg width="'+w+'" height="'+h+'" viewBox="'+vb+'" preserveAspectRatio="xMidYMid meet">'+extraArt[key]()+'</svg>';
+}
 function customMark(key,w,h){
  const art={
   ecrep:'<rect x="2" y="2" width="96" height="36" fill="white" stroke="black" stroke-width="3"/><path d="M50 2v36" stroke="black" stroke-width="3"/><g font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><text x="26" y="27">EC</text><text x="75" y="27">REP</text></g>',
@@ -75,8 +116,34 @@ function customMark(key,w,h){
  return '<svg width="'+w+'" height="'+h+'" viewBox="'+vb+'" preserveAspectRatio="xMidYMid meet">'+art[key]+'</svg>';
 }
 function markSvg(key,w,h){
+ if(extraArt[key])return extraMark(key,w,h);
  if(['ecrep','alert','triman','bintri'].includes(key))return customMark(key,w,h);
  const a=markArt[key];return a?'<svg width="'+w+'" height="'+h+'" viewBox="'+a.viewBox+'" preserveAspectRatio="xMidYMid meet">'+a.body+'</svg>':'';
+}
+const quickWarnings={
+ bag:['包装袋窒息','WARNING: To avoid danger of suffocation, keep this bag away from babies and children. Do not use this bag in cribs, beds, carriages, or playpens. This bag is not a toy.'],
+ parts:['小零件','WARNING: CHOKING HAZARD—Small parts. Not for children under 3 yrs.'],
+ battery:['纽扣电池','WARNING: Keep button batteries away from children. If swallowed, seek immediate medical attention.'],
+ electrical:['用电安全','WARNING: Read the instructions before use. Keep away from water and disconnect power before cleaning.'],
+ fragile:['易碎提示','FRAGILE: Handle with care.'],
+ dry:['防潮提示','KEEP DRY: Protect from moisture.']
+};
+function paletteEntries(){
+ return [
+  ...['ecrep','usrep','eurep','ukrep','turrep'].map(k=>[k,extraInfo[k]]),
+  ...Object.entries(markInfo).map(([k,v])=>[k,{...v,cat:'认证与电器'}]),
+  ...Object.entries(extraInfo).filter(([k,v])=>!['ecrep','usrep','eurep','ukrep','turrep'].includes(k))
+ ];
+}
+const paletteCats=['常用','地区代表','认证与电器','安全警示','包装回收','美妆','警示语'];
+const commonMarks=['ecrep','ukrep','ce','ukca','fcc','weee','alert','outlineAlert','food','age03','jar12','recycle'];
+function paletteContent(cat){
+ if(cat==='警示语')return '<div class="lt-preset-grid">'+Object.entries(quickWarnings).map(([k,v])=>'<button data-preset="'+k+'"><strong>'+esc(v[0])+'</strong><small>'+esc(v[1])+'</small></button>').join('')+'</div><p class="lt-palette-note">示例警示语可编辑。多语言组合请使用上方「警示语」。</p>';
+ const entries=paletteEntries(),chosen=cat==='常用'?commonMarks.map(k=>entries.find(([id])=>id===k)).filter(Boolean):entries.filter(([,v])=>v.cat===cat);
+ return '<div class="lt-palette-grid">'+chosen.map(([k,v])=>'<button data-symbol="'+k+'" title="'+esc(v.note)+'"><span>'+markSvg(k,52,34)+'</span><small>'+esc(v.name)+'</small></button>').join('')+'</div>';
+}
+function paletteMarkup(cat='常用',mode='inline'){
+ return '<div class="lt-palette-tabs">'+paletteCats.map(v=>'<button data-mark-cat="'+v+'" data-palette-mode="'+mode+'" class="'+(v===cat?'is-active':'')+'">'+v+'</button>').join('')+'</div><div class="lt-palette-content">'+paletteContent(cat)+'</div>';
 }
 const languages={en:'English',de:'Deutsch',fr:'Français',it:'Italiano',es:'Español',pt:'Português',nl:'Nederlands',pl:'Polski',ja:'日本語',zh:'中文'};
 const warningTexts={
@@ -144,8 +211,8 @@ function renderItem(it,selected,interactive){
     content='<path d="M0 0 L'+end+'" stroke="#111" stroke-width="'+(it.stroke||.45)+'"/>';
     if(interactive)content+='<path d="M0 0 L'+end+'" stroke="transparent" stroke-width="2.4" fill="none" pointer-events="stroke"/>';
     if(selected&&interactive)content+='<path d="M0 0 L'+end+'" stroke="#168461" stroke-width=".7" stroke-dasharray="1 1"/>';
-  }else if(it.type==='symbol' && ['ecrep','alert','triman','bintri'].includes(it.value)){
-    content=customMark(it.value,w,h);
+  }else if(it.type==='symbol' && (!!extraArt[it.value]||['ecrep','alert','triman','bintri'].includes(it.value))){
+    content=extraArt[it.value]?extraMark(it.value,w,h):customMark(it.value,w,h);
   }else if(it.type==='symbol' && markArt[it.value]){content=markSvg(it.value,w,h);
   }else if(it.type==='symbol'){
     const shapes={
@@ -415,7 +482,8 @@ function mount(host){
   '<h2>图层</h2><div class="lt-layers"></div><h2>本地模板</h2><div class="lt-local"></div><button data-act="save">保存当前模板</button></aside>'+
   '<main class="lt-stage"><div class="lt-stage-head"><strong>标签预览</strong><span class="lt-size"></span><button data-act="gallery">返回模板库</button></div>' +
   '<div class="lt-toolbar" aria-label="画布工具"><button data-act="undo">↶ 撤回</button><button data-add="line">╱ 线条</button><button data-add="box">▭ 矩形</button><button data-add="text">T 文字</button><button data-act="symbols">◇ 标志</button><button data-act="warning">△ 警示语</button><button data-act="image">▧ 图片</button><button data-act="package">▣ 包装说明</button><button data-add="barcode">▥ 条码</button><button data-act="qr">▦ 二维码</button><button data-act="size">↔ 调整尺寸</button></div>'+
-  '<div class="lt-quick" aria-label="选中元素工具"><span class="lt-selection">未选中元素</span><label>字号<input data-quick="size" type="number" min="1" max="100" step=".5"></label><label>行距<input data-quick="leading" type="number" min=".8" max="3" step=".1"></label><button data-act="quick-bold">加粗</button><button data-act="layer-up">上一层</button><button data-act="layer-down">下一层</button><button data-act="layer-top">置顶</button><button data-act="layer-bottom">置底</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div>'+
+  '<section class="lt-palette"><div class="lt-palette-head"><strong>标志与警示素材</strong><span>点击即可插入画布</span><button data-act="toggle-palette" aria-expanded="true">收起</button><button data-act="symbols">展开素材库</button></div><div class="lt-palette-body">'+paletteMarkup()+'<div class="lt-quick-warnings"><span>常用警示语</span>'+['bag','parts','battery'].map(k=>'<button data-preset="'+k+'">'+quickWarnings[k][0]+'</button>').join('')+'</div></div></section>'+
+    '<div class="lt-quick" aria-label="选中元素工具"><span class="lt-selection">未选中元素</span><label>字号<input data-quick="size" type="number" min="1" max="100" step=".5"></label><label>行距<input data-quick="leading" type="number" min=".8" max="3" step=".1"></label><button data-act="quick-bold">加粗</button><button data-act="layer-up">上一层</button><button data-act="layer-down">下一层</button><button data-act="layer-top">置顶</button><button data-act="layer-bottom">置底</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div>'+
   '<div class="lt-zoom"><button data-act="minus" aria-label="缩小">−</button><output class="lt-zoom-value">100%</output><button data-act="plus" aria-label="放大">+</button><input class="lt-zoom-range" type="range" min="25" max="400" step="5" value="100" aria-label="画布缩放比例"><button data-act="fit">适应画布</button><small>Ctrl + 滚轮缩放</small></div>'+
   '<div class="lt-canvas" tabindex="0" aria-label="标签画布"></div><p class="lt-hint">点击选中，双击文字直接编辑。拖动四角调整大小，右侧可精确设置毫米和字号。</p><div class="lt-warnings" role="status"></div></main>'+
   '<aside class="lt-panel lt-properties"><div class="lt-tabs" role="tablist"><button data-tab="props">属性</button><button data-tab="pdf">条码合成</button><button data-tab="layers">图层</button><button data-tab="fields">字段</button></div>'+
@@ -476,8 +544,8 @@ function mount(host){
     syncQuick();
     const i=active(),p=q('.lt-props');if(!i){p.innerHTML='<p>请选择元素</p>';return;}
     const number=(key,name,min,max)=>'<label>'+name+'<input data-prop="'+key+'" type="number" value="'+esc(Math.round(i[key]*100)/100)+'" min="'+min+'" max="'+max+'" step=".1"></label>';
-    const info=i.type==='symbol'?markInfo[i.value]:null;
-    p.innerHTML=(info?'<p><strong>'+esc(info.name)+'</strong> · '+esc(info.note)+' <a href="'+info.url+'" target="_blank" rel="noopener noreferrer">查看来源 ↗</a></p>':'')+(['text','barcode','qr'].includes(i.type)?'<label>内容<textarea data-prop="value" rows="3">'+esc(i.value)+'</textarea></label>':'')+
+    const info=i.type==='symbol'?(markInfo[i.value]||extraInfo[i.value]):null;
+    p.innerHTML=(info?'<p><strong>'+esc(info.name)+'</strong> · '+esc(info.note)+(info.url?' <a href="'+info.url+'" target="_blank" rel="noopener noreferrer">查看来源 ↗</a>':'')+'</p>':'')+(['text','barcode','qr'].includes(i.type)?'<label>内容<textarea data-prop="value" rows="3">'+esc(i.value)+'</textarea></label>':'')+
       '<div class="lt-dim">'+number('x','X (mm)',0,doc.w)+number('y','Y (mm)',0,doc.h)+number('w','宽 (mm)',i.type==='line'?.1:1,doc.w)+number('h','高 (mm)',i.type==='line'?.1:1,doc.h)+
       (['text','barcode'].includes(i.type)?number('size','字号 (mm)',1,100):'')+'</div>'+
       (['symbol','image','qr'].includes(i.type)?'<label class="lt-check"><input type="checkbox" data-lock '+(lockRatio?'checked':'')+'> 锁定宽高比</label>':'')+
@@ -487,7 +555,7 @@ function mount(host){
   }
   function layers(){
     const names={text:'文字',barcode:'条形码',box:'矩形',line:'线条',image:'图片',symbol:'标志',qr:'二维码',pdfslot:'PDF 区域'};
-    const markup=doc.items.slice().reverse().map(i=>'<button data-select="'+i.id+'" class="'+(i.id===selected?'is-active':'')+'">'+names[i.type]+' · '+esc(i.type==='image'?'图片':String(({ecrep:'EC REP',alert:'警示三角',triman:'分类回收图示',bintri:'分类桶图示'}[i.value])||i.value||'图形').slice(0,17))+'</button>').join('')||'<p>暂无元素</p>';
+    const markup=doc.items.slice().reverse().map(i=>'<button data-select="'+i.id+'" class="'+(i.id===selected?'is-active':'')+'">'+names[i.type]+' · '+esc(i.type==='image'?'图片':String((extraInfo[i.value]?.name)||i.value||'图形').slice(0,17))+'</button>').join('')||'<p>暂无元素</p>';
     q('.lt-layers').innerHTML=markup;q('.lt-layers-copy').innerHTML=markup;
   }
   function locals(){
@@ -502,10 +570,29 @@ function mount(host){
   function dialog(title,body){const d=q('.lt-editor-dialog');q('.lt-dialog-title').textContent=title;q('.lt-dialog-body').innerHTML=body;d.showModal();}
   function addText(value){remember();const i=element('text',doc.w*.1,doc.h*.1,doc.w*.8,Math.min(12,doc.h*.3),value,3);doc.items.push(i);selected=i.id;render();}
   function symbolPicker(){
-    dialog('标志与合规图形','<p>按实际适用要求选择。图形不会自动证明产品合规。</p><div class="lt-mark-grid">'+Object.entries(markInfo).map(([k,m])=>'<div class="lt-mark-card"><button data-symbol="'+k+'"><span class="lt-mark-preview">'+markSvg(k,80,55)+'</span>'+esc(m.name)+' · 插入</button><small>'+esc(m.note)+'</small><a href="'+m.url+'" target="_blank" rel="noopener noreferrer">来源与适用说明 ↗</a></div>').join('')+'</div><h3>包装提示</h3><div class="lt-symbol-picker">'+[['warning','警示'],['up','向上'],['dry','防潮'],['fragile','易碎'],['rep','REP 字样']].map(([k,v])=>'<button data-symbol="'+k+'">'+v+'</button>').join('')+'</div><button data-act="fcc-id">填写 FCC ID 文本</button>');
+    dialog('标志与警示素材库','<p>点击标志插入。示意图和代表文字框须按实际要求核对，不能作为认证证明。</p><div class="lt-palette-dialog">'+paletteMarkup('常用','dialog')+'</div><button data-act="warning">组合多语言警示语</button>');
+  }
+  function insertSymbol(key){
+    remember();const wide=['ecrep','usrep','eurep','ukrep','turrep'].includes(key);
+    const w=Math.min(wide?22:13,doc.w*.4),h=Math.min(wide?w*.4:13,doc.h*.35);
+    const i=element('symbol',doc.w*.1,doc.h*.1,w,h,key,3);doc.items.push(i);selected=i.id;
+    const d=q('.lt-editor-dialog');if(d.open)d.close();render();switchTab('props');msg('标志已插入，可拖动或在右侧调整尺寸');
+  }
+  function insertPreset(key){
+    const preset=quickWarnings[key];if(!preset)return;
+    remember();const w=doc.w*.88;let size=Math.min(2.8,doc.w/32),h;
+    for(let n=0;n<60;n++){h=wrap(preset[1],w,size,true).length*size*1.2+.5;if(h<=doc.h*.3||size<=1.1)break;size-=.04;}
+    const i=element('text',doc.w*.06,Math.max(0,doc.h-h-doc.h*.04),w,Math.min(h,doc.h),preset[1],size);i.bold=true;doc.items.push(i);selected=i.id;
+    const d=q('.lt-editor-dialog');if(d.open)d.close();render();switchTab('props');msg('警示语已插入，可直接修改');
   }
   function warningPicker(){
-    dialog('组合多语言警示语','<label>提示类型<select class="lt-hazard">'+Object.entries(hazardNames).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><div class="lt-lang-head"><strong>选择语言</strong><button data-act="all-langs">全选 / 清空</button></div><div class="lt-lang-grid">'+Object.entries(languages).map(([k,v])=>'<label><input type="checkbox" data-lang="'+k+'" '+(['en','de','fr'].includes(k)?'checked':'')+'> '+v+'</label>').join('')+'</div><p>示例译文需结合产品风险、年龄和销售地要求核对。插入后每种语言均可独立编辑。</p><button data-act="insert-warnings">插入所选警示语</button>');
+    dialog('组合多语言警示语','<label>提示类型<select class="lt-hazard">'+Object.entries(hazardNames).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><div class="lt-lang-head"><strong>选择语言</strong><button data-act="all-langs">全选 / 清空</button></div><div class="lt-lang-grid">'+Object.entries(languages).map(([k,v])=>'<label><input type="checkbox" data-lang="'+k+'" '+(['en','de','fr'].includes(k)?'checked':'')+'> '+v+'</label>').join('')+'</div><div class="lt-warning-preview" aria-live="polite"></div><p>示例译文需结合产品风险、年龄和销售地要求核对。插入后每种语言均可独立编辑。</p><button data-act="insert-warnings">插入所选警示语</button>');
+    warningPreview();
+  }
+  function warningPreview(){
+    const box=q('.lt-warning-preview'),hazard=q('.lt-hazard')?.value;if(!box||!hazard)return;
+    const langs=Array.from(host.querySelectorAll('[data-lang]:checked'),e=>e.dataset.lang);
+    box.innerHTML=langs.map(k=>'<div><strong>'+esc(languages[k])+'</strong><p>'+esc(warningTexts[hazard][k])+'</p></div>').join('')||'<p>请选择语言以预览。</p>';
   }
   function insertWarnings(){
     const hazard=q('.lt-hazard').value,langs=Array.from(host.querySelectorAll('[data-lang]:checked'),e=>e.dataset.lang);
@@ -567,6 +654,7 @@ function mount(host){
   });
   host.addEventListener('change',e=>{
     const el=e.target;
+    if(el.matches('.lt-hazard,[data-lang]')){warningPreview();return;}
     if(el.dataset.quick&&active()){
       if(editing&&JSON.stringify(editing.before)!==JSON.stringify(doc)){history.push(editing.before);if(history.length>40)history.shift();}
       editing=null;properties();return;
@@ -600,7 +688,12 @@ function mount(host){
   host.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||!host.contains(b))return;
     if(b.dataset.tab){switchTab(b.dataset.tab);return;}
-    if(b.dataset.symbol){remember();const i=element('symbol',doc.w*.1,doc.h*.1,Math.min(12,doc.w*.3),Math.min(12,doc.h*.3),b.dataset.symbol,3);doc.items.push(i);selected=i.id;q('.lt-editor-dialog').close();render();return;}
+    if(b.dataset.markCat){
+      const scope=b.dataset.paletteMode==='dialog'?q('.lt-palette-dialog'):q('.lt-palette-body');
+      if(scope){scope.querySelectorAll('[data-mark-cat]').forEach(x=>x.classList.toggle('is-active',x===b));scope.querySelector('.lt-palette-content').innerHTML=paletteContent(b.dataset.markCat);}return;
+    }
+    if(b.dataset.symbol){insertSymbol(b.dataset.symbol);return;}
+    if(b.dataset.preset){insertPreset(b.dataset.preset);return;}
     if(b.dataset.peek!==undefined){
       const d=makeTemplate(+b.dataset.peek),dialog=q('.lt-preview');
       q('.lt-preview').dataset.template=String(b.dataset.peek);q('.lt-preview-title').textContent=d.name+' · '+d.w+' × '+d.h+' mm';
@@ -638,9 +731,10 @@ function mount(host){
     if(act==='compose'){composePdf();return;}
     if(act==='exit-focus'){q('.label-tool').classList.remove('is-focus');zoom=100;canvas();q('.lt-gallery').scrollIntoView({block:'start'});return;}
     if(act==='close-dialog'){q('.lt-editor-dialog').close();return;}
+    if(act==='toggle-palette'){const body=q('.lt-palette-body');body.hidden=!body.hidden;b.textContent=body.hidden?'展开':'收起';b.setAttribute('aria-expanded',String(!body.hidden));return;}
     if(act==='symbols'){symbolPicker();return;}
     if(act==='warning'){warningPicker();return;}
-    if(act==='all-langs'){const list=Array.from(host.querySelectorAll('[data-lang]')),check=list.some(e=>!e.checked);list.forEach(e=>e.checked=check);return;}
+    if(act==='all-langs'){const list=Array.from(host.querySelectorAll('[data-lang]')),check=list.some(e=>!e.checked);list.forEach(e=>e.checked=check);warningPreview();return;}
     if(act==='insert-warnings'){insertWarnings();return;}
     if(act==='fcc-id'){dialog('填写真实 FCC ID','<label>FCC ID<input id="lt-fcc-id" placeholder="输入产品实际编号" maxlength="40"></label><p>仅用于具有相应认证编号的设备。</p><button data-act="insert-fcc">插入编号</button>');return;}
     if(act==='insert-fcc'){const v=q('#lt-fcc-id').value.trim();if(!v)return;q('.lt-editor-dialog').close();addText('FCC ID: '+v);return;}
