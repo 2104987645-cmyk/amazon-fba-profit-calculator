@@ -93,7 +93,7 @@ function warningBlock(hazard,langs){return langs.filter(k=>warningTexts[hazard]?
 function renderItem(it,selected,interactive){
   const {x,y,w,h}=it;let content='';
   if(it.type==='text'){
-    const size=clamp(it.size,1,20), lines=wrap(it.value,w,size,it.bold),lineHeight=size*1.2;
+    const size=clamp(it.size,1,100), lines=wrap(it.value,w,size,it.bold),lineHeight=size*1.2;
     content='<svg x="0" y="0" width="'+w+'" height="'+h+'" overflow="hidden"><text fill="#111" font-family="Arial, Noto Sans CJK SC, sans-serif" font-size="'+size+'" font-weight="'+(it.bold?700:400)+'">'+lines.map((line,i)=>'<tspan x="0" y="'+(size+i*lineHeight)+'">'+esc(line)+'</tspan>').join('')+'</text></svg>';
   }else if(it.type==='barcode'){
     const pattern=code128(it.value);
@@ -128,8 +128,13 @@ function renderItem(it,selected,interactive){
 
   return '<g '+(interactive?'data-id="'+it.id+'" ':'')+'transform="translate('+x+' '+y+')">'+content+boxHit+border+'</g>';
 }
-function svg(doc,selected,interactive){
-  return '<svg xmlns="http://www.w3.org/2000/svg" '+(interactive?'class="lt-svg" ':'')+'width="'+doc.w+'mm" height="'+doc.h+'mm" viewBox="0 0 '+doc.w+' '+doc.h+'"><rect width="100%" height="100%" fill="white"/>'+doc.items.map(it=>renderItem(it,it.id===selected,interactive)).join('')+'</svg>';
+function resizeOverlay(doc,selected,handle){
+  const i=doc.items.find(v=>v.id===selected);if(!i||i.type==='line')return '';
+  const r=handle||1,points=[['nw',i.x,i.y],['ne',i.x+i.w,i.y],['sw',i.x,i.y+i.h],['se',i.x+i.w,i.y+i.h]];
+  return '<g class="lt-resize-overlay">'+points.map(([k,x,y])=>'<g data-resize="'+k+'" class="lt-handle lt-handle-'+k+'"><rect x="'+(x-r*1.8)+'" y="'+(y-r*1.8)+'" width="'+(r*3.6)+'" height="'+(r*3.6)+'" fill="transparent"/><rect x="'+(x-r)+'" y="'+(y-r)+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="white" stroke="#168461" stroke-width="'+r*.45+'" pointer-events="none"/></g>').join('')+'</g>';
+}
+function svg(doc,selected,interactive,handle){
+  return '<svg xmlns="http://www.w3.org/2000/svg" '+(interactive?'class="lt-svg" ':'')+'width="'+doc.w+'mm" height="'+doc.h+'mm" viewBox="0 0 '+doc.w+' '+doc.h+'"><rect width="100%" height="100%" fill="white"/>'+doc.items.map(it=>renderItem(it,it.id===selected,interactive)).join('')+(interactive?resizeOverlay(doc,selected,handle):'')+'</svg>';
 }
 const fieldNames={
  title:'标签标题', product:'Product name',model:'Model',brand:'Brand',manufacturer:'Manufacturer',address:'Address',
@@ -309,7 +314,7 @@ function warnings(doc){
   return [...new Set(out)];
 }
 function mount(host){
-  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,zoom=100,category='全部',query='',limit=6,editing=null;
+  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=100,category='全部',query='',limit=6,editing=null;
   let saved=[];try{saved=JSON.parse(localStorage.getItem('label-tool-templates')||'[]');if(!Array.isArray(saved))saved=[];}catch(_){}
   const cats=['全部',...new Set(catalog.map(c=>c[0]))];
   host.innerHTML='<section class="label-tool"><header class="lt-header"><div><p>LABEL STUDIO</p><h1>标签合成工具</h1><span>选择模板，填写信息，按实际尺寸预览与打印</span></div></header>'+
@@ -323,7 +328,7 @@ function mount(host){
   '<main class="lt-stage"><div class="lt-stage-head"><strong>标签预览</strong><span class="lt-size"></span><button data-act="gallery">返回模板库</button></div>' +
   '<div class="lt-toolbar" aria-label="画布工具"><button data-act="undo">↶ 撤回</button><button data-add="line">╱ 线条</button><button data-add="box">▭ 矩形</button><button data-add="text">T 文字</button><button data-act="symbols">◇ 标志</button><button data-act="warning">△ 警示语</button><button data-act="image">▧ 图片</button><button data-act="package">▣ 包装说明</button><button data-add="barcode">▥ 条码</button><button data-act="size">↔ 调整尺寸</button></div>'+
   '<div class="lt-zoom"><button data-act="minus" aria-label="缩小">−</button><output class="lt-zoom-value">100%</output><button data-act="plus" aria-label="放大">+</button><input class="lt-zoom-range" type="range" min="25" max="400" step="5" value="100" aria-label="画布缩放比例"><button data-act="fit">适应画布</button><small>Ctrl + 滚轮缩放</small></div>'+
-  '<div class="lt-canvas" tabindex="0" aria-label="标签画布"></div><p class="lt-hint">点击元素选中并拖动。放大仅影响预览，不改变打印尺寸。</p><div class="lt-warnings" role="status"></div></main>'+
+  '<div class="lt-canvas" tabindex="0" aria-label="标签画布"></div><p class="lt-hint">点击选中，双击文字直接编辑。拖动四角调整大小，右侧可精确设置毫米和字号。</p><div class="lt-warnings" role="status"></div></main>'+
   '<aside class="lt-panel lt-properties"><h2>填写模板信息</h2><div class="lt-fields"></div><button data-act="arrange">自动排版</button><h2>元素属性</h2><div class="lt-props"></div>'+
   '<div class="lt-actions"><button data-act="undo">撤回</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div><div class="lt-focus-layers"><h2>图层</h2><div class="lt-layers-copy"></div></div></aside></div>'+
   '<section class="lt-output"><div><h2>打印与导出</h2><p>打印选择实际大小 / 100%，关闭页眉页脚。标志和标签内容需按产品及销售地核实。</p></div>'+
@@ -344,10 +349,13 @@ function mount(host){
     q('.lt-more').textContent='查看更多模板（'+Math.max(0,matches.length-limit)+'）';
   }
   function canvas(){
+    if(inline)return;
     const stage=q('.lt-canvas'),base=3.77952756;
     const fit=Math.max(.1,Math.min(3,(stage.clientWidth-36)/(doc.w*base),Math.max(200,stage.clientHeight-36)/(doc.h*base)));
     q('.lt-sheet').style.width=(doc.w*base*fit*zoom/100)+'px';
-    q('.lt-sheet').innerHTML=svg(doc,selected,true);
+    const sheet=q('.lt-sheet');
+    const pxPerMm=Math.max(1,parseFloat(sheet.style.width)/doc.w);
+    sheet.innerHTML=svg(doc,selected,true,5/pxPerMm);
     q('.lt-name').value=doc.name;
     q('.lt-size').textContent=doc.w+' × '+doc.h+' mm';
     q('.lt-zoom-value').textContent=zoom+'%';
@@ -367,7 +375,9 @@ function mount(host){
     const info=i.type==='symbol'?markInfo[i.value]:null;
     p.innerHTML=(info?'<p><strong>'+esc(info.name)+'</strong> · '+esc(info.note)+' <a href="'+info.url+'" target="_blank" rel="noopener noreferrer">查看来源 ↗</a></p>':'')+(['text','barcode'].includes(i.type)?'<label>内容<textarea data-prop="value" rows="3">'+esc(i.value)+'</textarea></label>':'')+
       '<div class="lt-dim">'+number('x','X (mm)',0,doc.w)+number('y','Y (mm)',0,doc.h)+number('w','宽 (mm)',i.type==='line'?.1:1,doc.w)+number('h','高 (mm)',i.type==='line'?.1:1,doc.h)+
-      (['text','barcode'].includes(i.type)?number('size','字号 (mm)',1,20):'')+'</div>'+
+      (['text','barcode'].includes(i.type)?number('size','字号 (mm)',1,100):'')+'</div>'+
+      (['symbol','image'].includes(i.type)?'<label class="lt-check"><input type="checkbox" data-lock '+(lockRatio?'checked':'')+'> 锁定宽高比</label>':'')+
+      (i.type==='text'?'<div class="lt-font-tools"><button data-act="font-minus">字号 −</button><button data-act="font-plus">字号 +</button></div>':'')+
       (i.type==='line'?'<label>方向<select data-line-axis><option value="horizontal" '+(i.axis!=='vertical'?'selected':'')+'>水平</option><option value="vertical" '+(i.axis==='vertical'?'selected':'')+'>垂直</option></select></label>':'')+
       (i.type==='text'?'<button data-act="edit-text">单独编辑文字</button><label class="lt-check"><input data-prop="bold" type="checkbox" '+(i.bold?'checked':'')+'> 加粗</label>':'');
   }
@@ -408,6 +418,7 @@ function mount(host){
     q('.lt-editor-dialog').close();render();msg('警示语已插入画布底部，请调整位置避免与其他元素重叠');
   }
   function setZoom(value,clientX,clientY){
+    if(inline)finishInline(true);
     const stage=q('.lt-canvas'),sheet=q('.lt-sheet'),before=sheet.getBoundingClientRect(),r=stage.getBoundingClientRect();
     const x=clientX??(r.left+r.width/2),y=clientY??(r.top+r.height/2);
     const fx=before.width?(x-before.left)/before.width:.5,fy=before.height?(y-before.top)/before.height:.5;
@@ -422,6 +433,23 @@ function mount(host){
   });
   host.addEventListener('input',e=>{
     const el=e.target;
+    if(el.matches('[data-prop][type=number]')&&active()){
+      const i=active(),k=el.dataset.prop;if(el.value===''||!Number.isFinite(+el.value))return;
+      const original=editing?.before.items.find(v=>v.id===i.id)||i;
+      if(k==='size')i.size=clamp(el.value,1,100);
+      else if(k==='w'||k==='h'){
+        const value=clamp(el.value,i.type==='line'?.1:1,k==='w'?doc.w:doc.h);
+        i[k]=value;
+        if(lockRatio&&['symbol','image'].includes(i.type)){
+          const ratio=original.w/original.h;
+          if(k==='w'){i.w=Math.min(value,doc.w-i.x,(doc.h-i.y)*ratio);i.h=i.w/ratio;}
+          else{i.h=Math.min(value,doc.h-i.y,(doc.w-i.x)/ratio);i.w=i.h*ratio;}
+          const other=k==='w'?'h':'w',otherInput=q('[data-prop="'+other+'"]');
+          if(otherInput)otherInput.value=Math.round(i[other]*100)/100;
+        }
+      }else if(k==='x'||k==='y')i[k]=+el.value;
+      fitItem(i);canvas();return;
+    }
     if(el.matches('.lt-name')){doc.name=el.value;return;}
     if(el.matches('.lt-zoom-range')){setZoom(+el.value);return;}
     if(el.matches('.lt-search')){query=el.value;limit=6;gallery();return;}
@@ -430,6 +458,7 @@ function mount(host){
   });
   host.addEventListener('change',e=>{
     const el=e.target;
+    if(el.matches('[data-lock]')){lockRatio=el.checked;return;}
     if(el.matches('[data-line-axis]')&&active()){
       remember();const i=active();if(i.axis!==el.value){const length=Math.max(i.w,i.h);i.axis=el.value;i.w=i.axis==='vertical'?.1:length;i.h=i.axis==='vertical'?length:.1;fitItem(i);}canvas();properties();return;
     }
@@ -446,7 +475,7 @@ function mount(host){
     if(el.dataset.prop&&active()){
       const i=active(),key=el.dataset.prop;
       if(key==='bold')i.bold=el.checked;
-      else if(key!=='value')i[key]=key==='size'?clamp(el.value,1,20):+el.value;
+      else if(key!=='value'&&el.type!=='number')i[key]=+el.value;
       fitItem(i);
     }
     if(el.dataset.field){canvas();properties();layers();return;}
@@ -479,7 +508,8 @@ function mount(host){
     if(act==='package'){addText('Packaging instructions: ');return;}
     if(act==='size'){dialog('标签尺寸（mm）','<div class="lt-dim"><label>宽<input id="lt-new-w" type="number" min="10" max="300" value="'+doc.w+'"></label><label>高<input id="lt-new-h" type="number" min="10" max="300" value="'+doc.h+'"></label></div><button data-act="apply-size">应用尺寸</button>');return;}
     if(act==='apply-size'){remember();doc.w=clamp(q('#lt-new-w').value,10,300);doc.h=clamp(q('#lt-new-h').value,10,300);doc.items.forEach(fitItem);q('.lt-editor-dialog').close();render();return;}
-    if(act==='edit-text'&&i?.type==='text'){dialog('编辑文字','<textarea id="lt-edit-value" rows="5">'+esc(i.value)+'</textarea><button data-act="apply-text">应用文字</button>');return;}
+    if((act==='font-plus'||act==='font-minus')&&i?.type==='text'){remember();i.size=clamp(i.size+(act==='font-plus'?.5:-.5),1,100);canvas();properties();return;}
+    if(act==='edit-text'&&i?.type==='text'){editInline(i);return;}
     if(act==='apply-text'&&i){remember();i.value=q('#lt-edit-value').value;if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;q('.lt-editor-dialog').close();render();return;}
     if(act==='edit-preview'){const d=q('.lt-preview');remember();doc=makeTemplate(+d.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;d.close();render();focusEditor();return;}
     if(act==='close-preview'){q('.lt-preview').close();return;}
@@ -534,20 +564,72 @@ function mount(host){
     if(e.key==='0'){e.preventDefault();zoom=100;canvas();stage.scrollTo(0,0);}
   });
   function point(e){const s=q('.lt-sheet svg'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse());}
-  stage.addEventListener('dblclick',e=>{
-    const i=active();if(!i||i.type!=='text')return;
-    dialog('编辑文字','<textarea id="lt-edit-value" rows="5">'+esc(i.value)+'</textarea><button data-act="apply-text">应用文字</button>');
-  });
+  function finishInline(commit){
+    if(!inline)return;
+    const {el,id,before}=inline;inline=null;
+    const i=doc.items.find(v=>v.id===id);
+    if(commit&&i&&el.value!==i.value){
+      history.push(before);if(history.length>40)history.shift();
+      i.value=el.value;if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;
+    }
+    el.remove();render();
+  }
+  function editInline(i){
+    if(!i||!['text','barcode'].includes(i.type))return;
+    if(inline)finishInline(true);
+    const sheet=q('.lt-sheet'),scale=sheet.getBoundingClientRect().width/doc.w;
+    const el=document.createElement('textarea');el.className='lt-inline-editor';el.value=i.value;
+    el.setAttribute('aria-label','直接编辑画布文字');
+    Object.assign(el.style,{left:i.x*scale+'px',top:i.y*scale+'px',width:Math.max(70,i.w*scale)+'px',
+      height:Math.max(34,i.h*scale)+'px',fontSize:Math.max(12,i.size*scale)+'px',fontWeight:i.bold?'700':'400'});
+    inline={el,id:i.id,before:copy(doc)};sheet.append(el);
+    el.addEventListener('blur',()=>finishInline(true),{once:true});
+    el.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.preventDefault();finishInline(false);}
+      if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();finishInline(true);}
+    });
+    el.focus();el.select();
+  }
   stage.addEventListener('pointerdown',e=>{
-    const g=e.target.closest('[data-id]');if(!g)return;
-    selected=+g.dataset.id;const i=active();if(!i)return;
-    const p=point(e);drag={id:i.id,px:p.x,py:p.y,x:i.x,y:i.y,moved:false};stage.setPointerCapture(e.pointerId);canvas();properties();layers();e.preventDefault();
+    if(inline||e.button!==0)return;
+    const handle=e.target.closest('[data-resize]'),g=e.target.closest('[data-id]');
+    if(handle&&active()){
+      const i=active(),p=point(e);
+      drag={mode:'resize',id:i.id,corner:handle.dataset.resize,original:copy(i),px:p.x,py:p.y,moved:false};
+      stage.setPointerCapture(e.pointerId);e.preventDefault();return;
+    }
+    if(!g){lastClick=null;return;}
+    const id=+g.dataset.id,i=doc.items.find(v=>v.id===id);if(!i)return;
+    const now=Date.now(),p=point(e);
+    if(lastClick&&lastClick.id===id&&now-lastClick.time<400&&Math.abs(p.x-lastClick.x)+Math.abs(p.y-lastClick.y)<2&&['text','barcode'].includes(i.type)){
+      selected=id;lastClick=null;canvas();properties();layers();editInline(i);e.preventDefault();return;
+    }
+    lastClick={id,time:now,x:p.x,y:p.y};selected=id;
+    drag={mode:'move',id,px:p.x,py:p.y,x:i.x,y:i.y,moved:false};
+    stage.setPointerCapture(e.pointerId);canvas();properties();layers();e.preventDefault();
   });
   stage.addEventListener('pointermove',e=>{
     if(!drag)return;const i=doc.items.find(x=>x.id===drag.id),p=point(e);if(!i)return;
-    if(!drag.moved&&Math.abs(p.x-drag.px)+Math.abs(p.y-drag.py)<.3)return;
-    if(!drag.moved){remember();drag.moved=true;}
-    i.x=drag.x+p.x-drag.px;i.y=drag.y+p.y-drag.py;fitItem(i);canvas();
+    const dx=p.x-drag.px,dy=p.y-drag.py;
+    if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<.2)return;
+    if(!drag.moved){remember();drag.moved=true;lastClick=null;}
+    if(drag.mode==='resize'){
+      const o=drag.original,west=drag.corner.includes('w'),north=drag.corner.includes('n');
+      const anchorX=west?o.x+o.w:o.x,anchorY=north?o.y+o.h:o.y;
+      let w=Math.max(1,o.w+(west?-dx:dx)),h=Math.max(1,o.h+(north?-dy:dy));
+      const proportional=['text','symbol','image','barcode'].includes(i.type)&&!e.shiftKey&&(i.type==='text'||i.type==='barcode'||lockRatio);
+      if(proportional){
+        const scale=Math.max(.1,Math.abs(dx/o.w)>Math.abs(dy/o.h)?w/o.w:h/o.h);
+        const maxScale=Math.min((west?anchorX:doc.w-anchorX)/o.w,(north?anchorY:doc.h-anchorY)/o.h,i.type==='text'?100/o.size:Infinity);
+        const factor=Math.max(.01,Math.min(scale,maxScale));
+        w=o.w*factor;h=o.h*factor;
+        if(i.type==='text')i.size=clamp(o.size*factor,1,100);
+      }else{
+        w=Math.min(w,west?anchorX:doc.w-anchorX);h=Math.min(h,north?anchorY:doc.h-anchorY);
+      }
+      i.w=w;i.h=h;i.x=west?anchorX-w:anchorX;i.y=north?anchorY-h:anchorY;fitItem(i);
+    }else{i.x=drag.x+dx;i.y=drag.y+dy;fitItem(i);}
+    canvas();
   });
   const end=()=>{if(drag){drag=null;properties();layers();}};
   stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
@@ -559,5 +641,6 @@ function mount(host){
 root.LabelTool={mount,code128,makeTemplate,catalog,svg,warnings};
 if(typeof module==='object'&&module.exports)module.exports=root.LabelTool;
 })(typeof window!=='undefined'?window:globalThis);
+
 
 
