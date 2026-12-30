@@ -132,3 +132,13 @@
 .lt-lang-head{justify-content:space-between}
 .lt-dialog-body select{padding:8px;border:1px solid #cbd9ce;border-radius:7px;font:inherit;background:white}
 .lt-dialog-body h3{font-size:15px;margin:2px 0}
+
+
+/* Direct canvas editing */
+.lt-sheet{position:relative}
+.lt-handle-nw,.lt-handle-se{cursor:nwse-resize}
+.lt-handle-ne,.lt-handle-sw{cursor:nesw-resize}
+.lt-resize-overlay .lt-handle{touch-action:none}
+.label-tool .lt-inline-editor{position:absolute;z-index:3;box-sizing:border-box;resize:none;margin:0;padding:0;border:1px solid #168461;border-radius:0;background:#fff;color:#111;font-family:Arial, "Noto Sans CJK SC", sans-serif;line-height:1.2;outline:2px solid #b5dec7;overflow:auto}
+.lt-font-tools{display:flex;gap:6px}
+.lt-font-tools button{flex:1}
