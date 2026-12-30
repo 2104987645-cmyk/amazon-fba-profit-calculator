@@ -933,7 +933,7 @@ function mount(host){
   }
   function locals(){
     const count=galleryCols(), shown=localExpanded?saved:saved.slice(0,count);
-    q('.lt-local-cards').innerHTML=shown.map((d,n)=>'<div class="lt-card-wrap"><button type="button" class="lt-card" data-load="'+n+'">'+localThumbnail(d)+'<strong>'+esc(d?.name||'未命名模板')+'</strong><small>本地模板 · '+esc(String(d?.w||''))+' × '+esc(String(d?.h||''))+' mm</small></button><button type="button" class="lt-peek" data-peek-local="'+n+'" aria-label="放大预览 '+esc(d?.name||'本地模板')+'">放大</button></div>').join('')||'<p class="lt-empty">还没有本地模板，编辑后可另存模板。</p>';
+    q('.lt-local-cards').innerHTML=shown.map((d,n)=>'<div class="lt-card-wrap"><button type="button" class="lt-card" data-load="'+n+'">'+localThumbnail(d)+'<strong>'+esc(d?.name||'未命名模板')+'</strong><small>本地模板 · '+esc(String(d?.w||''))+' × '+esc(String(d?.h||''))+' mm</small></button><button type="button" class="lt-peek" data-peek-local="'+n+'" aria-label="放大预览 '+esc(d?.name||'本地模板')+'">放大</button><button type="button" class="lt-delete-local" data-delete-local="'+n+'" aria-label="删除 '+esc(d?.name||'本地模板')+'">删除</button></div>').join('')||'<p class="lt-empty">还没有本地模板，编辑后可另存模板。</p>';
     const toggle=q('[data-act="more-local"]');toggle.hidden=saved.length<=count;toggle.textContent=localExpanded?'收起':'展开更多（'+Math.max(0,saved.length-count)+'）';toggle.setAttribute('aria-expanded',String(localExpanded));
     q('.lt-local').innerHTML=saved.map((d,n)=>'<button data-load="'+n+'">'+esc(d.name)+'</button>').join('')||'<p>保存在当前浏览器</p>';
   }
@@ -1100,6 +1100,13 @@ function mount(host){
     if(b.dataset.removeId!==undefined){removeItem(+b.dataset.removeId);return;}
     if(b.dataset.symbol){insertSymbol(b.dataset.symbol);return;}
     if(b.dataset.preset){insertPreset(b.dataset.preset);return;}
+    if(b.dataset.deleteLocal!==undefined){
+      const n=Number(b.dataset.deleteLocal),item=saved[n];if(!item)return;
+      if(!window.confirm('确定删除本地模板「'+(item.name||'未命名模板')+'」？此操作无法撤销。'))return;
+      const remaining=saved.filter((_,i)=>i!==n);
+      try{localStorage.setItem('label-tool-templates',JSON.stringify(remaining));saved=remaining;locals();msg('本地模板已删除');}
+      catch(_){msg('删除失败，浏览器本地存储不可用。');}return;
+    }
     if(b.dataset.peekLocal!==undefined){
       try{const n=+b.dataset.peekLocal,d=restoreTemplate(saved[n]),dialog=q('.lt-preview');
         delete dialog.dataset.template;dialog.dataset.local=String(n);
