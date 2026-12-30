@@ -262,3 +262,21 @@
  .label-tool.is-focus .lt-canvas{height:clamp(260px,55dvh,650px)}
  .label-tool .lt-workspace{padding:8px}
 }
+
+
+/* Let the editor page handle normal vertical scrolling. */
+html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
+.label-tool.is-focus{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;scroll-behavior:auto}
+.label-tool.is-focus .lt-canvas{height:auto;min-height:0;max-height:none;overflow:visible;overscroll-behavior:auto;touch-action:pan-y}
+.label-tool.is-focus .lt-workspace{min-height:clamp(300px,60dvh,1100px)}
+.label-tool.is-focus .lt-canvas.is-zoomed{max-height:75dvh;overflow:auto;overscroll-behavior:auto}
+.label-tool.is-focus .lt-canvas.is-zoomed .lt-workspace{min-height:0}
+.label-tool.is-focus .lt-sheet>svg{touch-action:pan-y}
+.label-tool.is-focus .lt-canvas.pan-mode,.label-tool.is-focus .lt-canvas.can-pan,.label-tool.is-focus .lt-canvas.is-panning,
+.label-tool.is-focus .lt-canvas.pan-mode svg,.label-tool.is-focus .lt-canvas.can-pan svg{touch-action:none}
+.label-tool.is-focus .lt-properties{max-height:none;overflow:visible;grid-column:auto}
+.label-tool.is-focus .lt-fields,.label-tool.is-focus .lt-layers-copy{max-height:none;overflow:visible}
+@media(max-width:760px){
+ .label-tool.is-focus .lt-properties{grid-column:auto}
+ .label-tool.is-focus .lt-workspace{min-height:clamp(240px,48dvh,650px)}
+}
