@@ -63,7 +63,19 @@ const markInfo={
  weee:{name:'WEEE 垃圾桶',note:'用于需单独收集的电气电子设备。日期标识等要求需另行核实。图形依据英国法规附图描绘。',url:'https://www.legislation.gov.uk/uksi/2006/3289/pdfs/uksi_20063289_en.pdf'},
  fcc:{name:'FCC SDoC',note:'SDoC 图形为自愿使用。认证设备的 FCC ID 需单独填写真实编号。图形依据法规附图描绘。',url:'https://www.govinfo.gov/content/pkg/CFR-2025-title47-vol1/pdf/CFR-2025-title47-vol1-sec2-1074.pdf'}
 };
+function customMark(key,w,h){
+ const art={
+  ecrep:'<rect x="2" y="2" width="96" height="36" fill="white" stroke="black" stroke-width="3"/><path d="M50 2v36" stroke="black" stroke-width="3"/><g font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle"><text x="26" y="27">EC</text><text x="75" y="27">REP</text></g>',
+  alert:'<path d="M50 2 98 90H2Z" fill="black"/><path d="M50 27v31" stroke="white" stroke-width="10" stroke-linecap="round"/><circle cx="50" cy="73" r="5" fill="white"/>',
+  triman:'<path d="M47 8a42 42 0 0 0-34 68l9-7-17 3 3-18M57 92a42 42 0 0 0 32-68l-9 7 17-3-3 18" fill="none" stroke="black" stroke-width="6" stroke-linejoin="round"/><circle cx="51" cy="24" r="9"/><path d="M48 37 37 57l-13 8m25-26 16 13 15-8M47 44l9 23-12 18m12-18 15 15" fill="none" stroke="black" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>',
+  bintri:'<path d="M18 24h64l-6 65H24Z M12 17h76M35 17l3-8h24l3 8" fill="none" stroke="black" stroke-width="5" stroke-linejoin="round"/><g font-family="Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle"><text x="50" y="43">BAC</text><text x="50" y="59">DE</text><text x="50" y="75">TRI</text></g>'
+ };
+ if(!art[key])return '';
+ const vb=key==='ecrep'?'0 0 100 40':key==='alert'?'0 0 100 92':'0 0 100 100';
+ return '<svg width="'+w+'" height="'+h+'" viewBox="'+vb+'" preserveAspectRatio="xMidYMid meet">'+art[key]+'</svg>';
+}
 function markSvg(key,w,h){
+ if(['ecrep','alert','triman','bintri'].includes(key))return customMark(key,w,h);
  const a=markArt[key];return a?'<svg width="'+w+'" height="'+h+'" viewBox="'+a.viewBox+'" preserveAspectRatio="xMidYMid meet">'+a.body+'</svg>':'';
 }
 const languages={en:'English',de:'Deutsch',fr:'Français',it:'Italiano',es:'Español',pt:'Português',nl:'Nederlands',pl:'Polski',ja:'日本語',zh:'中文'};
@@ -109,7 +121,7 @@ function renderItem(it,selected,interactive){
   const {x,y,w,h}=it;let content='';
   if(it.type==='text'){
     const size=clamp(it.size,1,100), lines=wrap(it.value,w,size,it.bold),lineHeight=size*clamp(it.leading||1.2,.8,3);
-    content='<svg x="0" y="0" width="'+w+'" height="'+h+'" overflow="hidden"><text fill="#111" font-family="Arial, Noto Sans CJK SC, sans-serif" font-size="'+size+'" font-weight="'+(it.bold?700:400)+'">'+lines.map((line,i)=>'<tspan x="0" y="'+(size+i*lineHeight)+'">'+esc(line)+'</tspan>').join('')+'</text></svg>';
+    content='<svg x="0" y="0" width="'+w+'" height="'+h+'" overflow="hidden"><text fill="#111" font-family="Arial, Noto Sans CJK SC, sans-serif" font-size="'+size+'" font-weight="'+(it.bold?700:400)+'" '+(it.role==='special-origin'?'text-anchor="end"':'')+'>'+lines.map((line,i)=>'<tspan x="'+(it.role==='special-origin'?w:0)+'" y="'+(size+i*lineHeight)+'">'+esc(line)+'</tspan>').join('')+'</text></svg>';
   }else if(it.type==='barcode'){
     const pattern=code128(it.value);
     if(pattern){
@@ -132,6 +144,8 @@ function renderItem(it,selected,interactive){
     content='<path d="M0 0 L'+end+'" stroke="#111" stroke-width="'+(it.stroke||.45)+'"/>';
     if(interactive)content+='<path d="M0 0 L'+end+'" stroke="transparent" stroke-width="2.4" fill="none" pointer-events="stroke"/>';
     if(selected&&interactive)content+='<path d="M0 0 L'+end+'" stroke="#168461" stroke-width=".7" stroke-dasharray="1 1"/>';
+  }else if(it.type==='symbol' && ['ecrep','alert','triman','bintri'].includes(it.value)){
+    content=customMark(it.value,w,h);
   }else if(it.type==='symbol' && markArt[it.value]){content=markSvg(it.value,w,h);
   }else if(it.type==='symbol'){
     const shapes={
@@ -227,7 +241,10 @@ const advanced=[
  ['欧盟电子设备追踪',100,150,'manufacturer address email product serial batch date eu',['ce','weee'],'battery',['en','de','fr','it','es','pt']]
 ];
 for(const a of advanced)catalog.push(['多国组合',a[0],a[1],a[2],a[3]]);
+const specialIndex=catalog.length;
+catalog.push(['包装与物流','速卖通包装标签 · 双列表格',100,100,'manufacturer address email product batch serial eu date warning origin']);
 function makeTemplate(index){
+  if(index===specialIndex)return makeSpecial();
   const [category,name,w,h,keys]=catalog[index]||catalog[0];
   const doc={templateId:index,category,name,w,h,items:[]};
   const list=keys.split(' '), barcode=list.includes('fnsku')||(category==='包装与物流'&&list.includes('sku')&&index!==27);
@@ -254,6 +271,55 @@ function makeTemplate(index){
     }
   }
   arrange(doc);return doc;
+}
+function makeSpecial(){
+  const doc={templateId:specialIndex,category:'包装与物流',name:'速卖通包装标签 · 双列表格',w:100,h:100,special:true,table:true,items:[]};
+  const labels=['Manufacturer','Manufacturer Address','Manufacturer E-mail','Product name','Batch Number','Serial Number:','EC REP','Date of production'];
+  const keys=['manufacturer','address','email','product','batch','serial','eu','date'];
+  const values=['Shandong Tunan Energy Storage Technology Co., Ltd','No. 103, Southwest of Binshi Road, Lizhe Sub-district, Economic and Technological Development Zone, Binzhou City, Shandong Province','mochenxiluo@163.com','DIY BOX','DIY BOX','DIY BOX','Name: E-CrossStu GmbH\nAddress: Mainzer Landstr.69, 60329 Frankfurt am Main, Hessen, DE (Germany)\nEmail: E-CrossStu@web.de','2025/8/1'];
+  const box=element('box',0,0,1,1,'',1);box.role='special-frame';doc.items.push(box);
+  const split=element('line',0,0,.1,1,'',1);split.axis='vertical';split.role='special-split';doc.items.push(split);
+  labels.forEach((label,row)=>{
+    if(row){const line=element('line',0,0,1,.1,'',1);line.axis='horizontal';line.role='special-rule';line.row=row;doc.items.push(line);}
+    const l=element(row===6?'symbol':'text',0,0,1,1,row===6?'ecrep':label,3);l.role='special-label';l.row=row;l.bold=true;doc.items.push(l);
+    const v=element('text',0,0,1,1,values[row],3);v.role='special-value';v.bold=true;v.row=row;v.key=keys[row];v.entry=values[row];v.prefix='';doc.items.push(v);
+  });
+  for(const [type,value,role] of [
+    ['symbol','alert','special-alert'],['text','WARNING: To avoid danger of suffocation, keep this bag away from babies and children. Do not use this bag in cribs, beds, carriages, or playpens. This bag is not a toy.','special-warning'],
+    ['symbol','triman','special-triman'],['box','','special-tribox'],['text','FR','special-fr'],['text','ÉLÉMENTS D’EMBALLAGE\nÀ SÉPARER ET À DÉPOSER\nDANS LE BAC DE TRI','special-tritext'],['symbol','bintri','special-bin'],
+    ['text','MADE IN CHINA','special-origin']
+  ]){const i=element(type,0,0,1,1,value,3);i.role=role;i.bold=type==='text';doc.items.push(i);}
+  arrangeSpecial(doc);return doc;
+}
+function fitSpecialText(i,size){
+  if(i.type!=='text')return;
+  let f=size;
+  while(f>1&&wrap(i.value,i.w,f,i.bold).length*f*1.2>i.h)f-=.05;
+  i.size=Math.max(1,f);i.leading=1.2;
+}
+function arrangeSpecial(doc){
+  const sx=doc.w/100,sy=doc.h/100,scale=Math.min(sx,sy);
+  const place=(i,x,y,w,h,font)=>{if(!i)return;Object.assign(i,{x:x*sx,y:y*sy,w:w*sx,h:h*sy});if(font)fitSpecialText(i,font*scale);};
+  const find=(role,row)=>doc.items.find(i=>i.role===role&&(row===undefined||i.row===row));
+  place(find('special-frame'),1.5,2,96.5,56.8);
+  place(find('special-split'),31.4,2,.1,56.8);
+  const heights=[5,9,5.2,5.2,5.2,5.2,13.5,8.5];let y=2;
+  heights.forEach((h,row)=>{
+    if(row)place(find('special-rule',row),1.5,y,96.5,.1);
+    const l=find('special-label',row),v=find('special-value',row);
+    if(row===6)place(l,4, y+2.5,19,8.5);
+    else place(l,2.3,y+.55,28.3,h-1.1,3.05);
+    place(v,32.5,y+.55,64.5,h-1.1,row===1||row===6?2.1:2.65);
+    y+=h;
+  });
+  place(find('special-alert'),2.5,61,12,11);
+  place(find('special-warning'),18,62,78,11,2.35);
+  place(find('special-triman'),1.2,75,12,15);
+  place(find('special-tribox'),14,75,49,15);
+  place(find('special-fr'),15.2,75.3,5,3.5,2.6);
+  place(find('special-tritext'),19,79,33,10.5,2.25);
+  place(find('special-bin'),52,78,9,11);
+  place(find('special-origin'),51,92,46,7,4.3);
 }
 function arrangeTable(doc){
   const labels=doc.items.filter(i=>i.role==='cell-label').sort((a,b)=>a.row-b.row);
@@ -300,7 +366,7 @@ function arrangeTable(doc){
     texts.forEach((t,n)=>{Object.assign(t,{x:m,y:ty,w,h:heights[n],size:fs});ty+=heights[n];});
   }
 }
-function arrange(doc){if(doc.table)arrangeTable(doc);else legacyArrange(doc);}
+function arrange(doc){if(doc.special)arrangeSpecial(doc);else if(doc.table)arrangeTable(doc);else legacyArrange(doc);}
 function legacyArrange(doc){
   const margin=Math.max(2,Math.min(5,doc.w*.055)),w=doc.w-margin*2;
   const title=doc.items.find(i=>i.role==='title'),rule=doc.items.find(i=>i.role==='rule');
@@ -366,7 +432,7 @@ function mount(host){
   function gallery(){
     q('.lt-cats').innerHTML=cats.map(c=>'<button data-cat="'+esc(c)+'" class="'+(category===c?'is-active':'')+'">'+esc(c)+'</button>').join('');
     const term=query.trim().toLowerCase();
-    const matches=catalog.map((c,i)=>({c,i})).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
+    const matches=catalog.map((c,i)=>({c,i})).sort((a,b)=>(b.i===specialIndex)-(a.i===specialIndex)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
     q('.lt-cards').innerHTML='<div class="lt-card-wrap"><button class="lt-card lt-create" data-act="new"><span class="lt-thumb">＋</span><strong>创建空白模板</strong><small>自定义标签尺寸</small></button></div>'+matches.slice(0,limit).map(({c,i})=>{
       const d=makeTemplate(i);
       return '<div class="lt-card-wrap"><button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button><button class="lt-peek" data-peek="'+i+'" aria-label="放大预览 '+esc(c[1])+'">放大</button></div>';
@@ -421,7 +487,7 @@ function mount(host){
   }
   function layers(){
     const names={text:'文字',barcode:'条形码',box:'矩形',line:'线条',image:'图片',symbol:'标志',qr:'二维码',pdfslot:'PDF 区域'};
-    const markup=doc.items.slice().reverse().map(i=>'<button data-select="'+i.id+'" class="'+(i.id===selected?'is-active':'')+'">'+names[i.type]+' · '+esc(i.type==='image'?'图片':String(i.value||'图形').slice(0,17))+'</button>').join('')||'<p>暂无元素</p>';
+    const markup=doc.items.slice().reverse().map(i=>'<button data-select="'+i.id+'" class="'+(i.id===selected?'is-active':'')+'">'+names[i.type]+' · '+esc(i.type==='image'?'图片':String(({ecrep:'EC REP',alert:'警示三角',triman:'分类回收图示',bintri:'分类桶图示'}[i.value])||i.value||'图形').slice(0,17))+'</button>').join('')||'<p>暂无元素</p>';
     q('.lt-layers').innerHTML=markup;q('.lt-layers-copy').innerHTML=markup;
   }
   function locals(){
@@ -496,7 +562,7 @@ function mount(host){
     if(el.matches('.lt-name')){doc.name=el.value;return;}
     if(el.matches('.lt-zoom-range')){setZoom(+el.value);return;}
     if(el.matches('.lt-search')){query=el.value;limit=6;gallery();return;}
-    if(el.dataset.field){const i=doc.items.find(x=>x.id===+el.dataset.field);if(!i)return;updateField(i,el.value);if(!doc.table)arrange(doc);canvas();layers();return;}
+    if(el.dataset.field){const i=doc.items.find(x=>x.id===+el.dataset.field);if(!i)return;updateField(i,el.value);if(doc.special)fitSpecialText(i,i.size);else if(!doc.table)arrange(doc);canvas();layers();return;}
     if(el.dataset.prop==='value'&&active()){const i=active();i.value=el.value;if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;canvas();layers();}
   });
   host.addEventListener('change',e=>{
