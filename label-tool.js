@@ -167,16 +167,16 @@ function warnings(doc){
   return [...new Set(out)];
 }
 function mount(host){
-  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,zoom=100,category='全部',query='',limit=12,editing=null;
+  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,zoom=100,category='全部',query='',limit=6,editing=null;
   let saved=[];try{saved=JSON.parse(localStorage.getItem('label-tool-templates')||'[]');if(!Array.isArray(saved))saved=[];}catch(_){}
   const cats=['全部',...new Set(catalog.map(c=>c[0]))];
   host.innerHTML='<section class="label-tool"><header class="lt-header"><div><p>LABEL STUDIO</p><h1>标签合成工具</h1><span>选择模板，填写信息，按实际尺寸预览与打印</span></div></header>'+
   '<section class="lt-gallery"><div class="lt-gallery-head"><div><h2>推荐模板</h2><p>原创可编辑示例，使用前请替换示例信息。</p></div><input class="lt-search" type="search" placeholder="搜索模板、用途或字段" aria-label="搜索模板"></div>'+
-  '<div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button></section>'+
+  '<div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button></section><dialog class="lt-preview"><div class="lt-preview-head"><strong class="lt-preview-title"></strong><button data-act="close-preview">关闭</button></div><div class="lt-preview-sheet"></div><p>矢量模板预览 · 实际打印尺寸以毫米设置为准</p></dialog>'+
   '<div class="lt-layout"><aside class="lt-panel"><h2>标签尺寸</h2><div class="lt-dim"><label>宽 (mm)<input data-dim="w" type="number" min="10" max="300" step=".1"></label><label>高 (mm)<input data-dim="h" type="number" min="10" max="300" step=".1"></label></div>'+
   '<h2>添加元素</h2><div class="lt-tools"><button data-add="text">文字</button><button data-add="barcode">条形码</button><button data-add="box">矩形</button><button data-add="line">线条</button><button data-act="image">图片 / 标志</button></div><input class="lt-image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
   '<h2>图层</h2><div class="lt-layers"></div><h2>本地模板</h2><div class="lt-local"></div><button data-act="save">保存当前模板</button></aside>'+
-  '<main class="lt-stage"><div class="lt-stage-head"><strong>标签预览</strong><span class="lt-size"></span></div>'+
+  '<main class="lt-stage"><div class="lt-stage-head"><strong>标签预览</strong><span class="lt-size"></span><button data-act="gallery">返回模板库</button></div>' +
   '<div class="lt-zoom"><button data-act="minus" aria-label="缩小">−</button><span class="lt-zoom-value">100%</span><button data-act="plus" aria-label="放大">+</button><button data-act="fit">适应画布</button></div>'+
   '<div class="lt-canvas"></div><p class="lt-hint">点击元素选中并拖动。放大仅影响预览，不改变打印尺寸。</p><div class="lt-warnings" role="status"></div></main>'+
   '<aside class="lt-panel lt-properties"><h2>填写模板信息</h2><div class="lt-fields"></div><button data-act="arrange">自动排版</button><h2>元素属性</h2><div class="lt-props"></div>'+
@@ -193,7 +193,7 @@ function mount(host){
     const matches=catalog.map((c,i)=>({c,i})).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
     q('.lt-cards').innerHTML=matches.slice(0,limit).map(({c,i})=>{
       const d=makeTemplate(i);
-      return '<button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button>';
+      return '<div class="lt-card-wrap"><button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button><button class="lt-peek" data-peek="'+i+'" aria-label="放大预览 '+esc(c[1])+'">放大</button></div>';
     }).join('')||'<p class="lt-empty">没有找到匹配的模板</p>';
     q('.lt-more').hidden=matches.length<=limit;
     q('.lt-more').textContent='查看更多模板（'+Math.max(0,matches.length-limit)+'）';
@@ -240,7 +240,7 @@ function mount(host){
   });
   host.addEventListener('input',e=>{
     const el=e.target;
-    if(el.matches('.lt-search')){query=el.value;limit=12;gallery();return;}
+    if(el.matches('.lt-search')){query=el.value;limit=6;gallery();return;}
     if(el.dataset.field){const i=doc.items.find(x=>x.id===+el.dataset.field);if(!i)return;updateField(i,el.value);arrange(doc);canvas();layers();return;}
     if(el.dataset.prop==='value'&&active()){const i=active();i.value=el.value;if(i.key)i.entry=i.value.startsWith(i.prefix||'')?i.value.slice((i.prefix||'').length):i.value;canvas();layers();}
   });
@@ -269,13 +269,20 @@ function mount(host){
   });
   host.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b||!host.contains(b))return;
-    if(b.dataset.cat){category=b.dataset.cat;limit=12;gallery();return;}
-    if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=doc.items[0].id;zoom=100;render();msg('已载入模板，请填写实际信息');return;}
+    if(b.dataset.peek!==undefined){
+      const d=makeTemplate(+b.dataset.peek),dialog=q('.lt-preview');
+      q('.lt-preview-title').textContent=d.name+' · '+d.w+' × '+d.h+' mm';
+      q('.lt-preview-sheet').innerHTML=svg(d,null,false);dialog.showModal();return;
+    }
+    if(b.dataset.cat){category=b.dataset.cat;limit=6;gallery();return;}
+    if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=doc.items[0].id;zoom=100;render();msg('已载入模板，请填写实际信息');q('.lt-layout').scrollIntoView({behavior:'smooth',block:'start'});return;}
     if(b.dataset.select){selected=+b.dataset.select;canvas();properties();layers();return;}
     if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;remember();doc=copy(d);doc.items.forEach(i=>i.id=++nextId);selected=doc.items[0]?.id;render();msg('已载入本地模板');return;}
     if(b.dataset.add){remember();const t=b.dataset.add,i=element(t,doc.w*.1,doc.h*.1,doc.w*.65,doc.h*.2,t==='text'?'输入文字':t==='barcode'?'X001234567':'',3);fitItem(i);doc.items.push(i);selected=i.id;render();return;}
     const act=b.dataset.act,i=active();
-    if(act==='more'){limit+=12;gallery();}
+    if(act==='close-preview'){q('.lt-preview').close();return;}
+    if(act==='gallery'){q('.lt-gallery').scrollIntoView({behavior:'smooth',block:'start'});return;}
+    if(act==='more'){limit+=6;gallery();}
     if(act==='plus'||act==='minus'||act==='fit'){zoom=act==='fit'?100:clamp(zoom+(act==='plus'?25:-25),50,250);canvas();}
     if(act==='image')q('.lt-image-input').click();
     if(act==='arrange'){remember();arrange(doc);render();msg('模板文字已重新排版');}
