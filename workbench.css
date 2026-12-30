@@ -61,9 +61,13 @@
 [data-roi-detail]>.roi-formulas{margin-top:16px}
 @media(max-width:520px){.roi-detail-fields{grid-template-columns:1fr}}
 
-.box-label-page{min-width:0}
-.box-label-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.box-label-head h1{margin:0;font-size:24px;color:#194b35}
-.box-label-head p{margin:4px 0;color:#536b5a}
-.box-label-head a{color:#20583e;text-decoration:underline}
-.box-label-page iframe{display:block;width:100%;height:max(700px,calc(100dvh - 180px));border:1px solid #cbdccd;border-radius:12px;background:#f3f7f2}
+
+.box-label-page{min-width:0;width:calc(100% - 48px);margin:24px auto 0}
+.box-label-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 28px;margin-bottom:16px;border-radius:16px;background:linear-gradient(110deg,#173e2e,#285b43);color:#f4faef}
+.box-label-kicker{display:block;color:#c8e5a8;font-size:11px;font-weight:750;letter-spacing:.12em}
+.box-label-head h1{margin:7px 0 4px;font-size:clamp(24px,2.3vw,34px);line-height:1.25;color:#f4faef}
+.box-label-head p{margin:0;color:#d5e7d8;font-size:14px;line-height:1.6}
+.box-label-head a{flex:none;color:#f4faef;text-decoration:none;border:1px solid #82a68d;border-radius:9px;padding:9px 13px;font-size:13px}
+.box-label-head a:hover{background:#ffffff18}
+.box-label-page iframe{display:block;width:100%;height:max(680px,calc(100dvh - 245px));border:0;border-radius:0;background:transparent}
+@media(max-width:700px){.box-label-page{width:calc(100% - 24px);margin-top:12px}.box-label-head{padding:18px;flex-wrap:wrap}.box-label-page iframe{height:calc(100dvh - 200px);min-height:540px}}
