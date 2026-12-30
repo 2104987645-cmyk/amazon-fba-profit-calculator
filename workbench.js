@@ -161,25 +161,34 @@
     menuButton.setAttribute('aria-expanded', 'false');
   }
 
+  function calculateAdBreakEven(price, nonAdCost, adSpend=0) {
+    const raw=price-nonAdCost;
+    const preAd=Math.abs(raw)<1e-10*Math.max(1,Math.abs(price),Math.abs(nonAdCost))?0:raw;
+    return {preAd, budget:preAd>=0?preAd:null,
+      roas:price>0&&preAd>0?price/preAd:null,
+      currentRoas:adSpend>0?price/adSpend:null};
+  }
+
   function mountRoiCalculator(host) {
     host.innerHTML=`<section class="roi-calculator">
-      <header class="roi-hero"><div><p>PROFIT & ROI CALCULATOR</p><h1>利润率与 ROI 计算器</h1><span>输入单件成本和售价，实时查看利润与投资回报。</span></div></header>
+      <header class="roi-hero"><div><p>PROFIT & ROI CALCULATOR</p><h1>利润率与 ROI 计算器</h1><span>输入成本与售价，查看利润、投资回报和广告保本门槛。</span></div></header>
       <div class="roi-mode" role="group" aria-label="测算模式"><button type="button" data-roi-mode="quick" aria-pressed="true">快速计算</button><button type="button" data-roi-mode="detail" aria-pressed="false">详细测算</button></div>
       <div data-roi-quick>
       <div class="roi-grid">
         <section class="roi-panel"><h2>输入数据</h2>
           <form class="roi-form">
             <label>币种<select name="currency"><option value="CNY">CNY 人民币</option><option value="USD">USD 美元</option><option value="EUR">EUR 欧元</option><option value="GBP">GBP 英镑</option><option value="JPY">JPY 日元</option></select></label>
-            <label>单件成本<input name="cost" type="number" min="0" step="any" inputmode="decimal" placeholder="例如 100" required><small>填写每件投入成本。若需计入运费、平台费或广告费，请加到成本中。</small></label>
+            <label>单件非广告成本<input name="cost" type="number" min="0" step="any" inputmode="decimal" placeholder="例如 100" required><small>填写采购、物流、平台等单件成本，暂不含广告费。</small></label>
             <label>单件售价<input name="price" type="number" min="0" step="any" inputmode="decimal" placeholder="例如 150" required><small>成本与售价使用同一币种，无汇率换算。</small></label>
             <div class="roi-actions"><button type="button" data-roi-example>填入示例</button><button type="reset">清空</button></div>
           </form>
         </section>
         <section class="roi-panel"><h2>计算结果</h2>
           <div class="roi-results" aria-live="polite">
-            <div><span>单件利润</span><strong data-roi-profit>—</strong><small>售价 − 成本</small></div>
+            <div><span>单件广告前利润</span><strong data-roi-profit>—</strong><small>售价 − 成本</small></div>
             <div><span>利润率</span><strong data-roi-margin>—</strong><small>利润 ÷ 售价 × 100%</small></div>
-            <div><span>ROI 投资回报率</span><strong data-roi-return>—</strong><small>利润 ÷ 成本 × 100%</small></div>
+            <div><span>ROI 投资回报率</span><strong data-roi-return>—</strong><small>广告前利润 ÷ 非广告成本 × 100%</small></div>
+            <div><span>广告保本 ROI（ROAS）</span><strong data-roi-break>—</strong><small>保本销售额 ÷ 可承受广告费</small></div>
           </div>
           <p class="roi-note" data-roi-note>填写成本和售价后自动计算。</p>
         </section>
@@ -188,9 +197,10 @@
         <div class="roi-formula-list">
           <div><strong>单件利润</strong><code>利润 = 售价 − 成本</code><span data-formula-profit>例如 150 − 100 = 50</span></div>
           <div><strong>利润率</strong><code>利润率 =（售价 − 成本）÷ 售价 × 100%</code><span data-formula-margin>例如 50 ÷ 150 × 100% ≈ 33.33%</span></div>
-          <div><strong>ROI 投资回报率</strong><code>ROI =（售价 − 成本）÷ 成本 × 100%</code><span data-formula-roi>例如 50 ÷ 100 × 100% = 50%</span></div>
+          <div><strong>ROI 投资回报率</strong><code>ROI =（售价 − 非广告成本）÷ 非广告成本 × 100%</code><span data-formula-roi>例如 50 ÷ 100 × 100% = 50%</span></div>
+          <div><strong>广告保本 ROI（ROAS）</strong><code>保本 ROAS = 售价 ÷（售价 − 非广告成本）</code><span data-formula-break>例如 150 ÷ 50 = 3 倍</span></div>
         </div>
-        <p class="roi-note">填写数据后，代入式随输入更新。利润率以售价为分母，ROI 以成本为分母。</p>
+        <p class="roi-note">广告保本 ROAS 假设销售额与成本口径一致，每笔销售承担相应成本。全成本净利润 ROI 在保本时为 0%。</p>
       </section>
       </div>
       <div data-roi-detail hidden></div>
@@ -212,9 +222,15 @@
         fm.textContent='例如 50 ÷ 150 × 100% ≈ 33.33%';
         fr.textContent='例如 50 ÷ 100 × 100% = 50%';
       }
+      const breakOut=host.querySelector('[data-roi-break]'),breakFormula=host.querySelector('[data-formula-break]');
+      breakOut.textContent='—';breakFormula.textContent='例如 150 ÷ 50 = 3 倍';
       [profit,margin,roi].forEach(el=>{el.textContent='—';el.classList.remove('is-loss','is-gain');});
       if(!Number.isFinite(c)||!Number.isFinite(p)||c<0||p<0){note.textContent='请输入有效的非负成本和售价。';return;}
       const gain=p-c;
+      const {roas:multiple}=calculateAdBreakEven(p,c);
+      const times=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:3})+' 倍';
+      breakOut.textContent=multiple===null?'无法达到':times(multiple);
+      breakFormula.textContent=multiple===null?'售价须大于非广告成本，才有正数广告预算。':fmt(p)+' ÷ '+fmt(gain)+' ≈ '+times(multiple);
       profit.textContent=currency.value+' '+gain.toLocaleString('zh-CN',{maximumFractionDigits:4});
       margin.textContent=p>0?percent(gain/p*100):'无法计算';
       roi.textContent=c>0?percent(gain/c*100):'无法计算';
@@ -251,7 +267,7 @@
         <div class="roi-actions"><button type="button" data-detail-example>填入示例</button><button type="reset">清空</button></div>
       </form></section>
       <section class="roi-panel"><h2>测算结果</h2><div class="roi-results" aria-live="polite">
-        ${[['profit','单件利润'],['margin','利润率'],['roi','ROI 投资回报率'],['totalCost','单件总成本'],['breakEven','保本售价'],['targetPrice','目标售价'],['totalProfit','预计总利润']].map(([k,l])=>`<div><span>${l}</span><strong data-detail-result="${k}">—</strong></div>`).join('')}
+        ${[['profit','单件利润'],['margin','利润率'],['roi','ROI 投资回报率'],['adBreak','广告保本 ROI（ROAS）'],['adActual','当前广告 ROAS'],['adBudget','保本广告费上限'],['totalCost','单件总成本'],['breakEven','保本售价'],['targetPrice','目标售价'],['totalProfit','预计总利润']].map(([k,l])=>`<div><span>${l}</span><strong data-detail-result="${k}">—</strong></div>`).join('')}
       </div><p class="roi-note" data-detail-note></p></section>
     </div>
     <section class="roi-panel roi-formulas"><h2>计算口径</h2><div class="roi-formula-list">
@@ -259,14 +275,16 @@
       <div><strong>利润与利润率</strong><code>利润 = 售价 − 单件总成本</code><code>利润率 = 利润 ÷ 售价 × 100%</code></div>
       <div><strong>ROI</strong><code>ROI = 利润 ÷ 单件总成本 × 100%</code><span>以包含佣金、支付费和广告费的单件总成本为分母。</span></div>
       <div><strong>保本价与目标售价</strong><code>保本价 = 固定成本 ÷（1 − 费用比例合计）</code><code>目标售价 = 固定成本 ÷（1 − 费用比例合计 − 目标利润率）</code><span>分母必须大于 0。售价按两位小数向上取整，日元按整数向上取整。</span></div>
+      <div><strong>广告保本 ROI（ROAS）</strong><code>广告前利润 = 售价 − 非广告固定成本 − 售价 × 非广告费用比例</code><code>保本 ROAS = 售价 ÷ 广告前利润</code><code>当前 ROAS = 售价 ÷ 单件广告费</code><span>按单笔广告归因订单测算，销售额与广告费须使用同一归因口径。单件广告费包括固定广告费与按售价计算的广告费。保本广告费上限为广告前利润；若广告前利润不为正，无法获得正数广告预算。</span><span data-detail-ad-formula></span></div>
       <div><strong>销量预测</strong><code>预计总利润 = 单件利润 × 预计销量</code></div>
     </div></section>`;
     const form=area.querySelector('form'),out=key=>area.querySelector('[data-detail-result="'+key+'"]');
-    const keys=['profit','margin','roi','totalCost','breakEven','targetPrice','totalProfit'];
+    const keys=['profit','margin','roi','adBreak','adActual','adBudget','totalCost','breakEven','targetPrice','totalProfit'];
     function update(){
       const val=k=>{const e=form.elements[k];return e.value===''?0:e.valueAsNumber;};
       const currency=form.elements.currency.value,note=area.querySelector('[data-detail-note]');
       const all=[...moneyFields,...rateFields,['price'],['quantity'],['target']];
+      area.querySelector('[data-detail-ad-formula]').textContent='';
       keys.forEach(k=>{out(k).textContent='—';out(k).classList.remove('is-loss','is-gain');});
       if(all.some(([k])=>!Number.isFinite(val(k))||val(k)<0)||rateFields.some(([k])=>val(k)>100)||val('target')>100||!Number.isInteger(val('quantity'))){
         note.textContent='请输入有效的非负数，比例不超过 100%，销量须为整数。';return;
@@ -281,6 +299,16 @@
       out('profit').textContent=money(profit);out('totalCost').textContent=money(total);
       out('margin').textContent=price>0?percent(profit/price):'无法计算';
       out('roi').textContent=total>0?percent(profit/total):'无法计算';
+      const adSpend=val('adCost')+price*val('adRate')/100;
+      const boundary=calculateAdBreakEven(price, (fixed-val('adCost'))+price*(val('platform')+val('payment'))/100, adSpend);
+      const preAd=boundary.preAd;
+      const times=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:3})+' 倍';
+      out('adBreak').textContent=boundary.roas!==null?times(boundary.roas):'无法达到';
+      out('adActual').textContent=boundary.currentRoas!==null?times(boundary.currentRoas):'未投入广告';
+      out('adBudget').textContent=price>0?(boundary.budget===null?'无法保本':money(boundary.budget)):'无法计算';
+      area.querySelector('[data-detail-ad-formula]').textContent=price>0&&preAd>0
+        ? money(price)+' ÷ '+money(preAd)+' ≈ '+times(price/preAd)
+        : '广告前利润须大于 0，才有正数广告预算。';
       out('breakEven').textContent=1-rate>0?money(roundUp(fixed/(1-rate))):'无法求得';
       out('targetPrice').textContent=1-rate-target>0?money(roundUp(fixed/(1-rate-target))):'无法达成';
       out('totalProfit').textContent=money(profit*qty);
