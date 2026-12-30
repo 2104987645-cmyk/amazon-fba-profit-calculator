@@ -236,3 +236,29 @@
 .lt-layer-row button:first-child{flex:1;min-width:0}
 .lt-layer-row [data-remove-id]{flex:0 0 30px;text-align:center;color:#9b4038;padding:3px}
 .lt-layer-row [data-remove-id]:hover{background:#fcebea;border-color:#d9a6a1}
+
+
+/* Responsive canvas and scrollable workspace */
+.label-tool .lt-canvas{padding:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;position:relative;scroll-behavior:auto;overflow-anchor:none}
+.label-tool .lt-workspace{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:100%;min-height:100%;padding:12px}
+.label-tool .lt-sheet{flex:none;margin:0;position:relative}
+.label-tool .lt-sheet>svg{display:block;width:100%;height:auto;touch-action:none}
+.label-tool .lt-canvas.pan-mode,.label-tool .lt-canvas.can-pan{cursor:grab;touch-action:none}
+.label-tool .lt-canvas.is-panning{cursor:grabbing;touch-action:none}
+.label-tool .lt-canvas.pan-mode svg,.label-tool .lt-canvas.can-pan svg{cursor:inherit;pointer-events:none}
+.label-tool.is-focus{padding-left:clamp(8px,1vw,18px);padding-right:clamp(8px,1vw,18px)}
+.label-tool.is-focus>.lt-layout{grid-template-columns:minmax(0,1fr) clamp(230px,19vw,290px);gap:10px}
+.label-tool.is-focus .lt-stage{padding:clamp(6px,.75vw,12px);min-width:0}
+.label-tool.is-focus .lt-canvas{height:clamp(300px,calc(100dvh - 300px),1500px);min-height:0}
+.label-tool.is-focus.hide-properties>.lt-layout{grid-template-columns:minmax(0,1fr)}
+.label-tool.is-focus.hide-properties .lt-properties{display:none}
+.label-tool .lt-focus-head{flex-wrap:wrap}
+.label-tool .lt-zoom{gap:5px}
+.label-tool .lt-zoom button{padding:5px 8px}
+.label-tool .lt-zoom .is-active{background:#dcebdd;border-color:#80a78a}
+.label-tool .lt-zoom-range{width:clamp(65px,10vw,155px)!important}
+@media(max-width:760px){
+ .label-tool.is-focus>.lt-layout{grid-template-columns:minmax(0,1fr)}
+ .label-tool.is-focus .lt-canvas{height:clamp(260px,55dvh,650px)}
+ .label-tool .lt-workspace{padding:8px}
+}
