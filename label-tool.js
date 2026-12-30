@@ -651,14 +651,14 @@ function warnings(doc){
   return [...new Set(out)];
 }
 function mount(host){
-  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=100,category='全部',query='',limit=6,editing=null;
+  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=100,fitMode='auto',category='全部',query='',limit=6,editing=null;
   let pdfSource=null,pdfBytes=null,pdfName='',pdfLoading=false,tab='props',vendorPromise=null,lastRemovedId=null;
   let saved=[];try{saved=JSON.parse(localStorage.getItem('label-tool-templates')||'[]');if(!Array.isArray(saved))saved=[];}catch(_){}
   const cats=['全部',...new Set(catalog.map(c=>c[0]))];
   host.innerHTML='<section class="label-tool"><header class="lt-header"><div><p>LABEL STUDIO</p><h1>标签合成工具</h1><span>选择模板，填写信息，按实际尺寸预览与打印</span></div></header>'+
   '<section class="lt-gallery"><div class="lt-gallery-head"><div><h2>推荐模板</h2><p>原创可编辑示例，使用前请替换示例信息。</p></div><input class="lt-search" type="search" placeholder="搜索模板、用途或字段" aria-label="搜索模板"></div>'+
   '<div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button><details class="lt-saved"><summary>我的本地模板</summary><div class="lt-local"></div></details></section><dialog class="lt-preview"><div class="lt-preview-head"><strong class="lt-preview-title"></strong><button data-act="close-preview">关闭</button></div><div class="lt-preview-sheet"></div><button data-act="edit-preview">打开并编辑此模板</button><p>矢量模板预览 · 实际打印尺寸以毫米设置为准</p></dialog>'+
-  '<div class="lt-focus-head"><button data-act="exit-focus">← 返回模板库</button><input class="lt-name" aria-label="模板名称"><button data-act="save">另存模板</button><button data-act="svg">SVG</button><button data-act="png">PNG</button><button class="lt-primary" data-act="print">打印 / PDF</button></div>'+
+  '<div class="lt-focus-head"><button data-act="exit-focus">← 返回模板库</button><input class="lt-name" aria-label="模板名称"><button data-act="save">另存模板</button><button data-act="svg">SVG</button><button data-act="png">PNG</button><button class="lt-primary" data-act="print">打印 / PDF</button><button data-act="toggle-properties" aria-expanded="true">收起属性栏</button></div>'+
   '<dialog class="lt-editor-dialog"><div class="lt-preview-head"><strong class="lt-dialog-title"></strong><button data-act="close-dialog">关闭</button></div><div class="lt-dialog-body"></div></dialog>'+
   '<div class="lt-layout"><aside class="lt-panel"><h2>标签尺寸</h2><div class="lt-dim"><label>宽 (mm)<input data-dim="w" type="number" min="10" max="300" step=".1"></label><label>高 (mm)<input data-dim="h" type="number" min="10" max="300" step=".1"></label></div>'+
   '<h2>添加元素</h2><div class="lt-tools"><button data-add="text">文字</button><button data-add="barcode">条形码</button><button data-add="box">矩形</button><button data-add="line">线条</button><button data-act="image">图片 / 标志</button></div><input class="lt-image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
@@ -667,7 +667,7 @@ function mount(host){
   '<div class="lt-toolbar" aria-label="画布工具"><button data-act="undo">↶ 撤回</button><button data-add="line">╱ 线条</button><button data-add="box">▭ 矩形</button><button data-add="text">T 文字</button><button data-act="symbols">◇ 标志</button><button data-act="warning">△ 警示语</button><button data-act="image">▧ 图片</button><button data-act="package">▣ 包装说明</button><button data-add="barcode">▥ 条码</button><button data-act="qr">▦ 二维码</button><button data-act="size">↔ 调整尺寸</button></div>'+
   '<section class="lt-palette"><div class="lt-palette-head"><strong>标志与警示素材</strong><span>点击即可插入画布</span><button data-act="toggle-palette" aria-expanded="true">收起</button><button data-act="symbols">展开素材库</button></div><div class="lt-palette-body">'+paletteMarkup()+'<div class="lt-quick-warnings"><span>常用警示语</span>'+['bag','parts','battery'].map(k=>'<button data-preset="'+k+'">'+quickWarnings[k][0]+'</button>').join('')+'</div></div></section>'+
     '<div class="lt-quick" aria-label="选中元素工具"><span class="lt-selection">未选中元素</span><label>字号<input data-quick="size" type="number" min="1" max="100" step=".5"></label><label>行距<input data-quick="leading" type="number" min=".8" max="3" step=".1"></label><button data-act="quick-bold">加粗</button><button data-act="layer-up">上一层</button><button data-act="layer-down">下一层</button><button data-act="layer-top">置顶</button><button data-act="layer-bottom">置底</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div>'+
-  '<div class="lt-zoom"><button data-act="minus" aria-label="缩小">−</button><output class="lt-zoom-value">100%</output><button data-act="plus" aria-label="放大">+</button><input class="lt-zoom-range" type="range" min="25" max="400" step="5" value="100" aria-label="画布缩放比例"><button data-act="fit">适应画布</button><small>Ctrl + 滚轮缩放</small></div>'+
+  '<div class="lt-zoom"><button data-act="minus" aria-label="缩小">−</button><output class="lt-zoom-value">100%</output><button data-act="plus" aria-label="放大">+</button><input class="lt-zoom-range" type="range" min="25" max="800" step="5" value="100" aria-label="画布缩放比例"><button data-act="fit">适应画布</button><button data-act="fit-width">适应宽度</button><button data-act="fit-page">完整显示</button><button data-act="pan" aria-pressed="false">拖动画布</button><small>Ctrl + 滚轮缩放 · 空格或中键拖动</small></div>'+
   '<div class="lt-canvas" tabindex="0" aria-label="标签画布"></div><p class="lt-hint">点击选中，双击文字直接编辑。拖动四角调整大小，右侧可精确设置毫米和字号。</p><div class="lt-warnings" role="status"></div></main>'+
   '<aside class="lt-panel lt-properties"><div class="lt-tabs" role="tablist"><button data-tab="props">属性</button><button data-tab="pdf">条码合成</button><button data-tab="layers">图层</button><button data-tab="fields">字段</button></div>'+
   '<section data-pane="props"><h2>元素属性</h2><div class="lt-props"></div><div class="lt-actions"><button data-act="undo">撤回</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div></section>'+
@@ -694,8 +694,11 @@ function mount(host){
   function canvas(){
     if(inline)return;
     const stage=q('.lt-canvas'),base=3.77952756;
-    const fit=Math.max(.1,Math.min(3,(stage.clientWidth-36)/(doc.w*base),Math.max(200,stage.clientHeight-36)/(doc.h*base)));
-    q('.lt-sheet').style.width=(doc.w*base*fit*zoom/100)+'px';
+    const aw=Math.max(40,stage.clientWidth-24),ah=Math.max(40,stage.clientHeight-24);
+    const fw=aw/(doc.w*base),fh=ah/(doc.h*base);
+    const fit=fitMode==='width'?fw:fitMode==='page'?Math.min(fw,fh):Math.min(fw,fh*1.25);
+    q('.lt-sheet').style.width=(doc.w*base*Math.max(.025,fit)*zoom/100)+'px';
+    q('.lt-workspace').style.width='max-content';
     const sheet=q('.lt-sheet');
     const pxPerMm=Math.max(1,parseFloat(sheet.style.width)/doc.w);
     sheet.innerHTML=svg(doc,selected,true,5/pxPerMm);
@@ -703,11 +706,14 @@ function mount(host){
     q('.lt-size').textContent=doc.w+' × '+doc.h+' mm';
     q('.lt-zoom-value').textContent=zoom+'%';
     q('.lt-zoom-range').value=zoom;
+    for(const [act,mode] of [['fit','auto'],['fit-width','width'],['fit-page','page']]){
+      const b=q('[data-act="'+act+'"]');b.classList.toggle('is-active',fitMode===mode&&zoom===100);b.setAttribute('aria-pressed',String(fitMode===mode&&zoom===100));
+    }
     const warn=warnings(doc);
     q('.lt-warnings').textContent=warn.join('；');
     q('.lt-warnings').hidden=!warn.length;
   }
-  q('.lt-canvas').innerHTML='<div class="lt-sheet"></div>';
+  q('.lt-canvas').innerHTML='<div class="lt-workspace"><div class="lt-sheet"></div></div>';
   function fields(){
     const items=doc.items.filter(i=>i.key);
     q('.lt-fields').innerHTML=items.map(i=>'<label>'+esc(fieldNames[i.key]||i.key)+'<textarea rows="2" data-field="'+i.id+'">'+esc(i.entry??'')+'</textarea></label>').join('')||'<p>当前标签没有预设字段。</p>';
@@ -804,9 +810,10 @@ function mount(host){
   function setZoom(value,clientX,clientY){
     if(inline)finishInline(true);
     const stage=q('.lt-canvas'),sheet=q('.lt-sheet'),before=sheet.getBoundingClientRect(),r=stage.getBoundingClientRect();
-    const x=clientX??(r.left+r.width/2),y=clientY??(r.top+r.height/2);
-    const fx=before.width?(x-before.left)/before.width:.5,fy=before.height?(y-before.top)/before.height:.5;
-    zoom=Math.round(clamp(value,25,400));canvas();
+    const x=clientX??(r.left+stage.clientWidth/2),y=clientY??(r.top+stage.clientHeight/2);
+    const fx=before.width?Math.max(0,Math.min(1,(x-before.left)/before.width)):.5;
+    const fy=before.height?Math.max(0,Math.min(1,(y-before.top)/before.height)):.5;
+    zoom=Math.round(clamp(value,25,800));canvas();
     const after=sheet.getBoundingClientRect();
     stage.scrollLeft+=after.left+fx*after.width-x;stage.scrollTop+=after.top+fy*after.height-y;
   }
@@ -942,9 +949,16 @@ function mount(host){
     if(act==='close-preview'){q('.lt-preview').close();return;}
     if(act==='gallery'){q('.label-tool').classList.remove('is-focus');zoom=100;q('.lt-gallery').scrollIntoView({block:'start'});return;}
     if(act==='more'){limit+=6;gallery();}
-    if(act==='plus'||act==='minus'||act==='fit'){
-      if(act==='fit'){zoom=100;canvas();q('.lt-canvas').scrollTo(0,0);}
-      else setZoom(zoom+(act==='plus'?25:-25));
+    if(['fit','fit-width','fit-page'].includes(act)){
+      fitMode=act==='fit-width'?'width':act==='fit-page'?'page':'auto';zoom=100;canvas();q('.lt-canvas').scrollTo(0,0);
+    }
+    if(act==='plus'||act==='minus')setZoom(zoom+(act==='plus'?25:-25));
+    if(act==='toggle-properties'){
+      const root=q('.label-tool'),hidden=root.classList.toggle('hide-properties');
+      b.textContent=hidden?'展开属性栏':'收起属性栏';b.setAttribute('aria-expanded',String(!hidden));requestAnimationFrame(canvas);
+    }
+    if(act==='pan'){
+      const on=q('.lt-canvas').classList.toggle('pan-mode');b.classList.toggle('is-active',on);b.setAttribute('aria-pressed',String(on));
     }
     if(act==='image')q('.lt-image-input').click();
     if(act==='arrange'){remember();arrange(doc);render();msg('模板文字已重新排版');}
@@ -1075,6 +1089,14 @@ function mount(host){
   for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('is-drag');});
   for(const event of ['dragleave','drop'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.remove('is-drag');if(event==='drop'&&e.dataTransfer.files[0])loadPdf(e.dataTransfer.files[0]);});
   const stage=q('.lt-canvas');
+  let spacePan=false,panDrag=null;
+  const stopPan=()=>{panDrag=null;stage.classList.remove('is-panning');};
+  window.addEventListener('keydown',e=>{
+    if(!host.isConnected)return;
+    if(e.code==='Space'&&document.activeElement===stage){e.preventDefault();spacePan=true;stage.classList.add('can-pan');}
+  });
+  window.addEventListener('keyup',e=>{if(e.code==='Space'){spacePan=false;stage.classList.remove('can-pan');}});
+  window.addEventListener('blur',()=>{spacePan=false;stage.classList.remove('can-pan');stopPan();});
   stage.addEventListener('wheel',e=>{
     if(!e.ctrlKey&&!e.metaKey)return;
     e.preventDefault();setZoom(zoom+(e.deltaY<0?10:-10),e.clientX,e.clientY);
@@ -1121,6 +1143,10 @@ function mount(host){
     el.focus();el.select();
   }
   stage.addEventListener('pointerdown',e=>{
+    if(e.button===1||(e.button===0&&(spacePan||stage.classList.contains('pan-mode')))){
+      panDrag={x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop};
+      stage.classList.add('is-panning');stage.setPointerCapture(e.pointerId);e.preventDefault();return;
+    }
     if(e.button!==0)return;
     if(inline){if(e.target===inline.el)return;finishInline(true);}
     stage.focus({preventScroll:true});
@@ -1141,6 +1167,7 @@ function mount(host){
     stage.setPointerCapture(e.pointerId);canvas();properties();layers();e.preventDefault();
   });
   stage.addEventListener('pointermove',e=>{
+    if(panDrag){stage.scrollLeft=panDrag.left-(e.clientX-panDrag.x);stage.scrollTop=panDrag.top-(e.clientY-panDrag.y);return;}
     if(!drag)return;const i=doc.items.find(x=>x.id===drag.id),p=point(e);if(!i)return;
     const dx=p.x-drag.px,dy=p.y-drag.py;
     if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<.2)return;
@@ -1163,7 +1190,7 @@ function mount(host){
     }else{i.x=drag.x+dx;i.y=drag.y+dy;fitItem(i);}
     canvas();
   });
-  const end=()=>{if(drag){drag=null;properties();layers();}};
+  const end=()=>{stopPan();if(drag){drag=null;properties();layers();}};
   stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
   render();
   if(typeof ResizeObserver!=='undefined'){
@@ -1173,6 +1200,7 @@ function mount(host){
 root.LabelTool={mount,code128,makeTemplate,catalog,svg,warnings};
 if(typeof module==='object'&&module.exports)module.exports=root.LabelTool;
 })(typeof window!=='undefined'?window:globalThis);
+
 
 
 
