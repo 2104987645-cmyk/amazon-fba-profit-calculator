@@ -55,3 +55,8 @@
 @media(max-width:850px){.roi-grid{grid-template-columns:1fr}}
 
 .roi-formula-list{display:grid;gap:10px}.roi-formula-list>div{display:grid;gap:6px;padding:14px;border:1px solid #d9e4d8;border-radius:10px;background:#f6f9f4}.roi-formula-list code{font:inherit;color:#174d35;font-weight:600;overflow-wrap:anywhere}.roi-formula-list span{font-size:13px;color:#526b59;overflow-wrap:anywhere}
+
+.roi-calculator [hidden]{display:none!important}.roi-mode{display:flex;gap:8px;flex-wrap:wrap}.roi-mode button{padding:10px 18px;border:1px solid #b9cdbd;border-radius:10px;background:#fff;color:#24563c;cursor:pointer;font-weight:650}.roi-mode button[aria-pressed="true"]{background:#20583e;color:white;border-color:#20583e}
+.roi-detail-form h3{font-size:16px;margin:4px 0 0}.roi-detail-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.roi-detail-form>small{color:#607466;line-height:1.5}.roi-results .is-loss{color:#b33e30}.roi-results .is-gain{color:#176341}
+[data-roi-detail]>.roi-formulas{margin-top:16px}
+@media(max-width:520px){.roi-detail-fields{grid-template-columns:1fr}}
