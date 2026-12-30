@@ -44,7 +44,7 @@
       if(market!=='all'&&!ms.includes(market))market='all';if(warehouse!=='all'&&!wh.includes(warehouse))warehouse='all';
       host.innerHTML=`<section class="wb-board">
         <header class="wb-header"><div><p>WAREHOUSE OVERVIEW</p><h1>多仓库存总览</h1><span>汇总官方仓、第三方海外仓、自有仓与在途货物</span></div><b>本地库存台账</b></header>
-        <div class="wb-actions"><button data-act="add" class="wb-primary">＋ 新增库存</button><button data-act="import">导入 Excel / CSV</button><button data-act="template">下载导入模板</button><button data-act="export" ${rows.length?'':'disabled'}>导出库存</button></div>
+        <div class="wb-actions"><button data-act="add" class="wb-primary">＋ 新增库存</button><button data-act="transfer" ${rows.some(r=>r.type!=='transit'&&r.qty>0)?'':'disabled'}>发货 / 调拨</button><button data-act="receive" ${rows.some(r=>r.type==='transit'&&r.qty>0)?'':'disabled'}>在途签收</button><button data-act="import">导入 Excel / CSV</button><button data-act="template">下载导入模板</button><button data-act="export" ${rows.length?'':'disabled'}>导出库存</button></div>
         <div class="wb-notice">${storageOK?'数据保存在当前浏览器，建议定期导出备份。':'浏览器存储不可用或原数据读取失败，请导出备份。'} 在途单独登记，避免与入库库存重复计算。</div>
         <p class="wb-caption">全部库存汇总 · 不受下方筛选影响</p><div class="wb-kpis">
           <article><span>在库总数量</span><strong>${fmt(s.onHand)}</strong><small>不含在途</small></article>
@@ -72,20 +72,20 @@
     function drawTable(){
       const data=filtered(),head=host.querySelector('#wb-head'),body=host.querySelector('#wb-body');
       host.querySelector('#wb-count').textContent=`显示 ${data.length} / ${rows.length} 条记录`;
-      const cols=view==='detail'?[['sku','SKU'],['name','产品'],['type','库存类型'],['warehouse','仓库 / 目的仓'],['market','站点'],['reference','批次 / 运单'],['qty','数量'],['cost','单位成本'],['value','货值']]:[['sku','SKU'],['name','产品'],['onHand','在库数量'],['transit','在途数量'],['value','在库货值'],['transitValue','在途货值']];
+      const cols=view==='detail'?[['sku','SKU'],['name','产品'],['type','库存类型'],['warehouse','仓库 / 目的仓'],['market','站点'],['reference','批次 / 运单'],['qty','数量'],['cost','单位成本'],['value','货值']]:[['sku','SKU'],['name','产品'],['official','官方仓'],['third','第三方海外仓'],['own','自有仓'],['transit','在途数量'],['total','合计数量'],['value','在库货值'],['transitValue','在途货值']];
       head.innerHTML='<tr>'+cols.map(([k,l])=>`<th><button data-sort="${k}">${l} ${sort===k?(direction===1?'↑':'↓'):'↕'}</button></th>`).join('')+(view==='detail'?'<th>操作</th>':'')+'</tr>';
       let list;
       if(view==='detail')list=data.map(r=>({...r,typeLabel:types[r.type],value:r.cost==null?null:r.qty*r.cost}));
       else{
         const groups=new Map();
         for(const r of data){if(!groups.has(r.sku))groups.set(r.sku,[]);groups.get(r.sku).push(r);}
-        list=[...groups].map(([sku,rs])=>{const s=summarize(rs);return {sku,name:rs.find(r=>r.name)?.name||'',onHand:s.onHand,transit:s.transit,value:s.values,transitValue:s.values,missing:s.missing};});
+        list=[...groups].map(([sku,rs])=>{const s=summarize(rs);return {sku,name:rs.find(r=>r.name)?.name||'',onHand:s.onHand,official:s.byType.official,third:s.byType.third,own:s.byType.own,total:s.onHand+s.transit,transit:s.transit,value:s.values,transitValue:s.values,missing:s.missing};});
       }
       const sortVal=r=>sort==='value'&&view==='detail'?r.value:typeof r[sort]==='object'?'':r[sort]??'';
       list.sort((a,b)=>{const x=sortVal(a),y=sortVal(b);return direction*(typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'zh-CN',{numeric:true}));});
       body.innerHTML=list.map(r=>{
         const vals=view==='detail'?[r.sku,r.name,types[r.type],r.warehouse,r.market,r.reference,fmt(r.qty),r.cost==null?'—':r.currency+' '+fmt(r.cost),r.value==null?'—':r.currency+' '+fmt(r.value)]:
-          [r.sku,r.name,fmt(r.onHand),fmt(r.transit),money(Object.fromEntries(Object.entries(r.value).map(([c,v])=>[c,v.onHand]))),money(Object.fromEntries(Object.entries(r.transitValue).map(([c,v])=>[c,v.transit])))];
+          [r.sku,r.name,fmt(r.official),fmt(r.third),fmt(r.own),fmt(r.transit),fmt(r.total),money(Object.fromEntries(Object.entries(r.value).map(([c,v])=>[c,v.onHand]))),money(Object.fromEntries(Object.entries(r.transitValue).map(([c,v])=>[c,v.transit])))];
         return '<tr>'+vals.map(v=>`<td>${esc(v===''?'—':v)}</td>`).join('')+(view==='detail'?`<td class="wb-row-actions"><button data-edit="${esc(r.id)}">编辑</button><button data-delete="${esc(r.id)}">删除</button></td>`:'')+'</tr>';
       }).join('')||'<tr><td colspan="10">暂无匹配记录</td></tr>';
     }
@@ -103,6 +103,40 @@
         <label>币种 *<select name="currency">${currencies.map(c=>opt(c,c,r.currency||'USD')).join('')}</select></label>
         ${inp('note','备注')}<div class="wb-dialog-actions"><button type="button" data-act="close">取消</button><button class="wb-primary">保存</button></div>
         <p class="wb-form-error" role="alert"></p></form>`);
+    }
+    function movementForm(receiving){
+      const available=rows.filter(r=>r.qty>0&&(receiving?r.type==='transit':r.type!=='transit'));
+      if(!available.length)return;
+      showDialog(receiving?'receive':'transfer',`<h2>${receiving?'在途签收':'发货 / 调拨'}</h2>
+        <p>${receiving?'签收数量将转入目的仓，剩余数量继续计为在途。':'发出数量将从原仓扣减，并登记为在途。'}</p>
+        <form class="wb-form" data-form="${receiving?'receive':'transfer'}">
+        <label>${receiving?'选择在途记录':'选择发出库存'}<select name="source" required>${available.map(r=>opt(r.id,r.sku+' · '+r.warehouse+' · '+r.qty+' 件'+(r.reference?' · '+r.reference:''),'')).join('')}</select></label>
+        ${receiving?'':`<label>目的仓名称<input name="destination" required></label><label>目的站点 / 国家<input name="market"></label><label>运单号<input name="reference" placeholder="留空自动生成"></label>`}
+        <label>本次数量<input name="qty" type="number" min="1" step="1" required></label>
+        ${receiving?`<label>签收仓类型<select name="targetType">${opts({official:types.official,third:types.third,own:types.own},'official')}</select></label>`:''}
+        <div class="wb-dialog-actions"><button type="button" data-act="close">取消</button><button class="wb-primary">确认</button></div>
+        <p class="wb-form-error" role="alert"></p></form>`);
+    }
+    function moveStock(data,receiving){
+      const next=rows.map(r=>({...r})),source=next.find(r=>r.id===data.source),q=Number(data.qty);
+      if(!source||!Number.isSafeInteger(q)||q<=0||q>source.qty||(receiving?source.type!=='transit':source.type==='transit'))throw Error('数量超出可用库存或记录无效。');
+      let target;
+      if(receiving){
+        if(!['official','third','own'].includes(data.targetType))throw Error('请选择签收仓类型。');
+        target=validate({...source,id:'',type:data.targetType,reference:'',qty:q});
+      }else{
+        const dest=norm(data.destination);
+        if(!dest||dest.toLowerCase()===source.warehouse.toLowerCase())throw Error('目的仓须与发出仓不同。');
+        target=validate({...source,id:'',type:'transit',warehouse:dest,market:norm(data.market)||source.market,reference:norm(data.reference)||'TR-'+uid(),qty:q});
+      }
+      const existing=next.find(r=>key(r)===key(target));
+      if(existing){
+        if(existing.cost!==target.cost)throw Error('目标记录的单位成本不同，请先核对成本。');
+        if(!Number.isSafeInteger(existing.qty+q))throw Error('数量超出范围。');
+        existing.qty+=q;
+      }else next.push(target);
+      source.qty-=q;
+      rows=next;
     }
     function close(){host.querySelector('.wb-dialog').close();pending=[];dialogMode='';}
     function upsert(r){
@@ -151,6 +185,7 @@
       const b=e.target.closest('button');if(!b)return;
       const act=b.dataset.act;
       if(act==='add')form();
+      if(act==='transfer'||act==='receive')movementForm(act==='receive');
       if(act==='close')close();
       if(act==='import')host.querySelector('.wb-file').click();
       if(act==='template')exportFile(true);
@@ -175,7 +210,8 @@
       const f=e.target;if(!f.dataset.form)return;e.preventDefault();
       const data=Object.fromEntries(new FormData(f)),err=f.querySelector('.wb-form-error');
       try{
-        if(f.dataset.form==='edit'){upsert(validate(data));}
+        if(f.dataset.form==='transfer'||f.dataset.form==='receive'){moveStock(data,f.dataset.form==='receive');}
+        else if(f.dataset.form==='edit'){upsert(validate(data));}
         else{
           const changes=pending.map(p=>{try{return validate({...p.raw,type:p.raw.type||data.type,warehouse:p.raw.warehouse||data.warehouse,currency:(p.raw.currency||data.currency).toUpperCase(),market:p.raw.market||data.market});}catch(e){throw Error('第 '+p.line+' 行：'+e.message);}});
           const next=rows.map(r=>({...r}));
