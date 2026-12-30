@@ -28,6 +28,14 @@ function qrPath(value){
   }catch(_){return null;}
 }
 function element(type,x,y,w,h,value,size){return {id:++nextId,type,x,y,w,h,value,size:size||3,bold:false};}
+function textSideGeometry(original,side,delta,pageWidth){
+  if(side==='w'){
+    const right=original.x+original.w,x=clamp(original.x+delta,0,right-1);
+    return {x,w:right-x};
+  }
+  const w=clamp(original.w+delta,1,pageWidth);
+  return {x:Math.min(original.x,pageWidth-w),w};
+}
 function preset(kind){
   if(kind==='barcode')return {name:'商品条码标签',w:70,h:20,items:[element('barcode',3,2,64,16,'X001234567',2.3)]};
   if(kind==='manufacturer')return {name:'制造商信息',w:70,h:40,items:[element('text',4,4,62,8,'Manufacturer',3.8),element('text',4,13,62,22,'Company name: \nAddress: \nEmail: ',3)]};
@@ -270,9 +278,11 @@ function resizeOverlay(doc,selected,handle){
   const i=doc.items.find(v=>v.id===selected);if(!i||i.type==='line')return '';
   const r=handle||1,points=[['nw',i.x,i.y],['ne',i.x+i.w,i.y],['sw',i.x,i.y+i.h],['se',i.x+i.w,i.y+i.h]];
   const corners=points.map(([k,x,y])=>'<g data-resize="'+k+'" class="lt-handle lt-handle-'+k+'"><rect x="'+(x-r*1.8)+'" y="'+(y-r*1.8)+'" width="'+(r*3.6)+'" height="'+(r*3.6)+'" fill="transparent"/><rect x="'+(x-r)+'" y="'+(y-r)+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="white" stroke="#168461" stroke-width="'+r*.45+'" pointer-events="none"/></g>').join('');
-  const sides=i.type==='text'?[['w',i.x],['e',i.x+i.w]].map(([k,x])=>{
+  const sides=i.type==='text'?[['w',i.x],['e',i.x+i.w]].map(([k,edge])=>{
+    // Separate the hit targets when the text box becomes narrower than the handles.
+    const x=edge+(i.w<12*r?(k==='w'?-3:3)*r:0);
     const y=i.y+i.h/2;
-    return '<g data-resize="'+k+'" class="lt-handle lt-handle-'+k+'"><rect x="'+(x-r*2)+'" y="'+(y-r*4)+'" width="'+(r*4)+'" height="'+(r*8)+'" fill="transparent"/><rect x="'+(x-r*.75)+'" y="'+(y-r*2.5)+'" width="'+(r*1.5)+'" height="'+(r*5)+'" rx="'+(r*.6)+'" fill="#168461" stroke="white" stroke-width="'+(r*.3)+'" pointer-events="none"/></g>';
+    return '<g data-resize="'+k+'" class="lt-handle lt-handle-'+k+'"><path d="M'+edge+' '+y+' L'+x+' '+y+'" stroke="#168461" stroke-width="'+(r*.5)+'" pointer-events="none"/><rect x="'+(x-r*2)+'" y="'+(y-r*4)+'" width="'+(r*4)+'" height="'+(r*8)+'" fill="transparent"/><rect x="'+(x-r*.75)+'" y="'+(y-r*2.5)+'" width="'+(r*1.5)+'" height="'+(r*5)+'" rx="'+(r*.6)+'" fill="#168461" stroke="white" stroke-width="'+(r*.3)+'" pointer-events="none"/></g>';
   }).join(''):'';
   return '<g class="lt-resize-overlay">'+corners+sides+'</g>';
 }
@@ -867,7 +877,7 @@ function mount(host){
     q('.lt-sheet').style.width=(doc.w*base*Math.max(.025,fit)*zoom/100)+'px';
     q('.lt-workspace').style.width='max-content';
     const sheet=q('.lt-sheet');
-    const pxPerMm=Math.max(1,parseFloat(sheet.style.width)/doc.w);
+    const pxPerMm=Math.max(.01,parseFloat(sheet.style.width)/doc.w);
     sheet.innerHTML=svg(doc,selected,true,5/pxPerMm);
     q('.lt-name').value=doc.name;
     q('.lt-size').textContent=doc.w+' × '+doc.h+' mm';
@@ -905,7 +915,7 @@ function mount(host){
       '<div class="lt-dim">'+number('x','X (mm)',0,doc.w)+number('y','Y (mm)',0,doc.h)+number('w','宽 (mm)',i.type==='line'?.1:1,doc.w)+number('h','高 (mm)',i.type==='line'?.1:1,doc.h)+
       (['text','barcode'].includes(i.type)?number('size','字号 (mm)',1,100):'')+'</div>'+
       (['symbol','image','qr'].includes(i.type)?'<label class="lt-check"><input type="checkbox" data-lock '+(lockRatio?'checked':'')+'> 锁定宽高比</label>':'')+
-      (i.type==='text'?'<div class="lt-wrap-tools"><label>左右拖动文字框两侧的绿色手柄可自动换行</label><label>文字框宽度 <output class="lt-wrap-value">'+Math.round(i.w*10)/10+' mm</output><input type="range" data-wrap-width min="1" max="'+Math.max(1,doc.w-i.x)+'" step=".1" value="'+i.w+'" aria-label="调整文字换行宽度"></label><button data-act="insert-break">在光标处换行</button><small>手动换行也可在内容框按 Enter。</small></div>':'')+
+    (i.type==='text'?'<div class="lt-wrap-tools"><label>左右拖动绿色手柄调整换行宽度</label><label>文字框宽度 <output class="lt-wrap-value">'+Math.round(i.w*10)/10+' mm</output><input type="range" data-wrap-width min="1" max="'+doc.w+'" step=".1" value="'+i.w+'" aria-label="调整文字换行宽度"></label><div class="lt-width-actions"><button data-act="width-minus">变窄</button><button data-act="width-plus">加宽</button><button data-act="width-fit">适应文字</button></div><button data-act="insert-break">在光标处换行</button><small>宽度调整不改变字号。空间不足时自动向左移动文字框。</small></div>':'')+
       (i.type==='text'?'<div class="lt-font-tools"><button data-act="font-minus">字号 −</button><button data-act="font-plus">字号 +</button></div>':'')+
       (i.type==='line'?'<label>方向<select data-line-axis><option value="horizontal" '+(i.axis!=='vertical'?'selected':'')+'>水平</option><option value="vertical" '+(i.axis==='vertical'?'selected':'')+'>垂直</option></select></label>':'')+
       (i.type==='text'?'<button data-act="edit-text">单独编辑文字</button><label class="lt-check"><input data-prop="bold" type="checkbox" '+(i.bold?'checked':'')+'> 加粗</label>':'');
@@ -950,7 +960,14 @@ function mount(host){
     i.h=Math.max(1,Math.min(available,shrink?needed:Math.max(i.h,needed)));
   }
   function setTextWidth(i,width){
-    i.w=clamp(width,1,doc.w-i.x);i.autoHeight=true;reflowText(i,true);
+    i.w=clamp(width,1,doc.w);i.x=clamp(i.x,0,doc.w-i.w);
+    i.autoHeight=true;reflowText(i,true);
+  }
+  function fitTextWidth(i){
+    const size=clamp(i.size,1,100);
+    wrap('',doc.w,size,i.bold);
+    const measure=s=>ctx?ctx.measureText(s).width:Array.from(s).length*size*.65;
+    setTextWidth(i,Math.max(1,...String(i.value).split('\n').map(measure))+.5);
   }
   function fitItem(i){const min=i.type==='line'?.1:1;i.w=clamp(i.w,min,doc.w);i.h=clamp(i.h,min,doc.h);i.x=clamp(i.x,0,doc.w-i.w);i.y=clamp(i.y,0,doc.h-i.h);}
   function focusEditor(){q('.label-tool').classList.add('is-focus');fitMode='auto';zoom=50;canvas();q('.label-tool').scrollTop=0;canvas();}
@@ -1161,7 +1178,13 @@ function mount(host){
     if(act==='package'){addText('Packaging instructions: ');return;}
     if(act==='size'){dialog('标签尺寸（mm）','<div class="lt-dim"><label>宽<input id="lt-new-w" type="number" min="10" max="300" value="'+doc.w+'"></label><label>高<input id="lt-new-h" type="number" min="10" max="300" value="'+doc.h+'"></label></div><button data-act="apply-size">应用尺寸</button>');return;}
     if(act==='apply-size'){remember();doc.w=clamp(q('#lt-new-w').value,10,300);doc.h=clamp(q('#lt-new-h').value,10,300);doc.items.forEach(fitItem);q('.lt-editor-dialog').close();render();return;}
-    if((act==='font-plus'||act==='font-minus')&&i?.type==='text'){remember();i.size=clamp(i.size+(act==='font-plus'?.5:-.5),1,100);canvas();properties();return;}
+    if((act==='width-plus'||act==='width-minus'||act==='width-fit')&&i?.type==='text'){
+      remember();
+      if(act==='width-fit')fitTextWidth(i);
+      else setTextWidth(i,i.w+(act==='width-plus'?1:-1)*Math.max(1,i.w*.1));
+      canvas();properties();return;
+    }
+    if((act==='font-plus'||act==='font-minus')&&i?.type==='text'){remember();i.size=clamp(i.size+(act==='font-plus'?.5:-.5),1,100);reflowText(i,true);canvas();properties();return;}
     if(act==='insert-break'&&i?.type==='text'){
       const box=q('[data-prop="value"]');if(!box)return;
       const start=box.selectionStart??box.value.length,end=box.selectionEnd??start;
@@ -1408,9 +1431,7 @@ function mount(host){
     if(drag.mode==='resize'){
       const o=drag.original;
       if(i.type==='text'&&(drag.corner==='w'||drag.corner==='e')){
-        const west=drag.corner==='w',right=o.x+o.w;
-        if(west){i.x=clamp(o.x+dx,0,right-1);i.w=right-i.x;}
-        else{i.x=o.x;i.w=clamp(o.w+dx,1,doc.w-o.x);}
+        Object.assign(i,textSideGeometry(o,drag.corner,dx,doc.w));
         i.size=o.size;i.autoHeight=true;reflowText(i,true);canvas();return;
       }
       const west=drag.corner.includes('w'),north=drag.corner.includes('n');
@@ -1443,6 +1464,7 @@ function mount(host){
 root.LabelTool={mount,code128,makeTemplate,catalog,svg,warnings};
 if(typeof module==='object'&&module.exports)module.exports=root.LabelTool;
 })(typeof window!=='undefined'?window:globalThis);
+
 
 
 

@@ -288,6 +288,9 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
 .lt-wrap-tools label,.lt-wrap-tools small{font-size:12px;color:#345744;line-height:1.4}
 .lt-wrap-tools input[type=range]{width:100%;padding:0;accent-color:#216444}
 .lt-wrap-value{font-weight:650;font-variant-numeric:tabular-nums}
+.label-tool .lt-sheet>svg{overflow:visible}
+.lt-width-actions{display:flex;gap:6px;flex-wrap:wrap}
+.label-tool .lt-resize-overlay{pointer-events:all}
 
 /* Template galleries share responsive column counts. */
 .lt-local-gallery{margin-bottom:12px}
@@ -303,3 +306,4 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
 
 .label-tool .lt-delete-local{position:absolute;top:12px;left:12px;padding:4px 7px;font-size:11px;background:#fff;border:1px solid #e2c4c0;color:#9a332a;box-shadow:0 1px 4px #183a281a}
 .label-tool .lt-delete-local:hover{background:#fff1ee;border-color:#b65a50}
+
