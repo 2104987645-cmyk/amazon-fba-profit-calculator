@@ -44,18 +44,11 @@
       if(market!=='all'&&!ms.includes(market))market='all';if(warehouse!=='all'&&!wh.includes(warehouse))warehouse='all';
       host.innerHTML=`<section class="wb-board">
         <header class="wb-header"><div><p>WAREHOUSE OVERVIEW</p><h1>多仓库存总览</h1><span>汇总官方仓、第三方海外仓、自有仓与在途货物</span></div><b>本地库存台账</b></header>
-        <div class="wb-actions"><button data-act="add" class="wb-primary">＋ 新增库存</button><button data-act="transfer" ${rows.some(r=>r.type!=='transit'&&r.qty>0)?'':'disabled'}>发货 / 调拨</button><button data-act="receive" ${rows.some(r=>r.type==='transit'&&r.qty>0)?'':'disabled'}>在途签收</button><button data-act="import">导入 Excel / CSV</button><button data-act="template">下载导入模板</button><button data-act="export" ${rows.length?'':'disabled'}>导出库存</button></div>
+        <div class="wb-actions"><button data-act="add" class="wb-primary">＋ 新增库存</button><button data-act="transfer" ${rows.some(r=>r.type!=='transit'&&r.qty>0)?'':'disabled'}>发货 / 调拨</button><button data-act="receive" ${rows.some(r=>r.type==='transit'&&r.qty>0)?'':'disabled'}>在途签收</button><button data-act="import">导入 Excel / CSV</button><button data-act="template">下载导入模板</button><button data-act="export" ${rows.length?'':'disabled'}>导出 Excel</button></div>
         <div class="wb-notice">${storageOK?'数据保存在当前浏览器，建议定期导出备份。':'浏览器存储不可用或原数据读取失败，请导出备份。'} 在途单独登记，避免与入库库存重复计算。</div>
-        <p class="wb-caption">全部库存汇总 · 不受下方筛选影响</p><div class="wb-kpis">
-          <article><span>在库总数量</span><strong>${fmt(s.onHand)}</strong><small>不含在途</small></article>
-          <article><span>在途数量</span><strong>${fmt(s.transit)}</strong><small>尚未入库</small></article>
-          <article><span>在库货值</span><strong class="wb-money">${esc(money(Object.fromEntries(Object.entries(s.values).map(([c,v])=>[c,v.onHand]))))}</strong><small>数量 × 单位成本</small></article>
-          <article><span>在途货值</span><strong class="wb-money">${esc(money(Object.fromEntries(Object.entries(s.values).map(([c,v])=>[c,v.transit]))))}</strong><small>按原币种分别统计</small></article>
-          <article><span>SKU 数量</span><strong>${fmt(s.sku)}</strong><small>${fmt(rows.length)} 条库存记录</small></article>
-        </div>
-        <div class="wb-distribution">${Object.entries(types).map(([k,l])=>`<div><i class="wb-dot ${k}"></i><span>${l}</span><b>${fmt(s.byType[k])}</b></div>`).join('')}</div>
-        ${s.missing?`<p class="wb-warn">${s.missing} 条有数量的记录未填写成本，货值未计入这些记录。</p>`:''}
+        <div class="wb-stats">${statsMarkup(s)}</div>
         <section class="wb-section"><div class="wb-section-head"><div><h2>库存明细</h2><small id="wb-count"></small></div><div class="wb-switch"><button data-view="detail" class="${view==='detail'?'active':''}">分仓明细</button><button data-view="sku" class="${view==='sku'?'active':''}">按 SKU 汇总</button></div></div>
+          ${view==='detail'?quickEntry():''}
           <div class="wb-filters"><input data-filter="query" placeholder="搜索 SKU、产品、仓库、运单" value="${esc(query)}"><select data-filter="type">${opt('all','全部库存类型',filter)}${opts(types,filter)}</select><select data-filter="market">${opt('all','全部站点',market)}${ms.map(m=>opt(m,m,market)).join('')}</select><select data-filter="warehouse">${opt('all','全部仓库',warehouse)}${wh.map(w=>opt(w,w,warehouse)).join('')}</select></div>
           <div class="wb-table-wrap"><table><thead id="wb-head"></thead><tbody id="wb-body"></tbody></table></div>
           ${!rows.length?'<div class="wb-empty"><b>还没有库存记录</b><p>手动新增一条，或下载模板填写后导入。</p><button data-act="demo">载入示例数据</button></div>':''}
@@ -65,6 +58,40 @@
       </section>`;
       drawTable();
     }
+    function statsMarkup(s){return `        <p class="wb-caption">全部库存汇总 · 不受下方筛选影响</p><div class="wb-kpis">
+          <article><span>在库总数量</span><strong>${fmt(s.onHand)}</strong><small>不含在途</small></article>
+          <article><span>在途数量</span><strong>${fmt(s.transit)}</strong><small>尚未入库</small></article>
+          <article><span>在库货值</span><strong class="wb-money">${esc(money(Object.fromEntries(Object.entries(s.values).map(([c,v])=>[c,v.onHand]))))}</strong><small>数量 × 单位成本</small></article>
+          <article><span>在途货值</span><strong class="wb-money">${esc(money(Object.fromEntries(Object.entries(s.values).map(([c,v])=>[c,v.transit]))))}</strong><small>按原币种分别统计</small></article>
+          <article><span>SKU 数量</span><strong>${fmt(s.sku)}</strong><small>${fmt(rows.length)} 条库存记录</small></article>
+        </div>
+        <div class="wb-distribution">${Object.entries(types).map(([k,l])=>`<div><i class="wb-dot ${k}"></i><span>${l}</span><b>${fmt(s.byType[k])}</b></div>`).join('')}</div>
+        ${s.missing?`<p class="wb-warn">${s.missing} 条有数量的记录未填写成本，货值未计入这些记录。</p>`:''}
+`;}
+    function quickEntry(){
+      const input=(name,label,attrs='')=>`<label>${label}<input name="${name}" ${attrs}></label>`;
+      return `<form class="wb-quick" data-form="quick">
+        ${input('sku','SKU *','required placeholder="如 ABC-001"')}
+        ${input('name','产品名称','placeholder="商品名称"')}
+        <label>库存类型<select name="type">${opts(types,'official')}</select></label>
+        ${input('warehouse','仓库 / 目的仓 *','required placeholder="如 FBA US"')}
+        ${input('market','站点','placeholder="US"')}
+        ${input('reference','批次 / 运单','placeholder="可选"')}
+        ${input('qty','数量 *','type="number" min="0" step="1" required placeholder="0"')}
+        ${input('cost','单位成本','type="number" min="0" step="any" placeholder="可留空"')}
+        <label>币种<select name="currency">${currencies.map(c=>opt(c,c,'USD')).join('')}</select></label>
+        <label>预计货值<output class="wb-preview">—</output></label>
+        <button class="wb-primary">添加库存</button>
+        <p class="wb-form-error" role="alert"></p>
+      </form>`;
+    }
+    function refreshStats(){
+      host.querySelector('.wb-stats').innerHTML=statsMarkup(summarize(rows));
+      const transfer=host.querySelector('[data-act="transfer"]'),receive=host.querySelector('[data-act="receive"]');
+      if(transfer)transfer.disabled=!rows.some(r=>r.type!=='transit'&&r.qty>0);
+      if(receive)receive.disabled=!rows.some(r=>r.type==='transit'&&r.qty>0);
+    }
+    function rowValue(r){return r.cost==null?'—':r.currency+' '+fmt(r.qty*r.cost);}
     function filtered(){
       const q=query.toLowerCase();
       return rows.filter(r=>(filter==='all'||r.type===filter)&&(market==='all'||r.market===market)&&(warehouse==='all'||r.warehouse===warehouse)&&(!q||fields.some(f=>String(r[f]??'').toLowerCase().includes(q))));
@@ -86,7 +113,14 @@
       body.innerHTML=list.map(r=>{
         const vals=view==='detail'?[r.sku,r.name,types[r.type],r.warehouse,r.market,r.reference,fmt(r.qty),r.cost==null?'—':r.currency+' '+fmt(r.cost),r.value==null?'—':r.currency+' '+fmt(r.value)]:
           [r.sku,r.name,fmt(r.official),fmt(r.third),fmt(r.own),fmt(r.transit),fmt(r.total),money(Object.fromEntries(Object.entries(r.value).map(([c,v])=>[c,v.onHand]))),money(Object.fromEntries(Object.entries(r.transitValue).map(([c,v])=>[c,v.transit])))];
-        return '<tr>'+vals.map(v=>`<td>${esc(v===''?'—':v)}</td>`).join('')+(view==='detail'?`<td class="wb-row-actions"><button data-edit="${esc(r.id)}">编辑</button><button data-delete="${esc(r.id)}">删除</button></td>`:'')+'</tr>';
+        return '<tr>'+vals.map((v,i)=>{
+          if(view==='detail'&&(i===6||i===7)){
+            const f=i===6?'qty':'cost';
+            return `<td><input class="wb-inline" aria-label="${f==='qty'?'数量':'单位成本'}" data-row="${esc(r.id)}" data-field="${f}" type="number" min="0" step="${f==='qty'?'1':'any'}" value="${esc(r[f]??'')}" placeholder="未填写"></td>`;
+          }
+          if(view==='detail'&&i===8)return `<td data-value="${esc(r.id)}">${esc(rowValue(r))}</td>`;
+          return `<td>${esc(v===''?'—':v)}</td>`;
+        }).join('')+(view==='detail'?`<td class="wb-row-actions"><button data-edit="${esc(r.id)}">编辑</button><button data-delete="${esc(r.id)}">删除</button></td>`:'')+'</tr>';
       }).join('')||'<tr><td colspan="10">暂无匹配记录</td></tr>';
     }
     function message(s){host.querySelector('.wb-message').textContent=s;}
@@ -147,10 +181,25 @@
     function exportFile(template=false){
       if(!root.XLSX){message('Excel 组件未加载，请刷新后重试。');return;}
       const data=template?[headings,['SKU-001','示例产品','官方仓','FBA US','US','LOT-001',100,12.5,'USD','请替换示例']]:
-        [headings,...rows.map(r=>[r.sku,r.name,types[r.type],r.warehouse,r.market,r.reference,r.qty,r.cost??'',r.currency,r.note])];
+        [[...headings,'货值'],...rows.map(r=>[r.sku,r.name,types[r.type],r.warehouse,r.market,r.reference,r.qty,r.cost??'',r.currency,r.note,r.cost==null?'':r.qty*r.cost])];
       const ws=root.XLSX.utils.aoa_to_sheet(data);ws['!cols']=headings.map(()=>({wch:18}));
       const wb=root.XLSX.utils.book_new();root.XLSX.utils.book_append_sheet(wb,ws,'库存台账');
-      root.XLSX.writeFile(wb,template?'多仓库存导入模板.xlsx':'多仓库存备份.xlsx');
+      if(!template){
+        const groups=new Map();
+        for(const r of rows){
+          const k=JSON.stringify([r.sku,r.currency]);
+          if(!groups.has(k))groups.set(k,[]);
+          groups.get(k).push(r);
+        }
+        const summary=[['SKU','产品名称','币种','官方仓数量','第三方海外仓数量','自有仓数量','在途数量','总数量','在库货值','在途货值','合计货值','成本缺失记录数']];
+        for(const rs of groups.values()){
+          const v=summarize(rs),val=v.values[rs[0].currency]||{onHand:0,transit:0};
+          summary.push([rs[0].sku,rs.find(r=>r.name)?.name||'',rs[0].currency,v.byType.official,v.byType.third,v.byType.own,v.transit,v.onHand+v.transit,val.onHand,val.transit,val.onHand+val.transit,v.missing]);
+        }
+        const sheet=root.XLSX.utils.aoa_to_sheet(summary);sheet['!cols']=summary[0].map(()=>({wch:18}));
+        root.XLSX.utils.book_append_sheet(wb,sheet,'SKU汇总');
+      }
+      root.XLSX.writeFile(wb,template?'多仓库存导入模板.xlsx':'多仓库存台账.xlsx');
     }
     async function readFile(file){
       if(!file)return;
@@ -199,8 +248,31 @@
       if(b.dataset.view){view=b.dataset.view;sort='sku';direction=1;render();}
       if(b.dataset.sort){const k=b.dataset.sort;direction=sort===k?-direction:1;sort=k;drawTable();}
     };
-    host.oninput=e=>{if(e.target.dataset.filter==='query'){query=e.target.value;drawTable();}};
+    host.oninput=e=>{
+      const el=e.target;
+      if(el.dataset.filter==='query'){query=el.value;drawTable();return;}
+      if(el.closest('[data-form="quick"]')){
+        const form=el.closest('form'),q=form.elements.qty.value,c=form.elements.cost.value,cur=form.elements.currency.value;
+        form.querySelector('.wb-preview').textContent=q!==''&&c!==''&&Number(q)>=0&&Number(c)>=0?cur+' '+fmt(Number(q)*Number(c)):'—';
+      }
+      if(!el.dataset.row)return;
+      const r=rows.find(x=>x.id===el.dataset.row),f=el.dataset.field;
+      if(!r||!['qty','cost'].includes(f))return;
+      const v=el.value===''?null:Number(el.value);
+      const valid=f==='qty'?v!==null&&Number.isSafeInteger(v)&&v>=0:v===null||Number.isFinite(v)&&v>=0;
+      el.setCustomValidity(valid?'':'请输入有效的非负数，数量须为整数。');
+      if(!valid)return;
+      r[f]=v;save();refreshStats();
+      const cell=[...host.querySelectorAll('[data-value]')].find(x=>x.dataset.value===r.id);
+      if(cell)cell.textContent=rowValue(r);
+    };
+    host.onfocusout=e=>{
+      const el=e.target;if(!el.dataset.row)return;
+      const r=rows.find(x=>x.id===el.dataset.row);
+      if(r){el.value=r[el.dataset.field]??'';el.setCustomValidity('');}
+    };
     host.onchange=e=>{
+      if(e.target.closest('[data-form="quick"]'))e.target.dispatchEvent(new Event('input',{bubbles:true}));
       if(e.target.classList.contains('wb-file')){const f=e.target.files[0];e.target.value='';readFile(f);}
       if(e.target.dataset.filter==='type'){filter=e.target.value;drawTable();}
       if(e.target.dataset.filter==='market'){market=e.target.value;drawTable();}
@@ -210,6 +282,9 @@
       const f=e.target;if(!f.dataset.form)return;e.preventDefault();
       const data=Object.fromEntries(new FormData(f)),err=f.querySelector('.wb-form-error');
       try{
+        if(f.dataset.form==='quick'){
+          const r=validate({...data,id:''});upsert(r);save();render();message('库存已添加，货值已更新。');return;
+        }
         if(f.dataset.form==='transfer'||f.dataset.form==='receive'){moveStock(data,f.dataset.form==='receive');}
         else if(f.dataset.form==='edit'){upsert(validate(data));}
         else{
