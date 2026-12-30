@@ -696,7 +696,7 @@ function mount(host){
     const stage=q('.lt-canvas'),base=3.77952756;
     const aw=Math.max(40,stage.clientWidth-24),ah=Math.max(40,stage.clientHeight-24);
     const fw=aw/(doc.w*base),fh=ah/(doc.h*base);
-    const fit=fitMode==='width'?fw:fitMode==='page'?Math.min(fw,fh):Math.min(fw,fh*1.25);
+    const fit=fitMode==='width'?fw:fitMode==='page'?Math.min(fw,fh):Math.min(fw,fh*1.8);
     q('.lt-sheet').style.width=(doc.w*base*Math.max(.025,fit)*zoom/100)+'px';
     q('.lt-workspace').style.width='max-content';
     const sheet=q('.lt-sheet');
