@@ -694,7 +694,8 @@ function mount(host){
   function canvas(){
     if(inline)return;
     const stage=q('.lt-canvas'),base=3.77952756;
-    const aw=Math.max(40,stage.clientWidth-24),ah=Math.max(40,stage.clientHeight-24);
+    const aw=Math.max(40,stage.clientWidth-24),ah=Math.max(200,Math.min(1100,window.innerHeight-324));
+    stage.classList.toggle('is-zoomed',zoom>100);
     const fw=aw/(doc.w*base),fh=ah/(doc.h*base);
     const fit=fitMode==='width'?fw:fitMode==='page'?Math.min(fw,fh):Math.min(fw,fh*1.8);
     q('.lt-sheet').style.width=(doc.w*base*Math.max(.025,fit)*zoom/100)+'px';
@@ -810,12 +811,15 @@ function mount(host){
   function setZoom(value,clientX,clientY){
     if(inline)finishInline(true);
     const stage=q('.lt-canvas'),sheet=q('.lt-sheet'),before=sheet.getBoundingClientRect(),r=stage.getBoundingClientRect();
-    const x=clientX??(r.left+stage.clientWidth/2),y=clientY??(r.top+stage.clientHeight/2);
+    const x=clientX??(r.left+stage.clientWidth/2),y=clientY??(Math.max(0,r.top)+Math.min(window.innerHeight,r.bottom))/2;
     const fx=before.width?Math.max(0,Math.min(1,(x-before.left)/before.width)):.5;
     const fy=before.height?Math.max(0,Math.min(1,(y-before.top)/before.height)):.5;
     zoom=Math.round(clamp(value,25,800));canvas();
     const after=sheet.getBoundingClientRect();
-    stage.scrollLeft+=after.left+fx*after.width-x;stage.scrollTop+=after.top+fy*after.height-y;
+    stage.scrollLeft+=after.left+fx*after.width-x;
+    const dy=after.top+fy*after.height-y;
+    const oldTop=stage.scrollTop;stage.scrollTop+=dy;
+    q('.label-tool').scrollTop+=dy-(stage.scrollTop-oldTop);
   }
 
   function updateField(i,val){i.entry=val;i.value=(i.prefix||'')+val;}
@@ -1144,7 +1148,7 @@ function mount(host){
   }
   stage.addEventListener('pointerdown',e=>{
     if(e.button===1||(e.button===0&&(spacePan||stage.classList.contains('pan-mode')))){
-      panDrag={x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop};
+      panDrag={x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop,editorTop:q('.label-tool').scrollTop};
       stage.classList.add('is-panning');stage.setPointerCapture(e.pointerId);e.preventDefault();return;
     }
     if(e.button!==0)return;
@@ -1167,7 +1171,13 @@ function mount(host){
     stage.setPointerCapture(e.pointerId);canvas();properties();layers();e.preventDefault();
   });
   stage.addEventListener('pointermove',e=>{
-    if(panDrag){stage.scrollLeft=panDrag.left-(e.clientX-panDrag.x);stage.scrollTop=panDrag.top-(e.clientY-panDrag.y);return;}
+    if(panDrag){
+      stage.scrollLeft=panDrag.left-(e.clientX-panDrag.x);
+      const dy=e.clientY-panDrag.y;
+      if(stage.scrollHeight>stage.clientHeight+1)stage.scrollTop=panDrag.top-dy;
+      else q('.label-tool').scrollTop=panDrag.editorTop-dy;
+      return;
+    }
     if(!drag)return;const i=doc.items.find(x=>x.id===drag.id),p=point(e);if(!i)return;
     const dx=p.x-drag.px,dy=p.y-drag.py;
     if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<.2)return;
@@ -1200,6 +1210,7 @@ function mount(host){
 root.LabelTool={mount,code128,makeTemplate,catalog,svg,warnings};
 if(typeof module==='object'&&module.exports)module.exports=root.LabelTool;
 })(typeof window!=='undefined'?window:globalThis);
+
 
 
 
