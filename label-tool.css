@@ -297,3 +297,6 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
 .lt-local-gallery [hidden]{display:none!important}
 @media(max-width:1400px){.lt-local-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:650px){.lt-local-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.lt-local-cards .lt-card{min-height:0}
+.lt-local-cards .lt-thumb{width:100%}
