@@ -293,6 +293,7 @@ const fieldNames={
  fccid:'FCC ID',sku:'SKU',fnsku:'FNSKU',carton:'Carton number',weight:'Gross weight',package:'Packaging instructions',
  voltage:'Rated voltage',power:'Rated power',country:'Market'
 };
+for(const [key,[label]] of Object.entries(LabelIndustry.fields))if(!fieldNames[key])fieldNames[key]=label;
 const examples={product:'Product name here',model:'Model number',brand:'Brand name',manufacturer:'Company name',
  address:'Street, city, postcode, country',email:'contact@example.com',phone:'+00 000 000 000',
  batch:'LOT-001',serial:'SN-001',origin:'China',date:'YYYY-MM-DD',eu:'Company name',
@@ -372,6 +373,52 @@ for(const [platform,name,base] of [
   const index=catalog.length,source=catalog[base];
   catalog.push([source[0],name,source[2],source[3],source[4]]);
   platformPresets.set(index,{platform,base});
+}
+const industryStart=catalog.length;
+for(const t of LabelIndustry.templates)catalog.push([t.category,t.name,t.w,t.h,t.type+' '+t.keys.join(' ')]);
+function makeIndustry(index){
+  const t=LabelIndustry.templates[index-industryStart],items=[];
+  const add=(type,x,y,w,h,value,size,extra={})=>{const i={...element(type,x,y,w,h,value,size),...extra};items.push(i);return i;};
+  add('box',1,1,t.w-2,t.h-2,'',1,{role:'industry-frame'});
+  add('text',3,3,t.w-6,8,t.name,3.7,{role:'industry-title',bold:true});
+  t.keys.forEach((key,row)=>{
+    const [label,value]=LabelIndustry.fields[key];
+    add('line',0,0,1,.1,'',1,{role:'industry-rule',row,axis:'horizontal'});
+    add('text',0,0,1,1,label+':',2.7,{role:'industry-label',row,bold:true});
+    add('text',0,0,1,1,value,2.7,{role:'industry-value',row,key,entry:value,prefix:''});
+  });
+  const doc={templateId:index,name:t.name,category:t.category,w:t.w,h:t.h,industry:true,industryIndex:index-industryStart,productType:t.type,items};
+  arrangeIndustry(doc);return doc;
+}
+function arrangeIndustry(doc){
+  const rows=doc.items.filter(i=>i.role==='industry-value').sort((a,b)=>a.row-b.row);
+  if(!rows.length)return;
+  const t=LabelIndustry.templates[doc.industryIndex],stack=t?.layout==='stack',m=3,top=13,available=doc.h-top-m;
+  let size=stack?3:2.8,heights=[],split=doc.w*.34;
+  const labelFor=row=>doc.items.find(i=>i.role==='industry-label'&&i.row===row);
+  for(let n=0;n<50;n++){
+    heights=rows.map(v=>{
+      const label=labelFor(v.row)?.value||'';
+      if(stack)return (wrap(label,doc.w-2*m-3,size,true).length+wrap(v.value,doc.w-2*m-3,size,false).length)*size*1.2+2.2;
+      return Math.max(wrap(label,split-m-3,size,true).length,wrap(v.value,doc.w-split-m-3,size,false).length)*size*1.2+2.2;
+    });
+    if(heights.reduce((a,b)=>a+b,0)<=available||size<=1.4)break;size-=.04;
+  }
+  const extra=Math.max(0,(available-heights.reduce((a,b)=>a+b,0))/rows.length);
+  let y=top;
+  rows.forEach((v,n)=>{
+    const h=heights[n]+extra,label=labelFor(v.row),rule=doc.items.find(i=>i.role==='industry-rule'&&i.row===v.row);
+    if(rule)Object.assign(rule,{x:m,y,w:doc.w-2*m,h:.1});
+    if(stack){
+      const lh=Math.min(h-1,wrap(label?.value||'',doc.w-2*m-3,size,true).length*size*1.2+1);
+      if(label)Object.assign(label,{x:m+1,y:y+1,w:doc.w-2*m-2,h:lh,size});
+      Object.assign(v,{x:m+1,y:y+1+lh,w:doc.w-2*m-2,h:Math.max(1,h-lh-1.5),size});
+    }else{
+      if(label)Object.assign(label,{x:m+1,y:y+1,w:split-m-2,h:h-1.5,size});
+      Object.assign(v,{x:split+1,y:y+1,w:doc.w-m-split-1,h:h-1.5,size});
+    }
+    y+=h;
+  });
 }
 function arrangeDesigned(doc){
   for(const i of doc.items){
@@ -681,6 +728,7 @@ function makeRollerLabel(){
 }
 
 function makeTemplate(index){
+  if(index>=industryStart&&index<industryStart+LabelIndustry.templates.length)return makeIndustry(index);
   if(platformPresets.has(index)){
     const preset=platformPresets.get(index),doc=makeTemplate(preset.base);
     doc.templateId=index;doc.name=catalog[index][1];doc.platform=preset.platform;return doc;
@@ -779,7 +827,7 @@ function arrangeTable(doc){
     texts.forEach((t,n)=>{Object.assign(t,{x:m,y:ty,w,h:heights[n],size:fs});ty+=heights[n];});
   }
 }
-function arrange(doc){if(doc.design)arrangeDesigned(doc);else if(doc.special)arrangeSpecial(doc);else if(doc.table)arrangeTable(doc);else legacyArrange(doc);}
+function arrange(doc){if(doc.industry)arrangeIndustry(doc);else if(doc.design)arrangeDesigned(doc);else if(doc.special)arrangeSpecial(doc);else if(doc.table)arrangeTable(doc);else legacyArrange(doc);}
 function legacyArrange(doc){
   const margin=Math.max(2,Math.min(5,doc.w*.055)),w=doc.w-margin*2;
   const title=doc.items.find(i=>i.role==='title'),rule=doc.items.find(i=>i.role==='rule');
@@ -857,8 +905,8 @@ function mount(host){
   host.innerHTML='<section class="label-tool"><header class="lt-header"><div><p>LABEL STUDIO</p><h1>标签合成工具</h1><span>选择模板，填写信息，按实际尺寸预览与打印</span></div></header>'+
   '<section class="lt-gallery lt-local-gallery"><div class="lt-gallery-head"><div><h2>我的本地模板</h2><p>保存在当前浏览器的模板，点击即可编辑。</p></div><div class="lt-library-actions"><button type="button" data-act="import-pdf-template">＋ 导入 PDF 模板</button><button type="button" data-act="manage-templates">模板管理</button><button type="button" data-act="more-local" hidden>展开</button></div></div><div class="lt-local-filter"><input class="lt-local-search" type="search" placeholder="搜索本地模板"><select class="lt-local-category" aria-label="本地模板分类"><option value="">全部分类</option>'+libraryCategories.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select><select class="lt-local-platform" aria-label="本地模板平台"><option value="">全部平台</option>'+['通用',...platforms].map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></div><div class="lt-local-cards"></div></section>'+
   '<section class="lt-gallery"><div class="lt-gallery-head"><div><h2>推荐模板</h2><p>可编辑示例。请替换信息，并按产品与销售市场核实警示语和标志的适用性。</p></div><input class="lt-search" type="search" placeholder="搜索模板、用途或字段" aria-label="搜索模板"></div>'+
-  '<div class="lt-platforms"></div><div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button></section><dialog class="lt-preview"><div class="lt-preview-head"><strong class="lt-preview-title"></strong><button data-act="close-preview">关闭</button></div><div class="lt-preview-sheet"></div><button data-act="edit-preview">打开并编辑此模板</button><p>矢量模板预览 · 实际打印尺寸以毫米设置为准</p></dialog>'+
-  '<div class="lt-focus-head"><button data-act="exit-focus">← 返回模板库</button><input class="lt-name" aria-label="模板名称"><button data-act="save">另存模板</button><button data-act="excel-batch" class="lt-primary">Excel 批量生成</button><button data-act="svg">SVG</button><button data-act="png">PNG</button><button class="lt-primary" data-act="print">打印 / PDF</button><button data-act="toggle-properties" aria-expanded="true">收起属性栏</button></div>'+
+  '<div class="lt-platforms"></div><div class="lt-product-filter"><label>产品类型 <select class="lt-product-type"><option value="">全部产品</option>'+LabelIndustry.types.map(t=>'<option>'+esc(t)+'</option>').join('')+'</select></label><small>请按销售市场核对适用条件。</small></div><div class="lt-cats"></div><div class="lt-cards"></div><button class="lt-more" type="button" data-act="more">查看更多模板</button></section><dialog class="lt-preview"><div class="lt-preview-head"><strong class="lt-preview-title"></strong><button data-act="close-preview">关闭</button></div><div class="lt-preview-sheet"></div><button data-act="edit-preview">打开并编辑此模板</button><p>矢量模板预览 · 实际打印尺寸以毫米设置为准</p></dialog>'+
+  '<div class="lt-focus-head"><button data-act="exit-focus">← 返回模板库</button><input class="lt-name" aria-label="模板名称"><button data-act="save">另存模板</button><button data-act="excel-batch" class="lt-primary">Excel 批量生成</button><button data-act="template-info" hidden>适用与提醒</button><button data-act="svg">SVG</button><button data-act="png">PNG</button><button class="lt-primary" data-act="print">打印 / PDF</button><button data-act="toggle-properties" aria-expanded="true">收起属性栏</button></div>'+
   '<input class="lt-import-pdf" type="file" accept="application/pdf,.pdf" hidden><dialog class="lt-editor-dialog"><input class="lt-import-excel" type="file" accept=".xlsx,.xls,.csv" hidden><input class="lt-import-backup" type="file" accept=".json,application/json" hidden><div class="lt-preview-head"><strong class="lt-dialog-title"></strong><button data-act="close-dialog">关闭</button></div><div class="lt-dialog-body"></div></dialog>'+
   '<div class="lt-layout"><aside class="lt-panel"><h2>标签尺寸</h2><div class="lt-dim"><label>宽 (mm)<input data-dim="w" type="number" min="10" max="300" step=".1"></label><label>高 (mm)<input data-dim="h" type="number" min="10" max="300" step=".1"></label></div>'+
   '<h2>添加元素</h2><div class="lt-tools"><button data-add="text">文字</button><button data-add="barcode">条形码</button><button data-add="box">矩形</button><button data-add="line">线条</button><button data-act="image">图片 / 标志</button></div><input class="lt-image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>'+
@@ -881,15 +929,31 @@ function mount(host){
   const active=()=>doc.items.find(i=>i.id===selected);
   const remember=()=>{history.push(copy(doc));if(history.length>40)history.shift();};
   const galleryCols=()=>window.innerWidth<=650?2:window.innerWidth<=1400?4:6;
+  function productTypeFor(index){
+    if(index>=industryStart)return LabelIndustry.templates[index-industryStart]?.type||'';
+    const name=catalog[index]?.[1]||'',cat=catalog[index]?.[0];
+    if(/充电器|电源适配器/.test(name))return '充电器';
+    if(/储能|电池产品/.test(name))return '储能设备';
+    if(/鞋/.test(name))return '鞋类';
+    if(/婴童|母婴/.test(name))return '母婴';
+    if(/进口商/.test(name))return '进口商';
+    if(/责任人|联系人|联系信息/.test(name))return '责任人';
+    return ({'电子电器':'电子电器','纺织服装':'纺织服装','玩具与儿童':'玩具','美妆个护':'化妆品','包装与物流':'包装回收','责任人':'责任人'})[cat]||'';
+  }
+  function industryInfo(t){
+    if(!t)return;
+    dialog('适用范围与核查提醒','<p><strong>适用范围</strong> '+esc(t.scope)+'</p><p><strong>使用提醒</strong> '+esc(t.note)+'</p><p>请核查对应市场规则。模板不代表产品已符合要求。</p><ul>'+t.sources.map(([label,url])=>'<li><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a></li>').join('')+'</ul>');
+  }
   function gallery(){
     q('.lt-cats').innerHTML=cats.map(c=>'<button data-cat="'+esc(c)+'" class="'+(category===c?'is-active':'')+'">'+esc(c)+'</button>').join('');
     const term=query.trim().toLowerCase();
     q('.lt-platforms').innerHTML='<span>适用平台</span>'+['全部平台',...platforms].map(p=>'<button data-platform="'+esc(p)+'" class="'+(platform===p?'is-active':'')+'">'+esc(p)+'</button>').join('');
     const priority=i=>platform!=='全部平台'&&platformPresets.get(i)?.platform===platform?10:i===rollerIndex?3:i===textileIndex?2:i===specialIndex?1:0;
-    const matches=catalog.map((c,i)=>({c,i})).filter(({i})=>platform==='全部平台'||platformTags(i).includes(platform)).sort((a,b)=>priority(b.i)-priority(a.i)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
+    const product=q('.lt-product-type').value;
+    const matches=catalog.map((c,i)=>({c,i})).filter(({i})=>platform==='全部平台'||platformTags(i).includes(platform)).sort((a,b)=>priority(b.i)-priority(a.i)).filter(({c,i})=>(!product||productTypeFor(i)===product)&&(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
     q('.lt-cards').innerHTML='<div class="lt-card-wrap"><button class="lt-card lt-create" data-act="new"><span class="lt-thumb">＋</span><strong>创建空白模板</strong><small>自定义标签尺寸</small></button></div>'+matches.slice(0,recommendedExpanded?matches.length:galleryCols()*2-1).map(({c,i})=>{
       const d=makeTemplate(i);
-      return '<div class="lt-card-wrap"><button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button><button class="lt-peek" data-peek="'+i+'" aria-label="放大预览 '+esc(c[1])+'">放大</button></div>';
+      return '<div class="lt-card-wrap"><button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button><button class="lt-peek" data-peek="'+i+'" aria-label="放大预览 '+esc(c[1])+'">放大</button>'+(i>=industryStart?'<button class="lt-info-button" data-industry-info="'+(i-industryStart)+'">适用与提醒</button>':'')+'</div>';
     }).join('')||'<p class="lt-empty">没有找到匹配的模板</p>';
     const visible=galleryCols()*2-1;
     q('.lt-more').hidden=matches.length<=visible;
@@ -991,6 +1055,7 @@ function mount(host){
     q('.lt-local').innerHTML=saved.map((d,n)=>'<button data-load="'+n+'">'+esc(d.name)+'</button>').join('')||'<p>保存在当前浏览器</p>';
   }
   function render(){
+    q('[data-act="template-info"]').hidden=!doc.industry;
     host.querySelectorAll('[data-dim]').forEach(e=>e.value=doc[e.dataset.dim]);
     canvas();fields();properties();layers();locals();gallery();
   }
@@ -1132,7 +1197,7 @@ function mount(host){
     if(!file)return;
     try{
       excelBook=await LabelWorkflow.readExcel(file);
-      dialog('匹配表格字段','<label>工作表<select class="lt-excel-sheet">'+excelBook.SheetNames.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label><div class="lt-excel-mapping"></div><div class="lt-excel-preview"></div><div class="lt-library-actions"><button data-act="excel-preview">检查并预览</button><button data-act="excel-export" class="lt-primary" disabled>导出批量 PDF</button></div>');
+      dialog('匹配表格字段','<label>工作表<select class="lt-excel-sheet">'+excelBook.SheetNames.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label><div class="lt-excel-mapping"></div><div class="lt-batch-settings"><label>每行份数<input class="lt-excel-copies" type="number" min="1" max="20" step="1" value="1"></label><label>导出格式<select class="lt-excel-format"><option value="pdf">合并 PDF</option><option value="pngzip">PNG 压缩包</option><option value="pdfzip">单页 PDF 压缩包</option></select></label></div><div class="lt-excel-preview"></div><div class="lt-library-actions"><button data-act="excel-preview">检查并预览</button><button data-act="excel-export" class="lt-primary" disabled>导出批量文件</button></div>');
       mapExcel();
     }catch(e){msg('读取表格失败：'+e.message);}
   }
@@ -1148,7 +1213,10 @@ function mount(host){
   function checkExcel(){
     try{
       const {rows}=LabelWorkflow.rowsFor(excelBook,q('.lt-excel-sheet').value),fields=LabelWorkflow.excelFields(doc);
-      if(rows.length>200)throw Error('每次最多生成 200 张，请拆分表格');
+      const copies=Number(q('.lt-excel-copies').value);
+      if(!Number.isInteger(copies)||copies<1||copies>20)throw Error('每行份数须为 1 至 20 的整数');
+      if(!rows.length)throw Error('工作表没有数据行');
+      if(rows.length*copies>200)throw Error('含重复份数每次最多生成 200 张，请拆分表格');
       const maps=Array.from(q('.lt-excel-mapping').querySelectorAll('select')).map(el=>+el.value);
       if(!maps.some(n=>n>=0))throw Error('请至少匹配一列');
       const result=rows.map((row,n)=>{
@@ -1163,24 +1231,34 @@ function mount(host){
           }
         });return d;
       });
-      excelDocs=result;q('.lt-excel-preview').innerHTML='<p>已检查 '+result.length+' 张，展示前 '+Math.min(3,result.length)+' 张。请检查文字溢出和条码尺寸。</p><div class="lt-excel-samples">'+result.slice(0,3).map(d=>'<div>'+svg(d,null,false)+'</div>').join('')+'</div>'+([...new Set(result.flatMap(warnings))].length?'<p class="lt-batch-warning">'+esc([...new Set(result.flatMap(warnings))].join('；'))+'</p>':'');
+      const expanded=result.flatMap(d=>Array.from({length:copies},()=>d));
+      excelDocs=expanded;q('.lt-excel-preview').innerHTML='<p>已检查 '+result.length+' 行，共 '+expanded.length+' 张，展示前 '+Math.min(3,result.length)+' 张。请检查文字溢出和条码尺寸。</p><div class="lt-excel-samples">'+result.slice(0,3).map(d=>'<div>'+svg(d,null,false)+'</div>').join('')+'</div>'+([...new Set(result.flatMap(warnings))].length?'<p class="lt-batch-warning">'+esc([...new Set(result.flatMap(warnings))].join('；'))+'</p>':'');
       q('[data-act="excel-export"]').disabled=false;
     }catch(e){excelDocs=[];q('.lt-excel-preview').textContent='检查失败：'+e.message;q('[data-act="excel-export"]').disabled=true;}
   }
   async function exportExcel(){
     if(!excelDocs.length)return;
-    const button=q('[data-act="excel-export"]'),out=q('.lt-excel-preview');button.disabled=true;
+    const button=q('[data-act="excel-export"]'),out=q('.lt-excel-preview'),docs=excelDocs.slice(),format=q('.lt-excel-format').value;
+    button.disabled=true;
     try{
-      if(excelDocs[0].w>300||excelDocs[0].h>300)throw Error('批量导出尺寸须不超过 300 × 300 mm');
-      const lib=await pdfLibrary(),pdf=await lib.PDFDocument.create(),pt=72/25.4;
-      for(let n=0;n<excelDocs.length;n++){
-        out.textContent='正在生成 '+(n+1)+' / '+excelDocs.length;
-        const d=excelDocs[n],image=await pdf.embedPng(await labelPng(d)),page=pdf.addPage([d.w*pt,d.h*pt]);
-        page.drawImage(image,{x:0,y:0,width:d.w*pt,height:d.h*pt});
+      if(docs[0].w>300||docs[0].h>300)throw Error('批量导出尺寸须不超过 300 × 300 mm');
+      const lib=format==='pngzip'?null:await pdfLibrary(),pt=72/25.4;
+      const merged=format==='pdf'?await lib.PDFDocument.create():null,entries=[];
+      for(let n=0;n<docs.length;n++){
+        out.textContent='正在生成 '+(n+1)+' / '+docs.length;
+        const d=docs[n],png=await labelPng(d),name='label-'+String(n+1).padStart(3,'0');
+        if(format==='pngzip')entries.push({name:name+'.png',data:new Uint8Array(png)});
+        else{
+          const pdf=merged||await lib.PDFDocument.create(),image=await pdf.embedPng(png),page=pdf.addPage([d.w*pt,d.h*pt]);
+          page.drawImage(image,{x:0,y:0,width:d.w*pt,height:d.h*pt});
+          if(!merged)entries.push({name:name+'.pdf',data:await pdf.save()});
+        }
       }
-      download(new Blob([await pdf.save()],{type:'application/pdf'}),'labels-batch.pdf');
-      out.textContent='已生成 '+excelDocs.length+' 页 PDF。';msg('批量 PDF 已生成');
-    }catch(e){out.textContent='生成失败：'+e.message;button.disabled=false;}
+      if(merged)download(new Blob([await merged.save()],{type:'application/pdf'}),'labels-batch.pdf');
+      else download(zipStore(entries),'labels-batch.zip');
+      out.textContent='已生成 '+docs.length+' 张标签。';msg('批量文件已生成');
+    }catch(e){out.textContent='生成失败：'+e.message;}
+    finally{button.disabled=!excelDocs.length;}
   }
   function updateField(i,val){i.entry=val;i.value=(i.prefix||'')+val;}
   host.addEventListener('focusin',e=>{
@@ -1229,13 +1307,14 @@ function mount(host){
   });
   host.addEventListener('change',e=>{
     const el=e.target;
+    if(el.matches('.lt-product-type')){recommendedExpanded=false;gallery();return;}
     if(el.matches('.lt-local-category,.lt-local-platform')){localExpanded=false;locals();return;}
     if(el.matches('.lt-import-pdf')){const f=el.files[0];el.value='';receivePdfTemplate(f);return;}
     if(el.matches('.lt-import-excel')){const f=el.files[0];el.value='';receiveExcel(f);return;}
     if(el.matches('.lt-import-backup')){const f=el.files[0];el.value='';restoreLibrary(f);return;}
     if(el.matches('.lt-pdf-page')){showPdfPage(+el.value);return;}
     if(el.matches('.lt-excel-sheet')){try{mapExcel();}catch(err){q('.lt-excel-preview').textContent=err.message;}return;}
-    if(el.matches('[data-map-field]')){excelDocs=[];q('[data-act="excel-export"]').disabled=true;q('.lt-excel-preview').textContent='字段已变更，请重新检查并预览。';return;}
+    if(el.matches('[data-map-field],.lt-excel-copies')){excelDocs=[];q('[data-act="excel-export"]').disabled=true;q('.lt-excel-preview').textContent='字段已变更，请重新检查并预览。';return;}
     if(el.matches('[data-library-category],[data-library-platform]')){
       const cat=el.dataset.libraryCategory,plat=el.dataset.libraryPlatform;
       libraryAction(cat!==undefined?'category':'platform',+(cat??plat),el.value);return;
@@ -1282,6 +1361,7 @@ function mount(host){
   });
   host.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b||!host.contains(b))return;
+    if(b.dataset.industryInfo!==undefined){industryInfo(LabelIndustry.templates[+b.dataset.industryInfo]);return;}
     if(b.dataset.libraryRename!==undefined){
       const n=+b.dataset.libraryRename,name=window.prompt('模板名称',saved[n]?.name||'');
       if(name?.trim())await libraryAction('rename',n,name.trim());return;
@@ -1323,6 +1403,7 @@ function mount(host){
     if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;try{const safe=restoreTemplate(d);remember();doc=safe;selected=(doc.items.find(i=>i.type==='text')||doc.items.find(i=>!i.background))?.id;render();focusEditor();msg('已载入本地模板');}catch(_){msg('模板数据无效，无法载入。');}return;}
     if(b.dataset.add){remember();const t=b.dataset.add,i=element(t,doc.w*.1,doc.h*.1,doc.w*.65,t==='line'?.1:doc.h*.2,t==='text'?'输入文字':t==='barcode'?'X001234567':'',3);if(t==='line')i.axis='horizontal';fitItem(i);doc.items.push(i);selected=i.id;render();return;}
     const act=b.dataset.act,i=active();
+    if(act==='template-info'){industryInfo(LabelIndustry.templates[doc.industryIndex]);return;}
     if(act==='import-pdf-template'){q('.lt-import-pdf').click();return;}
     if(act==='accept-pdf-template'&&pdfDraft){const d=pdfDraft;useDocument(d);msg('PDF 页面已导入，请检查文字与背景，完成后另存模板。');return;}
     if(act==='manage-templates'){await libraryReady;manageLibrary();return;}

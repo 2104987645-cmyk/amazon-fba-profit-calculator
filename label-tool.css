@@ -336,3 +336,10 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
 .lt-excel-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .lt-batch-warning{color:#94611d;font-size:13px}
 .lt-local-gallery .lt-library-actions [hidden]{display:none!important}
+
+.label-tool .lt-product-filter,.label-tool .lt-batch-settings{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.label-tool .lt-product-filter label,.label-tool .lt-batch-settings label{display:flex;align-items:center;gap:8px}
+.label-tool .lt-product-filter small{color:#53665d}
+.label-tool .lt-batch-settings input{width:76px}
+.label-tool .lt-info-button{display:block;margin:0 8px 8px auto;font-size:12px;padding:4px 8px}
+.label-tool .lt-focus-head [hidden]{display:none!important}
