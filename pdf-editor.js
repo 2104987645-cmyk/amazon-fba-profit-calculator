@@ -86,7 +86,7 @@
       <div class="pe-panel pe-upload"><div><h2>导入 PDF</h2><p>支持一次选择多个文件，按导入顺序合并。文件仅在当前浏览器处理。</p></div>
       <label class="pe-primary">＋ 选择 PDF<input type="file" accept="application/pdf,.pdf" multiple hidden></label></div>
       <details class="pe-panel pe-smart" open><summary>清晰度增强与 OCR</summary>
-        <p>增强适合低对比度扫描件。OCR 在浏览器内识别中英文，识别后可校对文字并导出可搜索 PDF。</p>
+        <p>导入后自动读取 PDF 自带文字。扫描页可自动识别中英文，识别结果请校对。</p><label><input class="pe-auto-ocr" type="checkbox" checked> 导入时自动识别无文字的页面</label>
         <div class="pe-smart-fields"><label>对比度 <input class="pe-contrast" type="range" min="0" max="80" value="25"></label><label>锐化 <input class="pe-sharp" type="range" min="0" max="100" value="35"></label><label>降噪 <input class="pe-denoise" type="range" min="0" max="100" value="30"></label><label><input class="pe-gray" type="checkbox"> 灰度</label><label><input class="pe-all" type="checkbox"> 应用于全部页</label></div>
         <div class="pe-actions"><button data-pe="enhance">应用增强</button><button data-pe="reset-enhance">取消增强</button></div>
         <div class="pe-smart-fields"><label>识别语言 <select class="pe-language"><option value="both">简体中文 + 英文</option><option value="chi_sim">简体中文</option><option value="eng">英文</option></select></label></div>
@@ -98,7 +98,7 @@
       <div class="pe-actions"><button data-pe="left">← 前移</button><button data-pe="right">后移 →</button><button data-pe="rotate">↻ 旋转</button><button data-pe="delete">删除页</button><button data-pe="undo">撤回</button><button data-pe="clear">清空</button></div>
       <div class="pe-thumbs"></div></div>
       <div class="pe-panel pe-editor"><div class="pe-head"><h2>页面标注</h2><span class="pe-page-label">请选择页面</span></div>
-      <div class="pe-actions"><button data-mode="view" aria-pressed="true">查看</button><button class="pe-primary" data-mode="direct-text" aria-pressed="false">直接编辑原文</button><button data-mode="edit-text" aria-pressed="false">重绘改文字</button><button data-mode="region-text" aria-pressed="false">框选改文字</button><button data-mode="edit-graphic" aria-pressed="false">编辑图案</button><button data-mode="text" aria-pressed="false">添加文字</button><button data-mode="highlight" aria-pressed="false">高亮框</button><button data-mode="cover" aria-pressed="false">白色覆盖</button><button data-pe="undo-mark">撤回标注</button><button data-pe="undo">撤回修改</button></div>
+      <div class="pe-actions"><button data-mode="view" aria-pressed="false">查看</button><button class="pe-primary" data-mode="smart-text" aria-pressed="true">点击编辑文字</button><button data-mode="direct-text" aria-pressed="false">严格编辑原文</button><button data-mode="edit-text" aria-pressed="false">重绘改文字</button><button data-mode="region-text" aria-pressed="false">框选改文字</button><button data-mode="edit-graphic" aria-pressed="false">编辑图案</button><button data-mode="text" aria-pressed="false">添加文字</button><button data-mode="highlight" aria-pressed="false">高亮框</button><button data-mode="cover" aria-pressed="false">白色覆盖</button><button data-pe="undo-mark">撤回标注</button><button data-pe="undo">撤回修改</button></div>
       <div class="pe-settings" hidden><label>文字<textarea class="pe-text" rows="2" placeholder="输入要添加的文字"></textarea></label><label>字号（pt）<input class="pe-size" type="number" min="6" max="72" value="14"></label><label>颜色<input class="pe-color" type="color" value="#111111"></label></div>
       <div class="pe-edit-settings" hidden>
         <strong class="pe-edit-title">编辑选中内容</strong>
@@ -108,13 +108,13 @@
         <label>宽度 %<input class="pe-dw" type="number" min=".1" max="100" step=".1"></label><label>高度 %<input class="pe-dh" type="number" min=".1" max="100" step=".1"></label></div>
         <label class="pe-bg-label">原区域底色<input class="pe-bg" type="color" value="#ffffff"></label><button data-pe="apply-edit" class="pe-primary">应用修改</button><button data-pe="delete-content">删除选中内容</button><button data-pe="cancel-edit">取消选择</button>
       </div>
-      <p class="pe-hint">「直接编辑原文」修改 PDF 原文字对象，保留原字体和矢量内容。仅支持可唯一定位、原字体含所需字符的文字块。扫描件和轮廓字可用重绘或框选，重绘页会图像化。白色覆盖不能安全脱敏。</p>
+      <p class="pe-hint">点击页面文字即可修改。可定位的原文字对象优先直接修改，其他文字使用区域重绘。扫描件需 OCR，轮廓字可框选。重绘可能使页面图像化，底色可调整。白色覆盖不能安全脱敏。</p>
       <div class="pe-stage"><div class="pe-sheet" hidden><canvas class="pe-base"></canvas><canvas class="pe-overlay"></canvas></div><p class="pe-placeholder">导入 PDF 后显示页面预览</p></div></div>
       <div class="pe-panel pe-export"><div><h2>导出 PDF</h2><p>原文件保持不变。导出包含当前页面顺序和标注。</p></div><div class="pe-actions"><button data-pe="export-page">导出当前页</button><button class="pe-primary" data-pe="export">导出全部页面</button></div></div>
       <p class="pe-status" role="status" aria-live="polite"></p>
     </section>`;
     const q=s=>host.querySelector(s), status=t=>q('.pe-status').textContent=t;
-    const state={pages:[],sources:[],selected:0,mode:'view',history:[],render:0,thumb:0,busy:false,boxes:[],selection:null};
+    const state={pages:[],sources:[],selected:0,mode:'smart-text',history:[],render:0,thumb:0,busy:false,boxes:[],selection:null};
     const snapshot=()=>{state.history.push({pages:state.pages.map(p=>({...p,marks:p.marks.map(m=>({...m})),edits:(p.edits||[]).slice(),ocr:p.ocr?.slice()})),selected:state.selected});if(state.history.length>40)state.history.shift();};
     const current=()=>state.pages[state.selected];
     const pageInfo=p=>state.sources[p.source].js.getPage(p.index+1);
@@ -135,7 +135,7 @@
       if(!p)return;
       const scale=Number(canvas.dataset.scale)||1;
       ctx.save();ctx.scale(scale,scale);paintMarks(ctx,p.marks,canvas.width/scale,canvas.height/scale);
-      if(state.mode==='edit-text'||state.mode==='direct-text'||state.mode==='ocr-text'){
+      if(['smart-text','edit-text','direct-text','ocr-text'].includes(state.mode)){
         for(const box of state.boxes){const r=box.source;ctx.strokeStyle='#29935f';ctx.lineWidth=1;ctx.strokeRect(r.x*canvas.width/scale,r.y*canvas.height/scale,r.w*canvas.width/scale,r.h*canvas.height/scale);}
       }
       if(state.selection){const r=state.selection.source;ctx.strokeStyle='#157cce';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.strokeRect(r.x*canvas.width/scale,r.y*canvas.height/scale,r.w*canvas.width/scale,r.h*canvas.height/scale);ctx.setLineDash([]);}
@@ -152,7 +152,7 @@
       try {
         const page=await pageInfo(p);if(token!==state.render||!host.isConnected)return;
         const raw=viewport(page,p,1),scale=Math.min(2,Math.max(.3,Math.min(1000,Math.max(300,q('.pe-stage').clientWidth-24))/raw.width));
-        state.pageHeight=raw.height;
+        state.pageHeight=raw.height;state.pageWidth=raw.width;
         const vp=viewport(page,p,scale);
         base.width=over.width=Math.ceil(vp.width);base.height=over.height=Math.ceil(vp.height);
         const target=document.createElement('canvas');target.width=base.width;target.height=base.height;
@@ -167,10 +167,14 @@
         }
         if(token!==state.render)return;
         base.getContext('2d').drawImage(target,0,0);
-        if((state.mode==='edit-text'||state.mode==='direct-text')&&token===state.render){
-          const content=await page.getTextContent();if(token!==state.render)return;
-          state.boxes=textBoxes(content,raw);if(state.mode==='direct-text'){const counts=new Map();for(const item of content.items){if(item.str)counts.set(item.str,(counts.get(item.str)||0)+1);}for(const box of state.boxes)box.unique=counts.get(box.text)===1;}overlay();
-          if(!state.boxes.length)status('未识别到可点击文字，请使用「框选改文字」。');
+        if(['smart-text','edit-text','direct-text'].includes(state.mode)&&token===state.render){
+          const content=p.nativeContent||await page.getTextContent();p.nativeContent=content;if(token!==state.render)return;
+          state.boxes=textBoxes(content,raw);
+          const counts=new Map();for(const item of content.items){if(item.str)counts.set(item.str,(counts.get(item.str)||0)+1);}
+          for(const box of state.boxes)box.unique=counts.get(box.text)===1;
+          if(state.mode==='smart-text'&&!state.boxes.length&&p.ocr?.length)state.boxes=p.ocr.map(line=>ocrBox(line,raw.height));
+          overlay();
+          
         }
         if(state.mode==='ocr-text'&&token===state.render){state.boxes=(p.ocr||[]).map(line=>ocrBox(line,raw.height));overlay();}
       } catch(e) {if(e.name!=='RenderingCancelledException'&&token===state.render)status('页面预览失败：'+e.message);}
@@ -193,7 +197,7 @@
       }
     }
     function refresh(){state.boxes=[];clearSelection();review();q('[data-pe="rebuild"]').setAttribute('aria-pressed',String(!!current()?.rebuild));thumbnails();preview();}
-    function clearSelection(){state.selection=null;q('.pe-edit-settings').hidden=true;}
+    function clearSelection(){state.selection=null;q('.pe-edit-settings').hidden=true;q('.pe-inline-editor')?.remove();}
     function mode(m){state.mode=m;drag=null;state.boxes=[];clearSelection();q('.pe-settings').hidden=m!=='text';q('.pe-overlay').style.cursor=m==='view'?'default':'crosshair';
       host.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));preview();}
     function selectContent(selection){
@@ -203,6 +207,16 @@
       q('.pe-text-style').hidden=!!selection.direct;q('.pe-direct-note').hidden=!selection.direct;q('.pe-bg-label').hidden=!!selection.direct;
       if(text){q('.pe-replacement-text').value=selection.text;q('.pe-edit-size').value=Math.round(selection.size*10)/10;q('.pe-edit-color').value=selection.color||'#111111';}
       else {const r=selection.source;for(const [key,value] of Object.entries({dx:r.x,dy:r.y,dw:r.w,dh:r.h}))q('.pe-'+key).value=Number((value*100).toFixed(4));q('.pe-replacement-image').value='';}
+      q('.pe-inline-editor')?.remove();
+      if(text&&state.mode==='smart-text'){
+        const r=selection.source,sheet=q('.pe-sheet'),field=document.createElement('textarea');
+        field.className='pe-inline-editor';field.setAttribute('aria-label','在页面上编辑文字');
+        field.value=selection.text;field.spellcheck=false;
+        Object.assign(field.style,{left:(r.x*100)+'%',top:(r.y*100)+'%',width:Math.max(4,r.w*100)+'%',minHeight:Math.max(2,r.h*100)+'%',fontSize:Math.max(10,selection.size*sheet.clientWidth/(state.pageWidth||sheet.clientWidth))+'px'});
+        field.addEventListener('input',()=>{q('.pe-replacement-text').value=field.value;});
+        field.addEventListener('keydown',e=>{if(e.key==='Escape'){clearSelection();overlay();}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();applyContent();}});
+        sheet.append(field);field.focus();field.select();
+      }
       overlay();
     }
     async function directCanvas(p,scale){
@@ -229,8 +243,10 @@
     async function applyContent(remove=false){
       const p=current(),s=state.selection;if(!p||!s||state.busy)return;
       const hasDirect=p.edits?.some(e=>e.direct);
-      if(s.direct&&(p.enhance||p.rebuild||p.edits?.some(e=>!e.direct))){status('请先撤回本页重绘或增强修改，再直接编辑原文。');return;}
-      if(!s.direct&&hasDirect){status('本页已有原文修改，请先撤回原文修改再使用重绘。');return;}
+      const mixed=!!(p.enhance||p.rebuild||p.edits?.some(e=>!e.direct));
+      let useDirect=!!s.direct&&!mixed,downgrade=false;
+      if(s.direct&&mixed&&state.mode!=='smart-text'){status('请先撤回本页重绘或增强修改，再直接编辑原文。');return;}
+      if(!useDirect&&hasDirect){if(state.mode!=='smart-text'){status('本页已有原文修改，请先撤回原文修改再使用重绘。');return;}downgrade=true;}
       const background=q('.pe-bg').value,edit={type:s.type,source:{...s.source},rotation:p.rotation,background};
       if(s.type==='text'){
         const size=Number(q('.pe-edit-size').value);if(!s.direct&&!remove&&(!Number.isFinite(size)||size<1||size>300)){status('字号须在 1–300 pt 之间。');return;}
@@ -254,14 +270,20 @@
           }catch(e){status('图案处理失败：'+(e.message||'无法读取图片'));return;}finally{state.busy=false;}
         }
       }
-      if(s.direct){
+      if(useDirect){
         edit.direct=true;edit.original=s.original;
         const proposed=[...(p.edits||[]).filter(e=>!(e.type==='text'&&e.id===s.id)),edit];
         state.busy=true;
         try{const lib=await pdfLib(),src=state.sources[p.source];window.PdfDirect.validate(lib,src.doc,src.doc.getPage(p.index),proposed);}
-        catch(e){status('无法直接编辑：'+e.message);return;}finally{state.busy=false;}
+        catch(e){
+          if(state.mode==='smart-text'){
+            delete edit.direct;delete edit.original;downgrade=!!hasDirect;
+            status('原文字对象无法安全替换，将使用区域重绘。请核对底色。');
+          }else{status('无法直接编辑：'+e.message);return;}
+        }finally{state.busy=false;}
       }
       snapshot();p.edits=p.edits||[];
+      if(downgrade)p.edits=p.edits.map(e=>{const copy={...e};delete copy.direct;delete copy.original;return copy;});
       if(s.type==='text')p.edits=p.edits.filter(e=>!(e.type==='text'&&e.id===s.id));
       p.edits.push(edit);
       if(p.ocr){if(typeof s.id==='string'&&s.id.startsWith('ocr-'))p.ocr=p.ocr.map(line=>line.id===s.id?{...line,text:edit.text}:line).filter(line=>line.text.trim());else {p.ocr=null;p.rebuild=false;}}
@@ -286,8 +308,8 @@
       finally{if(session)await session.close();state.busy=false;q('[data-pe="cancel-ocr"]').hidden=true;}
     }
     async function addFiles(files){
-      if(state.busy)return;state.busy=true;
-      let added=0,errors=[];
+      if(state.busy)return;state.busy=true;state.cancelOcr=false;
+      let added=0,errors=[],newPages=[];
       try {
         const [lib,writer]=await Promise.all([pdfJs(),pdfLib()]);
         for(const file of files){
@@ -298,11 +320,40 @@
             if(state.pages.length+js.numPages>500)throw Error('当前工作区最多 500 页');
             const source=state.sources.length;state.sources.push({doc,js,name:file.name});
             if(!added)snapshot();
-            for(let i=0;i<js.numPages;i++)state.pages.push({source,index:i,rotation:0,marks:[]});
+            for(let i=0;i<js.numPages;i++){
+              const p={source,index:i,rotation:0,marks:[]};state.pages.push(p);newPages.push(p);
+            }
             added++;if(state.pages.length===js.numPages)state.selected=0;
           }catch(e){errors.push(file.name+'：'+(e.message||'无法读取')+'（加密 PDF 请先解密）');}
         }
-        refresh();status('已导入 '+added+' 个文件。'+(errors.length?' '+errors.join('；'):''));
+        state.mode='smart-text';
+        host.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode==='smart-text')));
+        refresh();
+        const scanned=[];
+        for(let n=0;n<newPages.length;n++){
+          if(!host.isConnected||state.cancelOcr)break;
+          status('正在读取页面文字 '+(n+1)+' / '+newPages.length);
+          const p=newPages[n],pg=await pageInfo(p);p.nativeContent=await pg.getTextContent();
+          if(!p.nativeContent.items.some(i=>i.str&&i.str.trim()))scanned.push(p);
+        }
+        if(q('.pe-auto-ocr').checked&&scanned.length&&host.isConnected){
+          let session,done=0;state.cancelOcr=false;q('[data-pe="cancel-ocr"]').hidden=false;
+          try{
+            status('正在加载 OCR 引擎…');
+            session=await window.PdfSmart.createRecognizer(q('.pe-language').value,(phase,progress)=>{
+              if(phase==='recognizing text')status('正在识别扫描页 '+(done+1)+' / '+scanned.length+' · '+Math.round((progress||0)*100)+'%');
+            });
+            for(const p of scanned){
+              if(state.cancelOcr||!host.isConnected)break;
+              const {canvas}=await visualPage(p);p.ocr=await session.recognize(canvas);done++;
+              if(p===current()){review();preview();}
+            }
+            status('自动识别完成 '+done+' / '+scanned.length+' 页。点击文字即可编辑。');
+          }catch(e){status('自动识别失败，可手动重试：'+e.message);}
+          finally{if(session)await session.close();q('[data-pe="cancel-ocr"]').hidden=true;}
+        }else status('已导入 '+added+' 个文件。点击文字即可编辑。'+(scanned.length?' 部分页面需要 OCR。':''));
+        if(errors.length)status(q('.pe-status').textContent+' '+errors.join('；'));
+        preview();
       }catch(e){status('组件加载失败：'+e.message);}
       finally{state.busy=false;q('input[type=file]').value='';}
     }
@@ -397,6 +448,7 @@
       }catch(e){status('导出失败：'+e.message);}
       finally{state.busy=false;}
     }
+    q('.pe-replacement-text').addEventListener('input',e=>{const f=q('.pe-inline-editor');if(f&&f.value!==e.target.value)f.value=e.target.value;});
     host.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.pe==='cancel-ocr'){state.cancelOcr=true;status('当前页识别完成后停止。');return;}
@@ -438,12 +490,12 @@
     over.addEventListener('pointerdown',e=>{
       const p=current();if(!p||state.busy||state.mode==='view')return;
       const at=point(e);
-      if(state.mode==='edit-text'||state.mode==='direct-text'||state.mode==='ocr-text'){
+      if(['smart-text','edit-text','direct-text','ocr-text'].includes(state.mode)){
         const box=state.boxes.filter(b=>at.x>=b.source.x&&at.x<=b.source.x+b.source.w&&at.y>=b.source.y&&at.y<=b.source.y+b.source.h).sort((a,b)=>a.source.w*a.source.h-b.source.w*b.source.h)[0];
         if(!box){clearSelection();overlay();return;}
         if(state.mode==='direct-text'&&!box.unique){status('该文字重复出现，无法安全唯一定位，请使用重绘模式。');return;}
         const previous=(p.edits||[]).findLast(e=>e.type==='text'&&e.id===box.id);
-        selectContent({...box,type:'text',direct:state.mode==='direct-text',original:box.text,text:previous?previous.text:box.text,size:previous?previous.size:box.size,color:previous?.color,background:previous?.background});return;
+        selectContent({...box,type:'text',direct:state.mode==='direct-text'||(state.mode==='smart-text'&&!!box.unique),original:box.text,text:previous?previous.text:box.text,size:previous?previous.size:box.size,color:previous?.color,background:previous?.background});return;
       }
       if(state.mode==='text'){
         const text=q('.pe-text').value.trim(),size=clamp(Number(q('.pe-size').value)||14,6,72);
