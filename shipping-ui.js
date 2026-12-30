@@ -1,0 +1,177 @@
+(function(){
+  'use strict';
+  const E=window.ShippingEngine,A=window.ShippingAdapters;
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const n=(v,d=2)=>v==null?'—':Number(v).toLocaleString('zh-CN',{maximumFractionDigits:d});
+  const cny=v=>'¥'+Number(v).toFixed(2);
+  const storage='atomicfruit.shipping.rates.v1';
+  const names=new Intl.DisplayNames(['zh-CN'],{type:'region'});
+  const countryName=c=>names.of(c)||c;
+  const options=(a,fn=x=>x)=>a.map(x=>`<option value="${esc(x)}">${esc(fn(x))}</option>`).join('');
+  const examples=[
+    {provider:'递四方 4PX',channel:'演示渠道 A',country:'US',cargo:'普货',mode:'按公斤',perKg:65,fixed:8,divisor:6000,minBill:100,step:100,minFee:15,fuel:0,extra:0,daysMin:8,daysMax:15,note:'虚构演示，请勿作为实际报价'},
+    {provider:'燕文物流',channel:'演示渠道 B',country:'US',cargo:'普货',mode:'首续重',firstG:100,firstFee:18,perKg:55,fixed:5,divisor:0,minBill:100,step:10,minFee:0,fuel:0,extra:0,daysMin:10,daysMax:20,note:'虚构演示，请勿作为实际报价'},
+    {provider:'云途物流',channel:'演示渠道 C',country:'US',cargo:'普货',mode:'按公斤',perKg:72,fixed:6,divisor:6000,minBill:100,step:100,minFee:18,fuel:0,extra:0,daysMin:7,daysMax:14,note:'虚构演示，请勿作为实际报价'}
+  ];
+  function mount(host){
+    host.className='route-page ship-page';
+    host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际直邮运费试算</h1><p>使用本地报价表比较递四方、燕文和云途的渠道费用。</p></div><b>报价表模式</b></header>
+    <section class="ship-panel"><div class="ship-head"><div><h2>渠道报价表</h2><p>导入自己的物流报价，或手动维护。报价仅在当前浏览器处理。</p></div><div class="ship-actions"><button data-template>下载报价模板</button><button data-import>导入 Excel / CSV</button><input type="file" accept=".xlsx,.xls,.csv" data-file hidden></div></div>
+    <div class="ship-actions"><label class="ship-import-mode">导入方式 <select data-import-mode><option value="append">追加到当前报价</option><option value="replace">替换当前报价</option></select></label><button data-add>新增渠道</button><button data-demo>载入演示（替换当前表）</button><button data-save>保存到此浏览器</button><button data-forget>清除已保存报价</button><button data-rate-export>导出报价表</button></div>
+    <p class="ship-note" data-rate-status role="status"></p><div class="ship-table"><table><thead><tr><th>物流商 / 渠道</th><th>目的地</th><th>货物</th><th>重量档</th><th>计费方式</th><th>操作</th></tr></thead><tbody data-rates></tbody></table></div>
+    <p class="ship-note">报价单位统一为人民币。保存为当前浏览器本地数据，同一浏览器用户可读取。公开网站不会自动获取物流商实时价格。</p>
+    <div class="ship-editor" data-editor hidden><h3 data-editor-title>新增渠道</h3><form data-rate-form><div class="ship-fields" data-rate-fields></div><div class="ship-actions"><button class="ship-primary" type="submit">保存渠道</button><button type="button" data-cancel>取消</button></div></form></div></section>
+    <section class="ship-panel"><h2>包裹信息</h2><div class="ship-fields">
+    <label>发货城市<input data-origin placeholder="例如 深圳"></label>
+    <label>目的国家 / 地区<select data-country>${options(E.countries,c=>countryName(c)+' · '+c)}</select></label>
+    <label>目的邮编<input data-postal placeholder="选填，部分渠道需要"></label>
+    <label>货物类型<select data-cargo>${options(E.cargo)}</select></label>
+    <label>单件实重（g）<input type="number" min="1" step="1" data-weight value="500"></label>
+    <label>包裹数量<input type="number" min="1" step="1" data-count value="1"></label>
+    <label>长（cm）<input type="number" min="0" step=".1" data-length value="20"></label>
+    <label>宽（cm）<input type="number" min="0" step=".1" data-width value="15"></label>
+    <label>高（cm）<input type="number" min="0" step=".1" data-height value="8"></label></div>
+    <div class="ship-actions"><button class="ship-primary" data-quote>计算渠道运费</button></div></section>
+    <section class="ship-panel"><div class="ship-head"><div><h2>试算结果</h2><p data-result-note role="status">请先导入报价表并填写包裹信息。</p></div><button data-result-export disabled>导出结果</button></div><div class="ship-table"><table><thead><tr><th>物流商 / 渠道</th><th>计费重</th><th>基础运费</th><th>附加费</th><th>单件合计</th><th>总计</th><th>时效</th></tr></thead><tbody data-results></tbody></table></div></section>
+    <section class="ship-panel"><div class="ship-head"><div><h2>批量试算</h2><p>使用批量模板填写包裹，导入后逐件比较并导出所有可匹配渠道。</p></div><div class="ship-actions"><button data-batch-template>下载批量模板</button><button data-batch>导入批量包裹</button><input type="file" accept=".xlsx,.xls,.csv" data-batch-file hidden><button data-batch-export disabled>导出批量结果</button></div></div><p class="ship-note" data-batch-note role="status">批量试算使用当前渠道报价表。</p></section>
+    <section class="ship-panel ship-notes"><h2>计费说明</h2><p>按实重、体积重和最低计费重取最大值，再按渠道进位。体积重（kg）= 长 × 宽 × 高（cm）÷ 体积重除数。除数填 0 表示不计体积重。</p><p>档位采用下限不含、上限包含，空上限表示不限。按公斤费 = 计费重 × 每公斤费。首续重 = 首重费 + 超出首重部分按进位进整后的续重费。最低运费先于燃油费计算，固定及其他附加费按件加收。</p><p>欧盟需选择具体国家。EU 报价档可匹配欧盟成员国，国家专属档与 EU 档同时匹配时会提示冲突。税费、偏远费、旺季费等仅在报价表已填写时计入。带电及敏感货需核对物流商实际收寄规则。</p>
+    <div class="ship-actions"><a href="https://open.4px.com/" target="_blank" rel="noopener">递四方开放平台 ↗</a><a href="https://opendocs.yw56.com.cn/webfile/portal/" target="_blank" rel="noopener">燕文开放平台 ↗</a><a href="https://www.yunexpress.cn/resource/shipping-calculator" target="_blank" rel="noopener">云途官方试算 ↗</a></div></section>`;
+    const q=s=>host.querySelector(s);
+    let rates=[],results=[],batch=[],editing=-1,demo=false,seq=0;
+    const status=s=>q('[data-rate-status]').textContent=s;
+    try{const saved=JSON.parse(localStorage.getItem(storage)||'[]');if(Array.isArray(saved)){rates=saved.map(E.validate);if(rates.length)status('已载入此浏览器保存的报价。');}}catch(_){status('本地保存的报价无法读取，请重新导入。');}
+    const dest=c=>c==='EU'?'欧盟':c==='*'?'全部支持国家':countryName(c);
+    const empty=(el,cols,msg)=>{el.innerHTML=`<tr><td colspan="${cols}">${esc(msg)}</td></tr>`;};
+    function drawRates(){
+      const body=q('[data-rates]');
+      if(!rates.length)empty(body,6,'暂无报价，请导入报价表或新增渠道。');
+      else body.innerHTML=rates.map((r,i)=>`<tr><td><strong>${esc(r.provider)}</strong><small>${esc(r.channel)}</small></td><td>${esc(dest(r.country))}</td><td>${esc(r.cargo)}</td><td>${n(r.min,0)} – ${Number.isFinite(r.max)?n(r.max,0):'不限'} g</td><td>${esc(r.mode)}</td><td><button data-edit="${i}">编辑</button> <button data-delete="${i}">删除</button></td></tr>`).join('');
+      q('[data-rate-export]').disabled=!rates.length;
+    }
+    function invalidate(){
+      results=[];batch=[];q('[data-result-export]').disabled=true;q('[data-batch-export]').disabled=true;
+      empty(q('[data-results]'),7,'等待试算');q('[data-result-note]').textContent='报价或包裹信息变更后，请重新计算。';q('[data-batch-note]').textContent='批量试算使用当前渠道报价表。';
+    }
+    const defaults={provider:E.providers[0],country:'US',cargo:'普货',mode:'按公斤',min:0,perKg:'',divisor:0,minBill:0,step:1,fixed:0,minFee:0,fuel:0,extra:0};
+    function openEditor(i){
+      editing=i;const r=i>=0?rates[i]:defaults;
+      q('[data-editor-title]').textContent=i>=0?'编辑渠道':'新增渠道';
+      q('[data-rate-fields]').innerHTML=Object.entries(E.fields).map(([k,label])=>{
+        const vals=k==='provider'?E.providers:k==='mode'?['按公斤','首续重']:null;
+        const value=r[k]===Infinity?'':r[k]??'';
+        const numeric=['min','max','firstG','firstFee','perKg','fixed','divisor','minBill','step','minFee','fuel','extra','side','girth','daysMin','daysMax'].includes(k);
+        return `<label>${label}${vals?`<select name="${k}">${vals.map(v=>`<option ${v===value?'selected':''}>${esc(v)}</option>`).join('')}</select>`:`<input name="${k}" ${numeric?'type="number" min="0" step="any"':'type="text"'} value="${esc(value)}" placeholder="${k==='max'?'留空不限':k==='cargo'?'多种用逗号分隔':''}">`}</label>`;
+      }).join('');
+      q('[data-editor]').hidden=false;q('[data-editor]').scrollIntoView({block:'nearest',behavior:'smooth'});
+    }
+    q('[data-add]').onclick=()=>openEditor(-1);q('[data-cancel]').onclick=()=>q('[data-editor]').hidden=true;
+    q('[data-rate-form]').onsubmit=e=>{
+      e.preventDefault();try{const r=E.validate(Object.fromEntries(new FormData(e.target)));if(editing>=0)rates[editing]=r;else rates.push(r);q('[data-editor]').hidden=true;drawRates();invalidate();status('渠道已保存到当前报价表。');}catch(err){status(err.message);q('[data-editor-title]').textContent='请修正报价字段 · '+err.message;}
+    };
+    q('[data-rates]').onclick=e=>{
+      const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');
+      if(edit)openEditor(Number(edit.dataset.edit));
+      if(del){rates.splice(Number(del.dataset.delete),1);q('[data-editor]').hidden=true;drawRates();invalidate();status('已删除该渠道。');}
+    };
+    function workbook(rows,name,sheet='报价表',notes=null){
+      const book=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols']=rows[0].map(()=>({wch:18}));XLSX.utils.book_append_sheet(book,ws,sheet);
+      if(notes)XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(notes),'填写说明');
+      XLSX.writeFile(book,name);
+    }
+    const rateRows=()=>[Object.values(E.fields),...rates.map(r=>Object.keys(E.fields).map(k=>r[k]===Infinity?null:r[k]??null))];
+    const notes=[
+      ['字段','填写说明'],['物流商',E.providers.join(' / ')],['目的国家代码','US、GB、JP、KR、DE 等；EU 表示欧盟，* 表示所有支持国家'],
+      ['货物类型',E.cargo.join(' / ')+'，多个用逗号分隔'],['发货城市','留空表示不限城市，填写时需与包裹城市一致'],
+      ['邮编前缀','留空不限，多个前缀用逗号分隔'],['档位','下限不含，上限包含，单位 g；空上限不限'],
+      ['计费方式','按公斤 / 首续重'],['首重费、每公斤费','人民币；首续重需填写首重 g、首重费及续重每公斤费'],
+      ['体积重除数','例如 6000，具体以报价为准；0 表示不计体积重'],['计费进位','单位 g，须大于 0'],
+      ['燃油附加率%','填写 5 表示 5%，基于基础运费'],['固定附加费、其他附加费','按件人民币；税费需自行确认是否包含'],
+      ['时效','预计天数，选填'],['报价日期','建议填写 YYYY-MM-DD'],['注意','首张工作表填写真实报价，不要合并单元格。模板不含真实费率。']
+    ];
+    q('[data-template]').onclick=()=>workbook([Object.values(E.fields)],'国际直邮报价模板.xlsx','报价表',notes);
+    q('[data-rate-export]').onclick=()=>workbook(rateRows(),'国际直邮报价表.xlsx','报价表',notes);
+    q('[data-demo]').onclick=()=>{rates=examples.map(E.validate);demo=true;drawRates();invalidate();status('已用虚构演示报价替换当前报价表。请勿用于实际发货。');};
+    q('[data-save]').onclick=()=>{if(demo){status('演示报价不能保存，请导入真实报价后保存。');return;}try{localStorage.setItem(storage,JSON.stringify(rates));status('已保存到当前浏览器。'+(demo?' 当前为虚构演示报价。':''));}catch(_){status('浏览器无法保存，请导出报价表备份。');}};
+    q('[data-forget]').onclick=()=>{try{localStorage.removeItem(storage);status('已清除浏览器保存的报价，当前页面报价仍保留。');}catch(_){status('无法清除浏览器保存的数据。');}};
+    async function readFile(file){
+      if(!file||! /\.(xlsx?|csv)$/i.test(file.name))throw Error('请选择 XLSX、XLS 或 CSV 文件。');
+      if(file.size>20*1024*1024)throw Error('文件超过 20 MB，请拆分。');
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      if(/\.csv$/i.test(file.name)){
+        let text=new TextDecoder('utf-8').decode(bytes);if(text.includes('\uFFFD'))text=new TextDecoder('gb18030').decode(bytes);
+        return XLSX.read(text,{type:'string',raw:true});
+      }
+      return XLSX.read(bytes,{type:'array',raw:true});
+    }
+    function grid(book){
+      const ws=book.Sheets[book.SheetNames[0]];
+      if(!ws)throw Error('没有工作表。');
+      if(ws['!ref']){const r=XLSX.utils.decode_range(ws['!ref']);if(r.e.r-r.s.r>20000||r.e.c-r.s.c>100)throw Error('请将表格拆分到 20,000 行、100 列以内。');}
+      return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:false});
+    }
+    q('[data-import]').onclick=()=>q('[data-file]').click();
+    q('[data-file]').onchange=async e=>{
+      const file=e.target.files[0],id=++seq;e.target.value='';if(!file)return;
+      try{status('正在读取报价表…');const rows=grid(await readFile(file));if(id!==seq)return;
+        const h=rows.shift()||[],keys=Object.keys(E.fields),map=Object.fromEntries(keys.map(k=>[k,h.findIndex(x=>String(x).trim()===E.fields[k]||String(x).trim()===k)]));
+        for(const k of ['provider','channel','country','cargo','mode','perKg'])if(map[k]<0)throw Error('缺少列：'+E.fields[k]+'，请使用模板。');
+        const valid=[],errors=[];
+        rows.forEach((row,i)=>{try{valid.push(E.validate(Object.fromEntries(keys.map(k=>[k,map[k]>=0?row[map[k]]:'']))));}catch(err){errors.push('第 '+(i+2)+' 行 '+err.message);}});
+        if(errors.length)throw Error(errors.slice(0,3).join('；')+(errors.length>3?' 等 '+errors.length+' 处错误':''));
+        if(!valid.length)throw Error('没有可导入的报价行。');
+        const replace=demo||q('[data-import-mode]').value==='replace';
+        rates=replace?valid:rates.concat(valid);demo=false;drawRates();invalidate();status('已导入 '+valid.length+' 条报价。'+(replace?' 已替换当前表。':' 已追加到当前表，请检查重复档位。'));
+      }catch(err){if(id===seq)status('导入失败：'+err.message);}
+    };
+    function parcel(){
+      return {origin:q('[data-origin]').value.trim(),country:q('[data-country]').value,cargo:q('[data-cargo]').value,postal:q('[data-postal]').value.trim(),
+        weight:Number(q('[data-weight]').value),count:Number(q('[data-count]').value),length:Number(q('[data-length]').value),width:Number(q('[data-width]').value),height:Number(q('[data-height]').value)};
+    }
+    function checkParcel(p){
+      if(!(p.weight>0)||!Number.isInteger(p.count)||p.count<1||p.count>100000)throw Error('请填写有效实重和数量。');
+      if([p.length,p.width,p.height].some(x=>x<0||!Number.isFinite(x)))throw Error('尺寸必须为非负数字。');
+      if([p.length,p.width,p.height].some(x=>x>0)&&![p.length,p.width,p.height].every(x=>x>0))throw Error('请完整填写长宽高，或全部留空。');
+    }
+    function resultRow(r){
+      return [r.provider,r.channel,r.chargeG,r.freight,r.fuel+r.fixed+r.extra,r.per,r.total,r.daysMin!=null&&r.daysMax!=null?r.daysMin+'–'+r.daysMax+' 天':'待确认',r.conflict?'档位冲突，需核对':'',r.updated,r.note];
+    }
+    q('[data-quote]').onclick=async()=>{
+      try{
+        const p=parcel();checkParcel(p);if(!rates.length)throw Error('请先导入或新增报价。');
+        results=await A.local.quote({rates,parcel:p});const body=q('[data-results]');
+        if(!results.length)empty(body,7,'没有匹配渠道，请检查国家、货物类型、尺寸、邮编及报价档位。');
+        else body.innerHTML=results.map(r=>`<tr><td><strong>${esc(r.provider)}</strong><small>${esc(r.channel)}${r.conflict?' · 档位冲突':''} · ${esc(r.updated||'未填报价日期')}</small></td><td>${n(r.chargeG,1)} g</td><td>${cny(r.freight)}</td><td>${cny(r.fuel+r.fixed+r.extra)}</td><td>${cny(r.per)}</td><td><strong>${cny(r.total)}</strong></td><td>${r.daysMin!=null&&r.daysMax!=null?esc(r.daysMin+'–'+r.daysMax+' 天'):'待确认'}</td></tr>`).join('');
+        q('[data-result-note]').textContent='匹配 '+results.length+' 条报价，按总价排序。'+(demo?' 当前为虚构演示数据。':'')+(results.some(r=>r.conflict)?' 存在同渠道多档匹配，请核对后选择。':'');
+        q('[data-result-export]').disabled=!results.length;
+      }catch(err){q('[data-result-note]').textContent=err.message;empty(q('[data-results]'),7,'未计算');results=[];q('[data-result-export]').disabled=true;}
+    };
+    const resultHeaders=['物流商','渠道','计费重g','基础运费CNY','附加费CNY','单件CNY','总计CNY','时效','提示','报价日期','备注'];
+    q('[data-result-export]').onclick=()=>workbook([resultHeaders,...results.map(resultRow)],'直邮运费试算.xlsx','试算结果');
+    host.querySelectorAll('[data-origin],[data-country],[data-postal],[data-cargo],[data-weight],[data-count],[data-length],[data-width],[data-height]').forEach(el=>el.addEventListener('input',invalidate));
+    const parcelHeaders=['发货城市','目的国家代码','目的邮编','货物类型','实重g','数量','长cm','宽cm','高cm'];
+    q('[data-batch-template]').onclick=()=>workbook([parcelHeaders], '直邮批量包裹模板.xlsx','包裹',[['字段','说明'],['目的国家代码','US / GB / JP / KR / DE 等'],['货物类型',E.cargo.join(' / ')],['尺寸','有体积重或尺寸限制的渠道须填写完整长宽高']]);
+    q('[data-batch]').onclick=()=>q('[data-batch-file]').click();
+    q('[data-batch-file]').onchange=async e=>{
+      const file=e.target.files[0];e.target.value='';if(!file)return;
+      batch=[];q('[data-batch-export]').disabled=true;
+      try{
+        if(!rates.length)throw Error('请先导入渠道报价。');
+        const rows=grid(await readFile(file)),h=rows.shift()||[],idx=parcelHeaders.map(k=>h.indexOf(k));
+        if([1,3,4,5].some(i=>idx[i]<0))throw Error('缺少批量模板必填列。');
+        if(rows.length>2000)throw Error('单次最多 2,000 条包裹。');
+        rows.forEach((row,i)=>{
+          const v=j=>idx[j]<0?'':row[idx[j]];const p={origin:String(v(0)||'').trim(),country:String(v(1)).trim().toUpperCase(),postal:String(v(2)||''),cargo:String(v(3)).trim(),weight:Number(v(4)),count:Number(v(5)),length:Number(v(6)),width:Number(v(7)),height:Number(v(8))};
+          try{checkParcel(p);if(!E.countries.includes(p.country)||!E.cargo.includes(p.cargo))throw Error('国家代码或货物类型无效');const quotes=E.compare(rates,p);
+            if(!quotes.length)batch.push([i+2,p.country,p.cargo,p.weight,...Array(8).fill(''), '无匹配渠道','','']);
+            else quotes.forEach(r=>batch.push([i+2,p.country,p.cargo,p.weight,...resultRow(r)]));
+          }catch(err){batch.push([i+2,p.country,p.cargo,p.weight,...Array(8).fill(''),err.message,'','']);}
+        });
+        q('[data-batch-note]').textContent='已处理 '+rows.length+' 条包裹，结果 '+batch.length+' 行。'+(demo?' 当前为虚构演示数据。':'');q('[data-batch-export]').disabled=!batch.length;
+      }catch(err){q('[data-batch-note]').textContent='批量导入失败：'+err.message;}
+    };
+    q('[data-batch-export]').onclick=()=>workbook([['包裹行号','目的国家','货物类型','实重g',...resultHeaders],...batch],'直邮批量试算.xlsx','批量结果');
+    drawRates();invalidate();
+  }
+  window.ShippingUI={mount};
+})();
