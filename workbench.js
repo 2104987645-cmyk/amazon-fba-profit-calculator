@@ -179,12 +179,32 @@
           <p class="roi-note" data-roi-note>填写成本和售价后自动计算。</p>
         </section>
       </div>
+      <section class="roi-panel roi-formulas"><h2>计算公式与代入</h2>
+        <div class="roi-formula-list">
+          <div><strong>单件利润</strong><code>利润 = 售价 − 成本</code><span data-formula-profit>例如 150 − 100 = 50</span></div>
+          <div><strong>利润率</strong><code>利润率 =（售价 − 成本）÷ 售价 × 100%</code><span data-formula-margin>例如 50 ÷ 150 × 100% ≈ 33.33%</span></div>
+          <div><strong>ROI 投资回报率</strong><code>ROI =（售价 − 成本）÷ 成本 × 100%</code><span data-formula-roi>例如 50 ÷ 100 × 100% = 50%</span></div>
+        </div>
+        <p class="roi-note">填写数据后，代入式随输入更新。利润率以售价为分母，ROI 以成本为分母。</p>
+      </section>
     </section>`;
     const form=host.querySelector('form'),cost=form.elements.cost,price=form.elements.price,currency=form.elements.currency;
     const profit=host.querySelector('[data-roi-profit]'),margin=host.querySelector('[data-roi-margin]'),roi=host.querySelector('[data-roi-return]'),note=host.querySelector('[data-roi-note]');
     const percent=n=>Number.isFinite(n)?n.toLocaleString('zh-CN',{maximumFractionDigits:2})+'%':'—';
     function update(){
       const c=cost.valueAsNumber,p=price.valueAsNumber;
+      const fp=host.querySelector('[data-formula-profit]'),fm=host.querySelector('[data-formula-margin]'),fr=host.querySelector('[data-formula-roi]');
+      const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:6,useGrouping:false});
+      if(Number.isFinite(c)&&Number.isFinite(p)&&c>=0&&p>=0){
+        const g=p-c;
+        fp.textContent=fmt(p)+' − '+fmt(c)+' = '+fmt(g);
+        fm.textContent=p>0?fmt(g)+' ÷ '+fmt(p)+' × 100% ≈ '+percent(g/p*100):'售价为 0，无法计算利润率。';
+        fr.textContent=c>0?fmt(g)+' ÷ '+fmt(c)+' × 100% ≈ '+percent(g/c*100):'成本为 0，无法计算 ROI。';
+      }else{
+        fp.textContent='例如 150 − 100 = 50';
+        fm.textContent='例如 50 ÷ 150 × 100% ≈ 33.33%';
+        fr.textContent='例如 50 ÷ 100 × 100% = 50%';
+      }
       [profit,margin,roi].forEach(el=>{el.textContent='—';el.classList.remove('is-loss','is-gain');});
       if(!Number.isFinite(c)||!Number.isFinite(p)||c<0||p<0){note.textContent='请输入有效的非负成本和售价。';return;}
       const gain=p-c;
