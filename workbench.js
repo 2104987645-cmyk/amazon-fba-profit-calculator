@@ -11,6 +11,7 @@
     '/products/voc': { title: 'VOC 评论分析', description: '分析竞品评论中的高频痛点、购买动机、差评原因和产品改进机会。' },
     '/products/lifecycle': { title: '生命周期分析', description: '结合历史销量、BSR、关键词趋势等数据判断产品和市场生命周期。' },
     '/profit': { type: 'profit', title: 'FBA真实利润模拟器', topbar: '利润与风险', context: 'FBA Profit Simulator' },
+    '/promotion': { type: 'promotion', title: '亚马逊促销叠加计算器', topbar: '利润与风险', context: 'Promotion Calculator' },
     '/roi': { type: 'roi', title: '利润率与 ROI 计算器', topbar: '利润与风险', context: 'Profit & ROI Calculator' },
     '/profitability': { type: 'profitability', title: '广告与利润分析', topbar: '广告与利润', context: 'Advertising & Profitability' },
     '/inventory': { type: 'inventory', title: '库存与补货分析', topbar: '库存与补货', context: 'Inventory & Restock' },
@@ -32,6 +33,7 @@
 
   const modules = [
     ['01','FBA真实利润模拟器','FBA Profit Simulator','测算单件利润、目标售价、FBA费用、广告盈亏边界与压力情景。','/profit',true,6],
+    ['21','亚马逊促销叠加计算器','Promotion Calculator','模拟优惠券、价格折扣和促销叠加后的成交金额。','/promotion',true,14],
     ['18','利润率与 ROI 计算器','Profit & ROI Calculator','输入成本与售价，即时计算利润、利润率和投资回报率。','/roi',true,14],
     ['02','广告与利润分析','Advertising & Profitability','按 SKU 分析 ACoS、TACoS、利润与可量化的利润流失。','/profitability',true,8],
     ['03','库存与补货分析','Inventory & Restock','合并 FBA 与 AWD 库存报告，识别缺货、补货和积压风险。','/inventory',true,7],
@@ -79,7 +81,7 @@
         <a href="#/" data-route="/"><b>01</b><span>工作台<small>Dashboard</small></span></a>
         <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>即将推出</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>即将推出</em></a></div>
         <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>即将推出</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>即将推出</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>即将推出</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>即将推出</em></a></div>
-        <div class="nav-group"><p>利润与风险</p><a href="#/roi" data-route="/roi">利润率与 ROI 计算器<span class="available-dot">可用</span></a><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
+        <div class="nav-group"><p>利润与风险</p><a href="#/promotion" data-route="/promotion">亚马逊促销叠加计算器<span class="available-dot">可用</span></a><a href="#/roi" data-route="/roi">利润率与 ROI 计算器<span class="available-dot">可用</span></a><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
         <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/tools/pdf" data-route="/tools/pdf">PDF 编辑器<span class="available-dot">可用</span></a><a href="#/tools/labels" data-route="/tools/labels">标签合成工具<span class="available-dot">可用</span></a><a href="#/tools/box-label" data-route="/tools/box-label">Amazon 箱唛归集<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
         <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a></div>
         <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心<small>即将推出</small></span></a>
@@ -349,6 +351,9 @@
       view.prepend(inventoryHost);
       window.InventoryModule.mount(inventoryHost);
     }
+    else if (route.type === 'promotion') {
+      const host=document.createElement('section');host.className='route-page';view.prepend(host);window.PromotionUI.mount(host);
+    }
     else if (route.type === 'roi') {
       const host=document.createElement('div');host.className='route-page';view.prepend(host);
       mountRoiCalculator(host);
@@ -425,6 +430,7 @@
     '/products/voc':'M3 5h18v12H9l-5 4v-4H3zM7 9h10M7 13h6',
     '/products/lifecycle':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 3',
     '/profit':'M4 20h16M8 5l4 7 4-7M7 13h10M7 16h10M12 12v7',
+    '/promotion':'M4 6h16v12H4zM8 10h8M8 14h4',
     '/roi':'M5 19L19 5M7 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     '/profitability':'M3 20h18M5 16l5-5 4 3 6-9M16 5h4v4',
     '/tools/pdf':'M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6',
