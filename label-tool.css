@@ -280,3 +280,11 @@ html:has(.label-tool.is-focus),body:has(.label-tool.is-focus){overflow:hidden}
  .label-tool.is-focus .lt-properties{grid-column:auto}
  .label-tool.is-focus .lt-workspace{min-height:clamp(240px,48dvh,650px)}
 }
+
+
+.lt-handle-w,.lt-handle-e{cursor:ew-resize}
+.lt-resize-overlay .lt-handle-w,.lt-resize-overlay .lt-handle-e{touch-action:none}
+.lt-wrap-tools{display:grid;gap:8px;padding:10px;border:1px solid #c5ddcd;border-radius:8px;background:#f1f8f2}
+.lt-wrap-tools label,.lt-wrap-tools small{font-size:12px;color:#345744;line-height:1.4}
+.lt-wrap-tools input[type=range]{width:100%;padding:0;accent-color:#216444}
+.lt-wrap-value{font-weight:650;font-variant-numeric:tabular-nums}
