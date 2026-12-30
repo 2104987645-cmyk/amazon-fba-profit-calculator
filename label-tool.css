@@ -216,3 +216,19 @@
 .lt-warning-preview{display:grid;gap:6px;max-height:220px;overflow:auto;background:#f3f7f2;border:1px solid #d7e4d8;padding:9px;border-radius:7px}
 .lt-warning-preview strong{font-size:12px;color:#24583a}
 .lt-warning-preview p{font-size:12px;line-height:1.45;color:#354a3d;margin:3px 0}
+/* Keep the canvas in view while the artwork library stays visible. */
+@media(min-width:1050px){
+ .lt-palette{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px}
+ .lt-palette-body:not([hidden]){display:contents}
+ .lt-palette .lt-palette-head{flex:0 0 auto}
+ .lt-palette .lt-palette-tabs{margin:0}
+ .lt-palette .lt-quick-warnings{margin:0}
+ .lt-palette .lt-palette-content{flex:1 0 100%;min-width:0}
+ .is-focus .lt-canvas{height:clamp(360px,calc(100dvh - 335px),1100px)}
+}
+.lt-palette-grid{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+.lt-palette-grid button{padding:5px 4px}
+.lt-palette-grid button small{font-size:12px;overflow-wrap:normal}
+@media(max-width:760px){.lt-palette-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}}
+
+@media(min-width:1050px){.lt-palette .lt-quick-warnings{order:1}.lt-palette .lt-palette-content{order:2}}
