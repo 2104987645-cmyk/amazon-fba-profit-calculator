@@ -232,3 +232,7 @@
 @media(max-width:760px){.lt-palette-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}}
 
 @media(min-width:1050px){.lt-palette .lt-quick-warnings{order:1}.lt-palette .lt-palette-content{order:2}}
+.lt-layer-row{display:flex;gap:4px;align-items:stretch}
+.lt-layer-row button:first-child{flex:1;min-width:0}
+.lt-layer-row [data-remove-id]{flex:0 0 30px;text-align:center;color:#9b4038;padding:3px}
+.lt-layer-row [data-remove-id]:hover{background:#fcebea;border-color:#d9a6a1}
