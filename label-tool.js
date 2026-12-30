@@ -341,6 +341,8 @@ const specialIndex=catalog.length;
 catalog.push(['包装与物流','速卖通包装标签 · 双列表格',100,100,'manufacturer address email product batch serial eu date warning origin']);
 const textileIndex=catalog.length;
 catalog.push(['纺织服装','跨境纺织品 · 欧英土多国组合',100,100,'manufacturer address batch email eu tur importer material size care sku origin']);
+const rollerIndex=catalog.length;
+catalog.push(['电子电器','滚轮电子铭牌 · 制造商与电源',65,40,'manufacturer address batch voltage power CE WEEE']);
 function arrangeDesigned(doc){
   for(const i of doc.items){
     if(!i.layoutBox)continue;
@@ -623,7 +625,33 @@ function makeDesigned(index){
   arrangeDesigned(doc);return doc;
 }
 
+function makeRollerLabel(){
+  const doc={templateId:rollerIndex,category:'电子电器',name:'滚轮电子铭牌 · 制造商与电源',w:65,h:40,design:true,reworked:true,items:[]};
+  function add(type,value,x,y,w,h,fs,opts={}){
+    const i=element(type,0,0,1,1,value,fs||3);
+    i.layoutBox=[x,y,w,h];if(fs)i.layoutFont=fs;
+    Object.assign(i,opts);doc.items.push(i);return i;
+  }
+  const label=(v,x,y,w,h,fs)=>add('text',v,x,y,w,h,fs,{vAlign:'middle'});
+  const field=(key,v,x,y,w,h,fs)=>add('text',v,x,y,w,h,fs,{key,entry:v,prefix:'',vAlign:'middle'});
+  label('Manufacturer:',2.5,5,28.5,11,3.8);
+  field('manufacturer','Company name',32,4,65,14,3.8);
+  label('Address:',2.5,31,16.5,10,3.8);
+  field('address','Street address\nCity, postcode\nCountry',20,23,54,43,3.8);
+  add('symbol','weee',79,20,19,38,0);
+  add('symbol','ce',77.5,63,20.5,23,0);
+  label('Batch number:',3,74,31,11,3.8);
+  field('batch','Batch / lot',36,74,38,11,3.8);
+  label('Power Supply:',3,87,25,11,3.8);
+  field('voltage','DC 12V–24V',29,87,32,11,3.8);
+  // The direct-current sign is composed of editable line elements.
+  add('line','',64,90,10,.1,0,{axis:'horizontal',stroke:.45});
+  for(let n=0;n<3;n++)add('line','',64+n*3.5,94,2.5,.1,0,{axis:'horizontal',stroke:.45});
+  arrangeDesigned(doc);return doc;
+}
+
 function makeTemplate(index){
+  if(index===rollerIndex)return makeRollerLabel();
   if(index===specialIndex)return makeSpecial();
   return makeDesigned(index>=0&&index<catalog.length?index:0);
 }
@@ -784,7 +812,7 @@ function mount(host){
   function gallery(){
     q('.lt-cats').innerHTML=cats.map(c=>'<button data-cat="'+esc(c)+'" class="'+(category===c?'is-active':'')+'">'+esc(c)+'</button>').join('');
     const term=query.trim().toLowerCase();
-    const matches=catalog.map((c,i)=>({c,i})).sort((a,b)=>(b.i===textileIndex?2:b.i===specialIndex?1:0)-(a.i===textileIndex?2:a.i===specialIndex?1:0)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
+    const matches=catalog.map((c,i)=>({c,i})).sort((a,b)=>(b.i===rollerIndex?3:b.i===textileIndex?2:b.i===specialIndex?1:0)-(a.i===rollerIndex?3:a.i===textileIndex?2:a.i===specialIndex?1:0)).filter(({c})=>(category==='全部'||c[0]===category)&&(!term||c.join(' ').toLowerCase().includes(term)));
     q('.lt-cards').innerHTML='<div class="lt-card-wrap"><button class="lt-card lt-create" data-act="new"><span class="lt-thumb">＋</span><strong>创建空白模板</strong><small>自定义标签尺寸</small></button></div>'+matches.slice(0,limit).map(({c,i})=>{
       const d=makeTemplate(i);
       return '<div class="lt-card-wrap"><button class="lt-card '+(doc.templateId===i?'is-active':'')+'" data-template="'+i+'"><span class="lt-thumb">'+svg(d,null,false)+'</span><strong>'+esc(c[1])+'</strong><small>'+esc(c[0])+' · '+c[2]+' × '+c[3]+' mm</small></button><button class="lt-peek" data-peek="'+i+'" aria-label="放大预览 '+esc(c[1])+'">放大</button></div>';
