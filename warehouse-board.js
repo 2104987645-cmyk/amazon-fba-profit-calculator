@@ -33,7 +33,7 @@
     s.sku=skus.size;return s;
   }
   function mount(host){
-    let rows=[],storageOK=true,query='',filter='all',market='all',warehouse='all',view='detail',sort='sku',direction=1,pending=[],dialogMode='';
+    let rows=[],storageOK=true,query='',filter='all',market='all',warehouse='all',view='detail',sort='sku',direction=1,pending=[],dialogMode='',entryOpen=false;
     try{const data=JSON.parse(localStorage.getItem(STORAGE)||'[]');if(Array.isArray(data))rows=data.map(validate);}catch(_){storageOK=false;}
     function save(){try{localStorage.setItem(STORAGE,JSON.stringify(rows));storageOK=true;}catch(_){storageOK=false;}}
     const opt=(v,label,selected)=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(label)}</option>`;
@@ -43,15 +43,15 @@
       const s=summarize(rows),ms=[...new Set(rows.map(r=>r.market).filter(Boolean))].sort(),wh=[...new Set(rows.map(r=>r.warehouse))].sort();
       if(market!=='all'&&!ms.includes(market))market='all';if(warehouse!=='all'&&!wh.includes(warehouse))warehouse='all';
       host.innerHTML=`<section class="wb-board">
-        <header class="wb-header"><div><p>WAREHOUSE OVERVIEW</p><h1>多仓库存总览</h1><span>汇总官方仓、第三方海外仓、自有仓与在途货物</span></div><b>本地库存台账</b></header>
-        <div class="wb-actions"><button data-act="add" class="wb-primary">＋ 新增库存</button><button data-act="transfer" ${rows.some(r=>r.type!=='transit'&&r.qty>0)?'':'disabled'}>发货 / 调拨</button><button data-act="receive" ${rows.some(r=>r.type==='transit'&&r.qty>0)?'':'disabled'}>在途签收</button><button data-act="import">导入 Excel / CSV</button><button data-act="template">下载导入模板</button><button data-act="export" ${rows.length?'':'disabled'}>导出 Excel</button></div>
+        <header class="wb-header"><div><p>WAREHOUSE OVERVIEW</p><h1>多仓库存总览</h1><span>汇总官方仓、第三方海外仓、自有仓与在途货物</span></div><div class="wb-header-action"><button type="button" data-act="start-entry" class="wb-add-hero"><span aria-hidden="true">＋</span> 新增库存</button><small>填写数量与成本，自动计算货值</small></div></header>
+        <div class="wb-actions"><button data-act="transfer" ${rows.some(r=>r.type!=='transit'&&r.qty>0)?'':'disabled'}>发货 / 调拨</button><button data-act="receive" ${rows.some(r=>r.type==='transit'&&r.qty>0)?'':'disabled'}>在途签收</button><button data-act="import">导入 Excel / CSV</button><button data-act="template">下载导入模板</button><button data-act="export" ${rows.length?'':'disabled'}>导出 Excel</button></div>
+        ${entryOpen?`<section class="wb-entry-panel" id="wbEntryPanel"><div class="wb-entry-heading"><div><h2>新增库存</h2><p>填写 SKU、仓库和数量，输入成本即可自动计算货值。</p></div><button type="button" data-act="close-entry">收起</button></div>${quickEntry()}</section>`:''}
         <div class="wb-notice">${storageOK?'数据保存在当前浏览器，建议定期导出备份。':'浏览器存储不可用或原数据读取失败，请导出备份。'} 在途单独登记，避免与入库库存重复计算。</div>
         <div class="wb-stats">${statsMarkup(s)}</div>
         <section class="wb-section"><div class="wb-section-head"><div><h2>库存明细</h2><small id="wb-count"></small></div><div class="wb-switch"><button data-view="detail" class="${view==='detail'?'active':''}">分仓明细</button><button data-view="sku" class="${view==='sku'?'active':''}">按 SKU 汇总</button></div></div>
-          ${view==='detail'?quickEntry():''}
           <div class="wb-filters"><input data-filter="query" placeholder="搜索 SKU、产品、仓库、运单" value="${esc(query)}"><select data-filter="type">${opt('all','全部库存类型',filter)}${opts(types,filter)}</select><select data-filter="market">${opt('all','全部站点',market)}${ms.map(m=>opt(m,m,market)).join('')}</select><select data-filter="warehouse">${opt('all','全部仓库',warehouse)}${wh.map(w=>opt(w,w,warehouse)).join('')}</select></div>
           <div class="wb-table-wrap"><table><thead id="wb-head"></thead><tbody id="wb-body"></tbody></table></div>
-          ${!rows.length?'<div class="wb-empty"><b>还没有库存记录</b><p>手动新增一条，或下载模板填写后导入。</p><button data-act="demo">载入示例数据</button></div>':''}
+          ${!rows.length?'<div class="wb-empty"><b>还没有库存记录</b><p>手动新增一条，或下载模板填写后导入。</p><button data-act="start-entry" class="wb-primary">新增第一条库存</button> <button data-act="demo">载入示例数据</button></div>':''}
         </section>
         <dialog class="wb-dialog"><div class="wb-dialog-content"></div></dialog>
         <input type="file" class="wb-file" accept=".xlsx,.xls,.csv" hidden><p class="wb-message" role="status"></p>
@@ -233,6 +233,13 @@
     host.onclick=e=>{
       const b=e.target.closest('button');if(!b)return;
       const act=b.dataset.act;
+      if(act==='start-entry'){
+        entryOpen=true;render();
+        const panel=host.querySelector('#wbEntryPanel');
+        panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+        panel.querySelector('[name="sku"]').focus({preventScroll:true});
+      }
+      if(act==='close-entry'){entryOpen=false;render();host.querySelector('.wb-add-hero').focus();}
       if(act==='add')form();
       if(act==='transfer'||act==='receive')movementForm(act==='receive');
       if(act==='close')close();
@@ -283,7 +290,7 @@
       const data=Object.fromEntries(new FormData(f)),err=f.querySelector('.wb-form-error');
       try{
         if(f.dataset.form==='quick'){
-          const r=validate({...data,id:''});upsert(r);save();render();message('库存已添加，货值已更新。');return;
+          const r=validate({...data,id:''});upsert(r);save();render();message('库存已添加，货值已更新。');host.querySelector('#wbEntryPanel [name="sku"]')?.focus({preventScroll:true});return;
         }
         if(f.dataset.form==='transfer'||f.dataset.form==='receive'){moveStock(data,f.dataset.form==='receive');}
         else if(f.dataset.form==='edit'){upsert(validate(data));}
