@@ -752,7 +752,7 @@ function warnings(doc){
   return [...new Set(out)];
 }
 function mount(host){
-  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=100,fitMode='auto',category='全部',query='',limit=6,editing=null;
+  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=50,fitMode='auto',category='全部',query='',limit=6,editing=null;
   let pdfSource=null,pdfBytes=null,pdfName='',pdfLoading=false,tab='props',vendorPromise=null,lastRemovedId=null;
   let saved=[];try{saved=JSON.parse(localStorage.getItem('label-tool-templates')||'[]');if(!Array.isArray(saved))saved=[];}catch(_){}
   const cats=['全部',...new Set(catalog.map(c=>c[0]))];
@@ -768,7 +768,7 @@ function mount(host){
   '<div class="lt-toolbar" aria-label="画布工具"><button data-act="undo">↶ 撤回</button><button data-add="line">╱ 线条</button><button data-add="box">▭ 矩形</button><button data-add="text">T 文字</button><button data-act="symbols">◇ 标志</button><button data-act="warning">△ 警示语</button><button data-act="image">▧ 图片</button><button data-act="package">▣ 包装说明</button><button data-add="barcode">▥ 条码</button><button data-act="qr">▦ 二维码</button><button data-act="size">↔ 调整尺寸</button></div>'+
   '<section class="lt-palette"><div class="lt-palette-head"><strong>标志与警示素材</strong><span>点击即可插入画布</span><button data-act="toggle-palette" aria-expanded="true">收起</button><button data-act="symbols">展开素材库</button></div><div class="lt-palette-body">'+paletteMarkup()+'<div class="lt-quick-warnings"><span>常用警示语</span>'+['bag','parts','battery'].map(k=>'<button data-preset="'+k+'">'+quickWarnings[k][0]+'</button>').join('')+'</div></div></section>'+
     '<div class="lt-quick" aria-label="选中元素工具"><span class="lt-selection">未选中元素</span><label>字号<input data-quick="size" type="number" min="1" max="100" step=".5"></label><label>行距<input data-quick="leading" type="number" min=".8" max="3" step=".1"></label><button data-act="quick-bold">加粗</button><button data-act="layer-up">上一层</button><button data-act="layer-down">下一层</button><button data-act="layer-top">置顶</button><button data-act="layer-bottom">置底</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div>'+
-  '<div class="lt-zoom"><button data-act="minus" aria-label="缩小">−</button><output class="lt-zoom-value">100%</output><button data-act="plus" aria-label="放大">+</button><input class="lt-zoom-range" type="range" min="25" max="800" step="5" value="100" aria-label="画布缩放比例"><button data-act="fit">适应画布</button><button data-act="fit-width">适应宽度</button><button data-act="fit-page">完整显示</button><button data-act="pan" aria-pressed="false">拖动画布</button><small>Ctrl + 滚轮缩放 · 空格或中键拖动</small></div>'+
+  '<div class="lt-zoom"><button data-act="minus" aria-label="缩小">−</button><output class="lt-zoom-value">50%</output><button data-act="plus" aria-label="放大">+</button><input class="lt-zoom-range" type="range" min="25" max="800" step="5" value="50" aria-label="画布缩放比例"><button data-act="fit">适应画布</button><button data-act="fit-width">适应宽度</button><button data-act="fit-page">完整显示</button><button data-act="pan" aria-pressed="false">拖动画布</button><small>Ctrl + 滚轮缩放 · 空格或中键拖动</small></div>'+
   '<div class="lt-canvas" tabindex="0" aria-label="标签画布"></div><p class="lt-hint">点击选中，双击文字直接编辑。拖动四角调整大小，右侧可精确设置毫米和字号。</p><div class="lt-warnings" role="status"></div></main>'+
   '<aside class="lt-panel lt-properties"><div class="lt-tabs" role="tablist"><button data-tab="props">属性</button><button data-tab="pdf">条码合成</button><button data-tab="layers">图层</button><button data-tab="fields">字段</button></div>'+
   '<section data-pane="props"><h2>元素属性</h2><div class="lt-props"></div><div class="lt-actions"><button data-act="undo">撤回</button><button data-act="copy">复制</button><button data-act="delete">删除</button></div></section>'+
@@ -879,7 +879,7 @@ function mount(host){
     i.w=clamp(width,1,doc.w-i.x);i.autoHeight=true;reflowText(i,true);
   }
   function fitItem(i){const min=i.type==='line'?.1:1;i.w=clamp(i.w,min,doc.w);i.h=clamp(i.h,min,doc.h);i.x=clamp(i.x,0,doc.w-i.w);i.y=clamp(i.y,0,doc.h-i.h);}
-  function focusEditor(){q('.label-tool').classList.add('is-focus');zoom=100;canvas();q('.label-tool').scrollTop=0;canvas();}
+  function focusEditor(){q('.label-tool').classList.add('is-focus');fitMode='auto';zoom=50;canvas();q('.label-tool').scrollTop=0;canvas();}
   function dialog(title,body){const d=q('.lt-editor-dialog');q('.lt-dialog-title').textContent=title;q('.lt-dialog-body').innerHTML=body;d.showModal();}
   function addText(value){remember();const i=element('text',doc.w*.1,doc.h*.1,doc.w*.8,Math.min(12,doc.h*.3),value,3);doc.items.push(i);selected=i.id;render();}
   function symbolPicker(){
@@ -1032,7 +1032,7 @@ function mount(host){
       q('.lt-preview-sheet').innerHTML=svg(d,null,false);dialog.showModal();return;
     }
     if(b.dataset.cat){category=b.dataset.cat;limit=6;gallery();return;}
-    if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;zoom=100;render();msg('已载入模板，请填写实际信息');focusEditor();return;}
+    if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;zoom=50;render();msg('已载入模板，请填写实际信息');focusEditor();return;}
     if(b.dataset.select){selected=+b.dataset.select;canvas();properties();layers();q('.lt-canvas').focus({preventScroll:true});return;}
     if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;remember();doc=copy(d);doc.items.forEach(i=>i.id=++nextId);selected=doc.items[0]?.id;render();focusEditor();msg('已载入本地模板');return;}
     if(b.dataset.add){remember();const t=b.dataset.add,i=element(t,doc.w*.1,doc.h*.1,doc.w*.65,t==='line'?.1:doc.h*.2,t==='text'?'输入文字':t==='barcode'?'X001234567':'',3);if(t==='line')i.axis='horizontal';fitItem(i);doc.items.push(i);selected=i.id;render();return;}
