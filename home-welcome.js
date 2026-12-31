@@ -24,7 +24,7 @@ function updateClock(){
  const greeting=document.querySelector('#homeGreeting');if(!greeting)return;
  const now=new Date(),hour=Number(hourFormat.format(now));
  const word=hour<5?'夜深了':hour<11?'早上好':hour<13?'中午好':hour<18?'下午好':'晚上好';
- setText(greeting,word+'，欢迎使用原子果');
+ setText(greeting,word+'YZG');
  const date=document.querySelector('#homeDate');setText(date,dateFormat.format(now).replace(/日星期/,'日 · 星期').replace(/日 星期/,'日 · 星期'));
  if(date)date.dateTime=now.toISOString();
 }
