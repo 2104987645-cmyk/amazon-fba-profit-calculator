@@ -30,6 +30,7 @@
     '/tools/translate': { type: 'seller-tools', tool: 'translate', title: '跨境翻译工具', context: 'Translation Tool' },
     '/tools/restock': { type: 'seller-tools', tool: 'restock', title: '补货模拟', context: 'Restock Simulator' },
     '/resources': { type: 'resources', title: '跨境资源导航', topbar: '跨境资源导航', context: 'Cross-Border Resources' },
+    '/life-guide': { type: 'life-guide', title: '高性价比人生指南', topbar: '高性价比人生指南', context: '生活指南' },
     '/decision': { title: '决策中心', description: '未来汇总市场、竞争、VOC、利润和风险信息，形成统一选品决策。' },
     '/data/import': { title: '数据导入', description: '未来用于导入产品、市场和经营数据，并映射到统一 ProductRecord。' }
   };
@@ -42,7 +43,8 @@
     '运营工具':['/tools','/tools/fees','/tools/translate','/tools/restock'],
     '运营知识库':['/knowledge','/knowledge/experience','/knowledge/training','/knowledge/fba-flow','/resources'],
     '选品与市场':['/research/batch','/research/market','/products','/products/competitors','/products/voc','/products/lifecycle'],
-    '数据与决策':['/data/import','/decision']
+    '数据与决策':['/data/import','/decision'],
+    '生活指南':['/life-guide']
   };
   for(const [category,paths] of Object.entries(navigationCategories)){
     for(const path of paths)if(routes[path]){routes[path].topbar=routes[path].title;routes[path].category=category;}
@@ -72,6 +74,7 @@
     ['12','竞品 / ASIN 分析','Competitor & ASIN Analysis','计划整理竞品价格、评论和产品表现。','/products/competitors',false,4],
     ['13','VOC 评论分析','Voice of Customer','计划分析评论中的痛点与购买动机。','/products/voc',false,2],
     ['14','生命周期分析','Lifecycle Analysis','计划结合销量、BSR和趋势观察产品生命周期。','/products/lifecycle',false,5],
+    ['25','高性价比人生指南','Life Guide','浏览生活、健康、时间与金钱相关的指南，按成本和证据等级筛选。','/life-guide',true,10],
     ['15','决策中心','Decision Center','计划汇总市场、竞争、利润和风险信息。','/decision',false,8]
   ];
 
@@ -111,6 +114,7 @@
         <div class="nav-group"><p>运营知识库</p><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a></div>
         <div class="nav-group" data-planned="true"><p>选品与市场</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>待上线</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>待上线</em></a><a href="#/products" data-route="/products">候选产品库<em>待上线</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>待上线</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>待上线</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>待上线</em></a></div>
         <div class="nav-group" data-planned="true"><p>数据与决策</p><a href="#/data/import" data-route="/data/import">数据导入<em>待上线</em></a><a href="#/decision" data-route="/decision"><b>05</b><span>决策中心</span><em>待上线</em></a></div>
+        <div class="nav-group"><p>生活指南</p><a href="#/life-guide" data-route="/life-guide">高性价比人生指南<span class="available-dot">可用</span></a></div>
       </nav>
     </aside>
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
@@ -421,6 +425,14 @@
       view.prepend(toolsHost);
       window.SellerToolsUI.mount(toolsHost, route.tool);
     }
+    else if (route.type === 'life-guide') {
+      const host=document.createElement('section');host.className='route-page life-guide-page';
+      host.innerHTML=`<header class="life-guide-header"><div><span>生活指南 / LIFE GUIDE</span><h1>高性价比人生指南</h1><p>按时间、金钱、精力和证据等级查找生活建议。</p></div>
+        <a href="https://eternity4719.github.io/HowToLiveBetter/" target="_blank" rel="noopener noreferrer">独立打开指南 ↗</a></header>
+        <div class="life-guide-notice">指南由刘宇航创作，内容按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> 发布。以下为原站页面，健康、法律及财务建议请结合实际情况核实。加载失败时可独立打开。</div>
+        <iframe class="life-guide-frame" title="高性价比人生指南原站" src="https://eternity4719.github.io/HowToLiveBetter/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>`;
+      view.prepend(host);
+    }
     else if (route.type === 'resources') {
       const resourceHost = document.createElement('div');
       resourceHost.className = 'route-page';
@@ -478,6 +490,7 @@
     '/tools/labels':'M3 7l9-4 9 4v10l-9 4-9-4zM7 9v6m3-7v8m4-8v8m3-7v6',
     '/tools':'M14 5a5 5 0 0 0-6 7l-5 6 3 3 6-6a5 5 0 0 0 7-6l-4 3-3-3z',
     '/inventory':'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
+    '/life-guide':'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14',
     '/resources':'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-6 5-6 13 0 18 6-5 6-13 0-18',
     '/knowledge':'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14',
     '/knowledge/experience':'M3 5h18v12H9l-5 4v-4H3zM7 9h10M7 13h6',
