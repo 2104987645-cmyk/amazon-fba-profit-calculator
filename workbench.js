@@ -34,6 +34,20 @@
     '/data/import': { title: '数据导入', description: '未来用于导入产品、市场和经营数据，并映射到统一 ProductRecord。' }
   };
 
+  const navigationCategories = {
+    '利润与定价':['/profit','/roi','/promotion'],
+    '广告分析':['/ad-reports','/profitability'],
+    '库存与物流':['/inventory','/shipping'],
+    '标签与文件':['/tools/labels','/tools/box-label','/tools/pdf','/tools/watermark'],
+    '运营工具':['/tools','/tools/fees','/tools/translate','/tools/restock'],
+    '运营知识库':['/knowledge','/knowledge/experience','/knowledge/training','/knowledge/fba-flow','/resources'],
+    '选品与市场':['/research/batch','/research/market','/products','/products/competitors','/products/voc','/products/lifecycle'],
+    '数据与决策':['/data/import','/decision']
+  };
+  for(const [category,paths] of Object.entries(navigationCategories)){
+    for(const path of paths)if(routes[path]){routes[path].topbar=routes[path].title;routes[path].category=category;}
+  }
+
   const modules = [
     ['01','FBA真实利润模拟器','FBA Profit Simulator','测算单件利润、目标售价、FBA费用、广告盈亏边界与压力情景。','/profit',true,6],
     ['21','亚马逊促销叠加计算器','Promotion Calculator','模拟优惠券、价格折扣和促销叠加后的成交金额。','/promotion',true,14],
@@ -61,6 +75,10 @@
     ['15','决策中心','Decision Center','计划汇总市场、竞争、利润和风险信息。','/decision',false,8]
   ];
 
+  const categoryOrder=Object.values(navigationCategories);
+  const categoryRank=path=>{const i=categoryOrder.findIndex(paths=>paths.includes(path));return i<0?categoryOrder.length:i;};
+  modules.sort((a,b)=>categoryRank(a[4])-categoryRank(b[4]));
+
   function brandMark() {
     return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#80baff"/><path d="M9 15.5 20 9l11 6.5v12L20 34 9 27.5z" fill="#17365d"/><path d="m9 15.5 11 6.4 11-6.4M20 22v12M14 12.1l11 6.5" fill="none" stroke="#80baff" stroke-width="1.7" stroke-linejoin="round"/></svg>';
   }
@@ -85,13 +103,14 @@
       <div class="workbench-brand"><div class="brand-mark">${brandMark()}</div><div><strong>原子果</strong><span>跨境电商工作台</span></div><button type="button" class="mobile-nav-close" aria-label="关闭导航">×</button></div>
       <nav class="workbench-nav" aria-label="主导航">
         <a href="#/" data-route="/"><b>01</b><span>工作台<small>Dashboard</small></span></a>
-        <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>待上线</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>待上线</em></a></div>
-        <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>待上线</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>待上线</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>待上线</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>待上线</em></a></div>
-        <div class="nav-group"><p>利润与风险</p><a href="#/promotion" data-route="/promotion">亚马逊促销叠加计算器<span class="available-dot">可用</span></a><a href="#/roi" data-route="/roi">利润率与 ROI 计算器<span class="available-dot">可用</span></a><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/ad-reports" data-route="/ad-reports">广告报表分析<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
-        <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/tools/pdf" data-route="/tools/pdf">PDF 编辑器<span class="available-dot">可用</span></a><a href="#/tools/watermark" data-route="/tools/watermark">PDF 去水印工具<span class="available-dot">可用</span></a><a href="#/tools/labels" data-route="/tools/labels">标签合成工具<span class="available-dot">可用</span></a><a href="#/shipping" data-route="/shipping">国际直邮运费试算<span class="available-dot">可用</span></a><a href="#/tools/box-label" data-route="/tools/box-label">Amazon 箱唛归集<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
-        <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a></div>
-        <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心</span><em>待上线</em></a>
-        <div class="nav-group"><p>数据管理</p><a href="#/data/import" data-route="/data/import">数据导入<em>待上线</em></a></div>
+        <div class="nav-group"><p>利润与定价</p><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/roi" data-route="/roi">利润率与 ROI 计算器<span class="available-dot">可用</span></a><a href="#/promotion" data-route="/promotion">亚马逊促销叠加计算器<span class="available-dot">可用</span></a></div>
+        <div class="nav-group"><p>广告分析</p><a href="#/ad-reports" data-route="/ad-reports">广告报表分析<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
+        <div class="nav-group"><p>库存与物流</p><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a><a href="#/shipping" data-route="/shipping">国际直邮运费试算<span class="available-dot">可用</span></a></div>
+        <div class="nav-group"><p>标签与文件</p><a href="#/tools/labels" data-route="/tools/labels">标签合成工具<span class="available-dot">可用</span></a><a href="#/tools/box-label" data-route="/tools/box-label">Amazon 箱唛归集<span class="available-dot">可用</span></a><a href="#/tools/pdf" data-route="/tools/pdf">PDF 编辑器<span class="available-dot">可用</span></a><a href="#/tools/watermark" data-route="/tools/watermark">PDF 去水印工具<span class="available-dot">可用</span></a></div>
+        <div class="nav-group"><p>运营工具</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a></div>
+        <div class="nav-group"><p>运营知识库</p><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a></div>
+        <div class="nav-group" data-planned="true"><p>选品与市场</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>待上线</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>待上线</em></a><a href="#/products" data-route="/products">候选产品库<em>待上线</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>待上线</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>待上线</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>待上线</em></a></div>
+        <div class="nav-group" data-planned="true"><p>数据与决策</p><a href="#/data/import" data-route="/data/import">数据导入<em>待上线</em></a><a href="#/decision" data-route="/decision"><b>05</b><span>决策中心</span><em>待上线</em></a></div>
       </nav>
     </aside>
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
@@ -102,7 +121,7 @@
   document.body.prepend(shell);
 
   function createToolHeader({ title, subtitle, description, status, version, actions = [] }) {
-    return `<div class="tool-header-main"><div class="tool-header-title"><div><h1>${title}</h1>${subtitle ? `<span>${subtitle}</span>` : ''}</div><div class="tool-header-meta">${version ? `<small>${version}</small>` : ''}${status ? `<b><i></i>${status}</b>` : ''}${actions.join('')}</div></div><p>${description}</p><div class="tool-header-breadcrumb">利润与风险 <span>/</span> ${subtitle}</div></div>`;
+    return `<div class="tool-header-main"><div class="tool-header-title"><div><h1>${title}</h1>${subtitle ? `<span>${subtitle}</span>` : ''}</div><div class="tool-header-meta">${version ? `<small>${version}</small>` : ''}${status ? `<b><i></i>${status}</b>` : ''}${actions.join('')}</div></div><p>${description}</p><div class="tool-header-breadcrumb">利润与定价 <span>/</span> ${subtitle}</div></div>`;
   }
 
   document.querySelector('#profitToolHeader').className = 'tool-header';
@@ -341,7 +360,7 @@
     const path = currentPath();
     const route = routes[path];
     document.querySelector('#routeTitle').textContent = route.topbar || route.title;
-    document.querySelector('#routeContext').textContent = route.context || '原子果 · 跨境电商工作台';
+    document.querySelector('#routeContext').textContent = route.category || route.context || '原子果 · 跨境电商工作台';
     document.title = path === '/' ? '原子果 · 跨境电商工作台' : `${route.title} · 原子果 · 跨境电商工作台`;
     document.querySelectorAll('[data-route]').forEach(link => link.classList.toggle('active', link.dataset.route === path));
     profitHost.hidden = route.type !== 'profit';
@@ -483,9 +502,9 @@
   document.querySelectorAll('.nav-group').forEach((group,index)=>{
     const heading=group.querySelector('p');if(!heading)return;
     const button=document.createElement('button');button.type='button';button.className='nav-group-toggle';button.textContent=heading.textContent;
-    const links=Array.from(group.querySelectorAll('a'));const key='workbench-group-v2-'+index;
+    const links=Array.from(group.querySelectorAll('a'));const key='workbench-group-v3-'+heading.textContent.trim();
     function setOpen(open){button.setAttribute('aria-expanded',String(open));links.forEach(a=>a.hidden=!open);}
-    let open=true;try{open=localStorage.getItem(key)!=='closed';}catch(_){}
+    let open=group.dataset.planned!=='true';try{const saved=localStorage.getItem(key);if(saved)open=saved==='open';}catch(_){}
     if(links.some(a=>a.dataset.route===currentPath()))open=true;
     setOpen(open);button.onclick=()=>{const next=button.getAttribute('aria-expanded')!=='true';setOpen(next);try{localStorage.setItem(key,next?'open':'closed');}catch(_){}};
     heading.replaceWith(button);

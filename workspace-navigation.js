@@ -7,13 +7,16 @@
   const available=a=>a.dataset.route==='/'||!!a.querySelector('.available-dot');
   const all=[...nav.querySelectorAll('a')],groups=[...nav.querySelectorAll('.nav-group')];
   const groupNames=groups.map(g=>g.querySelector('.nav-group-toggle')?.textContent.trim()||'工具');
-  const paths=[
-    'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v5H4zM14 15h6v5h-6z',
-    'M4 19V5m0 14h16M7 15l4-5 4 3 5-7',
-    'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
-    'M4 5h6v14H4zM14 5h6v14h-6zM10 8h4',
-    'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14'
-  ];
+  const paths={
+    '利润与定价':'M12 3v18M16 7c-5-4-12 2-5 5s6 9-3 6M3 21h18',
+    '广告分析':'M4 20h16M7 16v-5m5 5V6m5 10V9',
+    '库存与物流':'M3 6h12v11H3zM15 10h4l3 4v3h-7M7 17a2 2 0 1 0 4 0M17 17a2 2 0 1 0 4 0',
+    '标签与文件':'M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6',
+    '运营工具':'M14 5a5 5 0 0 0-6 7l-5 6 3 3 6-6a5 5 0 0 0 7-6l-4 3-3-3z',
+    '运营知识库':'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14',
+    '选品与市场':'M4 19V5m0 14h16M7 15l4-5 3 2 6-7',
+    '数据与决策':'M12 3l9 9-9 9-9-9zM9 12l2 2 4-5'
+  };
   const rail=document.createElement('nav');rail.className='workspace-rail';rail.setAttribute('aria-label','快捷分类导航');
   const fly=document.createElement('div');fly.className='workspace-flyout';fly.hidden=true;
   sidebar.append(rail);document.body.append(fly);
@@ -31,7 +34,7 @@
   home.innerHTML=nav.querySelector('a .nav-symbol')?.innerHTML||'⌂';rail.append(home);home.onclick=closeFly;
   groups.forEach((g,i)=>{
     const button=document.createElement('button');button.type='button';button.title=groupNames[i];button.className='rail-group';
-    button.setAttribute('aria-expanded','false');button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i%paths.length]+'"/></svg><span></span>';
+    button.setAttribute('aria-expanded','false');button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[groupNames[i]]||paths['运营工具'])+'"/></svg><span></span>';
     button.querySelector('span').textContent=groupNames[i];rail.append(button);
     button.onclick=()=>{
       if(activeButton===button){closeFly();return;}closeFly();activeButton=button;button.setAttribute('aria-expanded','true');
