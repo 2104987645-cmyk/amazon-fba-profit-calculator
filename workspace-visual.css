@@ -216,5 +216,9 @@ body{font-size:15px}
   .workspace-quick-card small,.module-card p{font-size:13px}
   .module-card>a,.workspace-filters button{font-size:13px}
 }
-.workbench-topbar .menu-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;min-width:34px;padding:0 9px}
-.menu-button-text{font-size:13px;font-weight:600}
+.workbench-topbar .menu-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:36px;height:36px;padding:0;border-radius:9px;line-height:1}
+.workbench-topbar .menu-button:hover{background:#e6f0e9;border-color:#a9c5b3}
+.workbench-topbar .menu-button:focus-visible{outline:2px solid #237653;outline-offset:3px}
+.workbench-topbar .menu-panel-icon{display:block;width:21px;height:21px;flex:none}
+body.sidebar-collapsed .menu-panel-icon .panel-chevron{transform:translateX(24px) scaleX(-1)}
+@media(max-width:1100px){.menu-panel-icon .panel-chevron{display:none}}
