@@ -205,3 +205,9 @@ html:has(.photo-editor.photo-focus),body:has(.photo-editor.photo-focus){overflow
 .photo-editor [data-model-file]{width:100%;font-size:12px}
 .photo-editor .photo-view-actions{flex-wrap:wrap}
 @media(max-width:1250px){.photo-editor.photo-focus .photo-stage-bottom{display:block}}
+
+.photo-editor .block-open{width:100%;flex:none;background:#fff3f8;color:#922051;margin-top:6px}
+.photo-editor [data-panel=blocks] small{color:var(--ph-muted)}
+.photo-editor [data-block-list]{min-width:0;text-overflow:ellipsis}
+.photo-editor [data-panel=blocks] input{min-width:0}
+.photo-editor [data-panel=blocks] [data-block-scale]{width:100%}
