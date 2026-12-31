@@ -52,9 +52,9 @@
       const r=edit.source;
       ctx.fillStyle=edit.background||'#ffffff';ctx.fillRect(r.x*w,r.y*h,r.w*w,r.h*h);
       if(edit.type==='text'&&edit.text){
-        ctx.fillStyle=edit.color||'#111111';ctx.font=(edit.bold?'bold ':'')+edit.size+'px '+(edit.family||'Arial, sans-serif');ctx.textBaseline='alphabetic';
+        ctx.fillStyle=edit.color||'#111111';ctx.font=edit.size+'px '+(edit.family||'PdfEditorNoto, Arial, sans-serif');ctx.fontKerning='none';ctx.textBaseline='alphabetic';
         String(edit.text).split('\n').forEach((line,i)=>{
-          const x=r.x*w,y=r.y*h+edit.baseline+i*edit.size*1.2;
+          const x=r.x*w+(edit.insetX||0),y=r.y*h+edit.baseline+i*edit.size*1.2;
           ctx.fillText(line,x,y);if(edit.bold)ctx.fillText(line,x+edit.size*.025,y);
         });
       } else if(edit.type==='graphic'&&edit.image){
@@ -64,7 +64,7 @@
       ctx.restore();
     }
   }
-  function textBoxes(content, vp) {
+  function textBoxes(content, vp, page=null) {
     const boxes=[];
     content.items.forEach((item,id)=>{
       if(!item.str||!item.str.trim()||!item.transform)return;
@@ -78,8 +78,30 @@
       const x1=clamp(x-1,0,vp.width),y1=clamp(top-1,0,vp.height);
       const x2=clamp(x+item.width+1,0,vp.width),y2=clamp(bottom+1,0,vp.height);
       if(x2<=x1||y2<=y1)return;
+      let fontName=style.fontFamily||'';
+      try{if(page?.commonObjs?.has(item.fontName)){const f=page.commonObjs.get(item.fontName);fontName+=' '+(f.name||'');if(f.bold||f.black)fontName+=' bold';}}catch(_){}
+      const bold=/bold|black|demi|semibold/i.test(fontName);
       const family=/mono/i.test(style.fontFamily||'')?'monospace':/serif/i.test(style.fontFamily||'')&&!/sans/i.test(style.fontFamily||'')?'Georgia, serif':'Arial, "Noto Sans CJK SC", sans-serif';
-      boxes.push({id,text:item.str,size,family,baseline:baseline-y1,source:{x:x1/vp.width,y:y1/vp.height,w:(x2-x1)/vp.width,h:(y2-y1)/vp.height}});
+      boxes.push({id,text:item.str,size,originalSize:size,insetX:x-x1,nativeX:x/vp.width,nativeY:baseline/vp.height,nativeRight:(x+item.width)/vp.width,family,bold,baseline:baseline-y1,source:{x:x1/vp.width,y:y1/vp.height,w:(x2-x1)/vp.width,h:(y2-y1)/vp.height}});
+    });
+    // Group by baseline, then bound each item by the next item and next line.
+    const lines=[];
+    for(const box of boxes.slice().sort((a,b)=>a.nativeY-b.nativeY||a.nativeX-b.nativeX)){
+      let line=lines[lines.length-1];
+      if(!line||Math.abs(box.nativeY-line.y)>Math.min(box.size,line.size)*.45/vp.height){
+        line={y:box.nativeY,size:box.size,boxes:[]};lines.push(line);
+      }
+      line.boxes.push(box);
+    }
+    lines.forEach((line,i)=>{
+      const row=line.boxes.sort((a,b)=>a.nativeX-b.nativeX);
+      const nextTop=i+1<lines.length?Math.min(...lines[i+1].boxes.map(b=>b.source.y)):1;
+      row.forEach((box,j)=>{
+        const r=box.source,next=row.slice(j+1).find(b=>b.nativeX>box.nativeX+.5/vp.width);
+        box.limitRight=Math.max(r.x,Math.min(1,next?next.nativeX-.5/vp.width:1));
+        box.limitBottom=Math.max(r.y,Math.min(1,nextTop-.3/vp.height,r.y+Math.max(r.h*2,r.h)));
+        r.w=Math.max(0,Math.min(r.x+r.w,box.limitRight)-r.x);
+      });
     });
     return boxes;
   }
@@ -205,7 +227,7 @@
         base.getContext('2d').drawImage(target,0,0);
         if(['smart-text','edit-text','direct-text'].includes(state.mode)&&token===state.render){
           const content=p.nativeContent||await page.getTextContent();p.nativeContent=content;if(token!==state.render)return;
-          state.boxes=textBoxes(content,raw);
+          state.boxes=textBoxes(content,raw,page);
           const counts=new Map();for(const item of content.items){if(item.str)counts.set(item.str,(counts.get(item.str)||0)+1);}
           for(const box of state.boxes)box.unique=counts.get(box.text)===1;
           if(state.mode==='smart-text'&&!state.boxes.length&&p.ocr?.length)state.boxes=p.ocr.map(line=>ocrBox(line,raw.height));
@@ -264,7 +286,8 @@
         toolbar.onfocusout=()=>queueMicrotask(()=>{if(field.isConnected&&document.activeElement!==field&&!toolbar.contains(document.activeElement))flushInline();});
         styleField();
         field.title='输入后移开焦点自动保存，Ctrl / Cmd + Enter 也可保存';
-        Object.assign(field.style,{left:(r.x*100)+'%',top:(r.y*100)+'%',width:Math.max(4,r.w*100)+'%',minHeight:Math.max(2,r.h*100)+'%',fontSize:Math.max(10,selection.size*sheet.clientWidth/(state.pageWidth||sheet.clientWidth))+'px'});
+        const editorWidth=Math.min(sheet.clientWidth,Math.max(220,r.w*sheet.clientWidth));
+        Object.assign(field.style,{left:Math.max(0,Math.min(r.x*sheet.clientWidth,sheet.clientWidth-editorWidth))+'px',top:(r.y*100)+'%',width:editorWidth+'px',minHeight:'48px',fontSize:Math.max(10,selection.size*sheet.clientWidth/(state.pageWidth||sheet.clientWidth))+'px'});
         field.addEventListener('input',()=>{q('.pe-replacement-text').value=field.value;});
         field.addEventListener('blur',e=>{
           if(e.relatedTarget?.closest('[data-pe="cancel-edit"],.pe-inline-style'))return;
@@ -305,11 +328,29 @@
       if(s.direct&&mixed&&state.mode!=='smart-text'){status('请先撤回本页重绘或增强修改，再直接编辑原文。');return;}
       if(!useDirect&&hasDirect){if(state.mode!=='smart-text'){status('本页已有原文修改，请先撤回原文修改再使用重绘。');return;}downgrade=true;}
       const background=q('.pe-bg').value,edit={type:s.type,source:{...s.source},rotation:p.rotation,background};
+      let fitted=false;
       if(s.type==='text'){
         const size=Number(q('.pe-edit-size').value);if(!remove&&(!Number.isFinite(size)||size<1||size>300)){status('字号须在 1–300 pt 之间。');return;}
         const bold=q('.pe-edit-bold').checked,changedStyle=Math.abs(size-s.size)>.051||bold!==!!s.bold;
         if(changedStyle&&useDirect){useDirect=false;downgrade=!!hasDirect;}
-        Object.assign(edit,{id:s.id,text:remove?'':q('.pe-replacement-text').value,size:remove?s.size:size,bold,family:s.family,baseline:remove?s.baseline:s.baseline*size/s.size,color:q('.pe-edit-color').value});
+        Object.assign(edit,{id:s.id,text:remove?'':q('.pe-replacement-text').value,size:remove?s.size:size,bold,
+          family:'PdfEditorNoto, Arial, sans-serif',insetX:s.insetX||0,limitRight:s.limitRight??(s.source.x+s.source.w),
+          limitBottom:s.limitBottom??(s.source.y+s.source.h),baseline:s.baseline*(remove?s.size:size)/(s.originalSize||s.size),color:q('.pe-edit-color').value});
+        if(!remove&&edit.text){
+          state.busy=true;
+          try{
+            const metrics=await window.PdfSmart.textMetrics();
+            if(!metrics.supports(edit.text))throw Error('字体缺少部分字符，请修改文字后重试。');
+            const layout=window.PdfSmart.fitText(edit,state.pageWidth,state.pageHeight,metrics.width);
+            const oldText=s.original||s.text||'';
+            // A direct PDF text replacement cannot resize or wrap the original text operator.
+            if(useDirect&&(layout.fitScale<.999||edit.text.includes('\n')||metrics.width(edit.text,size)>metrics.width(oldText,size)+.01)){
+              if(state.mode==='direct-text')throw Error('替换文字可能超出原边界，请使用点击编辑文字或重绘改文字。');
+              useDirect=false;downgrade=!!hasDirect;
+            }
+            fitted=layout.fitScale<.999;Object.assign(edit,layout);
+          }catch(err){status('无法保存文字：'+err.message);return;}finally{state.busy=false;}
+        }
       } else {
         const values=['dx','dy','dw','dh'].map(k=>Number(q('.pe-'+k).value)/100);
         if(!remove&&(!values.every(Number.isFinite)||values[0]<0||values[1]<0||values[2]<=0||values[3]<=0||values[0]+values[2]>1.00001||values[1]+values[3]>1.00001)){status('图案位置和大小必须在页面范围内。');return;}
@@ -349,7 +390,7 @@
       if(s.type==='text')p.edits=p.edits.filter(e=>!(e.type==='text'&&e.id===s.id));
       p.edits.push(edit);
       if(p.ocr){if(typeof s.id==='string'&&s.id.startsWith('ocr-'))p.ocr=p.ocr.map(line=>line.id===s.id?{...line,text:edit.text}:line).filter(line=>line.text.trim());else {p.ocr=null;p.rebuild=false;}}
-      clearSelection();review();preview();status('修改已应用。');
+      clearSelection();review();preview();status(fitted?'修改已应用，字号已自动缩小以避免超出页面或覆盖邻近文字。':'修改已应用。');
     }
     async function runOcr(){
       if(!state.pages.length||state.busy)return;
@@ -578,7 +619,7 @@
         if(!box){clearSelection();overlay();return;}
         if(state.mode==='direct-text'&&!box.unique){status('该文字重复出现，无法安全唯一定位，请使用重绘模式。');return;}
         const previous=(p.edits||[]).findLast(e=>e.type==='text'&&e.id===box.id);
-        selectContent({...box,type:'text',direct:state.mode==='direct-text'||(state.mode==='smart-text'&&!!box.unique),original:box.text,text:previous?previous.text:box.text,size:previous?previous.size:box.size,color:previous?.color,background:previous?.background,bold:!!previous?.bold});return;
+        selectContent({...box,type:'text',direct:state.mode==='direct-text'||(state.mode==='smart-text'&&!!box.unique),original:box.text,text:previous?previous.text:box.text,size:previous?previous.size:box.size,color:previous?.color,background:previous?.background,bold:previous?!!previous.bold:!!box.bold});return;
       }
       if(state.mode==='text'){
         const text=q('.pe-text').value.trim(),size=clamp(Number(q('.pe-size').value)||14,6,72);
@@ -592,7 +633,7 @@
       if(current()&&m.w>.002&&m.h>.002){
         const source={x:m.x,y:m.y,w:m.w,h:m.h};
         if(m.type==='edit-graphic'){selectContent({type:'graphic',source});return;}
-        if(m.type==='region-text'){const size=clamp(m.h*(state.pageHeight||100)*.8,1,300);selectContent({type:'text',id:'region-'+(++manualId),source,text:'',size,baseline:size,family:'Arial, sans-serif'});return;}
+        if(m.type==='region-text'){const size=clamp(m.h*(state.pageHeight||100)*.8,1,300);selectContent({type:'text',id:'region-'+(++manualId),source,text:'',size,originalSize:size,baseline:size,limitRight:source.x+source.w,limitBottom:source.y+source.h,family:'Arial, sans-serif'});return;}
         snapshot();current().marks.push(m);
       }overlay();});
     over.addEventListener('pointercancel',()=>{drag=null;overlay();});

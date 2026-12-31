@@ -29,7 +29,7 @@
     }
     ctx.putImageData(image,0,0);
   }
-  async function nativeFont(lib,doc){
+  async function fontAssets(){
     if(!fontkitPromise)fontkitPromise=new Promise((resolve,reject)=>{
       if(window.fontkit){resolve(window.fontkit);return;}
       const s=document.createElement('script');s.src=new URL('vendor/ocr/fontkit.umd.min.js',document.baseURI).href;
@@ -37,8 +37,34 @@
       s.onerror=()=>{s.remove();fontkitPromise=null;reject(Error('字体组件加载失败'));};document.head.append(s);
     });
     if(!fontBytesPromise)fontBytesPromise=fetch(new URL('vendor/ocr/NotoSansSC-Regular.ttf',document.baseURI)).then(r=>{if(!r.ok)throw Error('字体下载失败');return r.arrayBuffer();}).catch(e=>{fontBytesPromise=null;throw e;});
-    const [kit,bytes]=await Promise.all([fontkitPromise,fontBytesPromise]);
-    return embedUnicodeFont(doc,kit,bytes);
+    const [kit,bytes]=await Promise.all([fontkitPromise,fontBytesPromise]);return {kit,bytes};
+  }
+  let metricsPromise;
+  async function textMetrics(){
+    if(!metricsPromise)metricsPromise=(async()=>{
+      const {kit,bytes}=await fontAssets(),font=kit.create(new Uint8Array(bytes));
+      if(typeof FontFace!=='undefined'){
+        const face=new FontFace('PdfEditorNoto',bytes);
+        await face.load();document.fonts.add(face);
+      }
+      return {width(text,size){return font.layout(text).glyphs.reduce((sum,g)=>sum+g.advanceWidth,0)/font.unitsPerEm*size;},
+        supports(text){return Array.from(text).every(c=>c==='\n'||c==='\r'||font.hasGlyphForCodePoint(c.codePointAt(0)));}};
+    })().catch(e=>{metricsPromise=null;throw e;});
+    return metricsPromise;
+  }
+  // Coordinates and sizes are in page points. Use the same font advances for preview and PDF export.
+  function fitText({text,size,baseline,source,limitRight=1,limitBottom=1,bold=false},width,height,measure){
+    const lines=String(text||'').replace(/\r/g,'').split('\n');
+    const available=Math.max(0,(limitRight-source.x)*width-2);
+    const availableH=Math.max(0,(limitBottom-source.y)*height-1);
+    const widest=Math.max(0,...lines.map(line=>measure(line,size)));
+    const extent=Math.max(size,baseline)+(lines.length-1)*size*1.2+size*.25;
+    const scale=Math.min(1,widest>0?available/(widest+(bold?size*.025:0)):1,availableH/extent);
+    if(!Number.isFinite(scale)||scale<=0||size*scale<1)throw Error('文字区域过小，请缩短内容或扩大框选区域。');
+    return {size:size*scale,baseline:baseline*scale,fitScale:scale};
+  }
+  async function nativeFont(lib,doc){
+    const {kit,bytes}=await fontAssets();return embedUnicodeFont(doc,kit,bytes);
   }
   async function embedUnicodeFont(doc,kit,bytes){
     doc.registerFontkit(kit);
@@ -52,9 +78,9 @@
     for(const e of edits){const r=e.source,x=r.x*width,y=height-(r.y+r.h)*height;
       page.drawRectangle({x,y,width:r.w*width,height:r.h*height,color:color(e.background)});
       if(e.text){
-        const options={x,y:height-(r.y*height+e.baseline),size:e.size,font,color:color(e.color),lineHeight:e.size*1.2};
+        const options={x:x+(e.insetX||0),y:height-(r.y*height+e.baseline),size:e.size,font,color:color(e.color),lineHeight:e.size*1.2};
         page.drawText(e.text,options);
-        if(e.bold)page.drawText(e.text,{...options,x:x+e.size*.025});
+        if(e.bold)page.drawText(e.text,{...options,x:options.x+e.size*.025});
       }
     }
   }
@@ -87,5 +113,5 @@
       }catch(_){/* Unsupported text must not corrupt the visible page. */}
     }
   }
-  window.PdfSmart={enhance,createRecognizer,searchLayer,nativeFont,embedUnicodeFont,drawNative};
+  window.PdfSmart={enhance,createRecognizer,searchLayer,nativeFont,embedUnicodeFont,drawNative,textMetrics,fitText};
 })();
