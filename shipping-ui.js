@@ -15,7 +15,19 @@
   ];
   function mount(host){
     host.className='route-page ship-page';
-    host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际物流成本测算</h1><p>管理报价表、批量处理包裹及分析历史物流账单。</p></div><b>本地处理</b></header>
+    host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际物流成本测算</h1><p>集中查找物流商官方试算入口，支持本地报价管理和账单分析。</p></div><b>本地处理</b></header>
+    <section class="ship-panel"><div class="ship-head"><div><h2>物流商官方运费试算</h2><p>选择物流商，在新窗口填写包裹信息并查看官方报价。各平台可能要求登录，价格以其页面为准。</p></div></div>
+    <div class="ship-directory">${[
+      ['云途物流','跨境小包','公开价格试算','https://www.yunexpress.cn/resource/shipping-calculator'],
+      ['顺友物流','跨境小包','公开价格查询','https://www.sypost.com/views/price.html'],
+      ['顺丰速运','国际快递','运费及时效查询','https://www.sf-express.com/chn/sc/price-query'],
+      ['UPS','国际快递','运费计算器','https://wwwapps.ups.com/ctc/request?loc=zh_cn'],
+      ['FedEx 联邦快递','国际快递','费率及时效查询','https://www.fedex.com/zh-cn/online/rating.html'],
+      ['递四方 4PX','跨境小包','商家中心，可能需登录','https://b.4px.com/site'],
+      ['燕文物流','跨境小包','开放平台，需授权接入','https://opendocs.yw56.com.cn/webfile/7417494175517511680/'],
+      ['运去哪','国际货运','在线测价入口','https://open.yqn.com/logistics-tools-new/price-calculate']
+    ].map(([name,type,desc,url])=>`<a class="ship-provider" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span class="ship-provider-type">${esc(type)}</span><strong>${esc(name)}</strong><small>${esc(desc)}</small><span class="ship-provider-link">打开官方页面 ↗</span></a>`).join('')}</div>
+    <p class="ship-note">这些入口由物流商运营。递四方和燕文的账号报价需要相应权限；燕文入口提供接口文档，供有授权的商家接入。</p></section>
     <details class="ship-panel" data-rate-panel open><summary>报价维护与导入</summary><div class="ship-head"><div><h2>渠道报价表</h2><p>导入自己的物流报价，或手动维护。报价仅在当前浏览器处理。</p></div><div class="ship-actions"><button data-template>下载报价模板</button><button data-import>导入 Excel / CSV</button><input type="file" accept=".xlsx,.xls,.csv" data-file hidden></div></div>
     <div class="ship-import-assist"><strong>智能识别报价表</strong><p>上传物流商 Excel / CSV，自动识别常见中文列名与多张工作表。缺少的物流商、国家和货物类型使用下方选择的默认值。</p>
     <div class="ship-fields"><label>默认物流商<select data-default-provider>${options(E.providers)}</select></label><label>默认目的地<select data-default-country><option value="">不指定</option>${options(E.countries,c=>countryName(c)+' · '+c)}<option value="EU">欧盟</option></select></label><label>默认货物类型<select data-default-cargo>${options(E.cargo)}</select></label></div>
@@ -25,38 +37,10 @@
     <p class="ship-note" data-rate-status role="status"></p><div class="ship-table"><table><thead><tr><th>物流商 / 渠道</th><th>目的地</th><th>货物</th><th>重量档</th><th>计费方式</th><th>操作</th></tr></thead><tbody data-rates></tbody></table></div>
     <p class="ship-note">报价单位统一为人民币。保存为当前浏览器本地数据，同一浏览器用户可读取。公开网站不会自动获取物流商实时价格。</p>
     <div class="ship-editor" data-editor hidden><h3 data-editor-title>新增渠道</h3><form data-rate-form><div class="ship-fields" data-rate-fields></div><div class="ship-actions"><button class="ship-primary" type="submit">保存渠道</button><button type="button" data-cancel>取消</button></div></form></div></details>
-    <details class="ship-panel ship-official"><summary>官方在线试算</summary><div class="ship-head"><div><h2>物流商官方页面</h2><p>直接使用物流商的试算页面，填写资料后查看官方结果。</p></div></div>
-    <div class="ship-actions ship-official-tabs" role="group" aria-label="选择官方试算页面"><button type="button" data-official="yun" aria-pressed="false">云途物流</button><a href="https://b.4px.com/site" target="_blank" rel="noopener noreferrer">递四方商家中心（需登录）↗</a></div>
-    <div data-official-panel hidden><div class="ship-actions"><a data-official-link target="_blank" rel="noopener noreferrer">在官方网页打开 ↗</a><a data-px-backup href="https://open.4px.com/" target="_blank" rel="noopener noreferrer" hidden>递四方开放平台 ↗</a><button type="button" data-official-close>收起页面</button></div>
-    <p class="ship-note" data-official-note></p>
-    <div class="ship-official-frame" data-official-frame></div></div></details>
     <section class="ship-panel"><div class="ship-head"><div><h2>批量试算</h2><p>使用批量模板填写包裹，导入后逐件比较并导出所有可匹配渠道。</p></div><div class="ship-actions"><button data-batch-template>下载批量模板</button><button data-batch>导入批量包裹</button><input type="file" accept=".xlsx,.xls,.csv" data-batch-file hidden><button data-batch-export disabled>导出批量结果</button></div></div><p class="ship-note" data-batch-note role="status">批量试算使用当前渠道报价表。</p></section>
     <section class="ship-panel ship-notes"><h2>计费说明</h2><p>按实重、体积重和最低计费重取最大值，再按渠道进位。体积重（kg）= 长 × 宽 × 高（cm）÷ 体积重除数。除数填 0 表示不计体积重。</p><p>档位采用下限不含、上限包含，空上限表示不限。按公斤费 = 计费重 × 每公斤费。首续重 = 首重费 + 超出首重部分按进位进整后的续重费。最低运费先于燃油费计算，固定及其他附加费按件加收。</p><p>欧盟需选择具体国家。EU 报价档可匹配欧盟成员国，国家专属档与 EU 档同时匹配时会提示冲突。税费、偏远费、旺季费等仅在报价表已填写时计入。带电及敏感货需核对物流商实际收寄规则。</p>
     <div class="ship-actions"><a href="https://open.4px.com/" target="_blank" rel="noopener">递四方开放平台 ↗</a><a href="https://opendocs.yw56.com.cn/webfile/portal/" target="_blank" rel="noopener">燕文开放平台 ↗</a><a href="https://www.yunexpress.cn/resource/shipping-calculator" target="_blank" rel="noopener">云途官方试算 ↗</a></div></section>`;
     const q=s=>host.querySelector(s);
-    const official={
-      yun:{name:'云途物流价格试算',url:'https://www.yunexpress.cn/resource/shipping-calculator'},
-    };
-    let activeOfficial='';
-    function closeOfficial(){
-      activeOfficial='';q('[data-official-panel]').hidden=true;
-      q('[data-official-frame]').replaceChildren();
-      host.querySelectorAll('[data-official]').forEach(b=>b.setAttribute('aria-pressed','false'));
-    }
-    host.querySelectorAll('[data-official]').forEach(button=>button.onclick=()=>{
-      const key=button.dataset.official;if(key===activeOfficial){closeOfficial();return;}
-      const item=official[key];if(!item)return;
-      closeOfficial();activeOfficial=key;button.setAttribute('aria-pressed','true');
-      const link=q('[data-official-link]');link.href=item.url;
-      q('[data-px-backup]').hidden=key!=='px';
-      q('[data-official-note]').textContent=(key==='px'?'此处使用递四方商家中心的产品查询页面，部分操作可能需要登录。':'')+'页面由物流商提供。若显示空白、登录失败或禁止嵌入，请使用官方链接。官方页面与本地试算独立，数据不会自动同步。';
-      const frame=document.createElement('iframe');frame.title=item.name;
-      frame.referrerPolicy='strict-origin-when-cross-origin';
-      frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads');
-      frame.src=item.url;q('[data-official-frame]').append(frame);
-      q('[data-official-panel]').hidden=false;
-    });
-    q('[data-official-close]').onclick=closeOfficial;
     let rates=[],batch=[],editing=-1,demo=false,seq=0;
     const status=s=>q('[data-rate-status]').textContent=s;
     try{const saved=JSON.parse(localStorage.getItem(storage)||'[]');if(Array.isArray(saved)){rates=saved.map(E.validate);if(rates.length)status('已载入此浏览器保存的报价。');}}catch(_){status('本地保存的报价无法读取，请重新导入。');}
