@@ -62,18 +62,18 @@
   ];
 
   function brandMark() {
-    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#c9e878"/><path d="M9 15.5 20 9l11 6.5v12L20 34 9 27.5z" fill="#174b35"/><path d="m9 15.5 11 6.4 11-6.4M20 22v12M14 12.1l11 6.5" fill="none" stroke="#c9e878" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#80baff"/><path d="M9 15.5 20 9l11 6.5v12L20 34 9 27.5z" fill="#17365d"/><path d="m9 15.5 11 6.4 11-6.4M20 22v12M14 12.1l11 6.5" fill="none" stroke="#80baff" stroke-width="1.7" stroke-linejoin="round"/></svg>';
   }
   function dashboardArtwork() {
     return `<svg viewBox="0 0 360 220" role="presentation" aria-hidden="true">
-      <g fill="none" stroke="#a8d5b5" stroke-width="1.1" opacity=".42">
+      <g fill="none" stroke="#a5bed8" stroke-width="1.1" opacity=".42">
         <circle cx="193" cy="108" r="79"/><ellipse cx="193" cy="108" rx="43" ry="79"/>
         <path d="M114 108h158M127 65h132M127 151h132M193 29v158"/>
         <ellipse cx="193" cy="108" rx="133" ry="40" transform="rotate(-22 193 108)"/>
       </g>
-      <g fill="#c9e878"><circle cx="95" cy="145" r="4"/><circle cx="251" cy="48" r="4"/><circle cx="279" cy="111" r="3"/></g>
-      <g transform="translate(33 35)"><rect width="69" height="51" rx="11" fill="#dceee0"/><path d="M13 38V13m0 25h44M19 31l10-10 8 5 15-15" stroke="#286346" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="52" cy="11" r="3" fill="#6f9b57"/></g>
-      <g transform="translate(241 136)"><path d="m0 17 36-17 36 17v34L36 69 0 51z" fill="#a8ce86"/><path d="m0 17 36 18 36-18M36 35v34" fill="none" stroke="#315d3e" stroke-width="2"/><path d="m17 8 36 18v13l-9 4V30L8 13z" fill="#e0edb7"/></g>
+      <g fill="#80baff"><circle cx="95" cy="145" r="4"/><circle cx="251" cy="48" r="4"/><circle cx="279" cy="111" r="3"/></g>
+      <g transform="translate(33 35)"><rect width="69" height="51" rx="11" fill="#dbe5ef"/><path d="M13 38V13m0 25h44M19 31l10-10 8 5 15-15" stroke="#244467" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="52" cy="11" r="3" fill="#53789f"/></g>
+      <g transform="translate(241 136)"><path d="m0 17 36-17 36 17v34L36 69 0 51z" fill="#82a9d2"/><path d="m0 17 36 18 36-18M36 35v34" fill="none" stroke="#2e4660" stroke-width="2"/><path d="m17 8 36 18v13l-9 4V30L8 13z" fill="#b4d1f0"/></g>
     </svg>`;
   }
   const calculator = document.querySelector('.app-shell');
