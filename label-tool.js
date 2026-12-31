@@ -882,7 +882,8 @@ function restoreTemplate(raw){
   return doc;
 }
 function mount(host){
-  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=50,fitMode='auto',category='全部',query='',recommendedExpanded=false,localExpanded=false,editing=null;
+  const defaultEditorZoom=()=>window.matchMedia('(max-width: 760px)').matches?100:50;
+  let doc=makeTemplate(0),selected=doc.items[0].id,history=[],drag=null,inline=null,lastClick=null,lockRatio=true,zoom=defaultEditorZoom(),fitMode='auto',category='全部',query='',recommendedExpanded=false,localExpanded=false,editing=null;
   let pdfSource=null,pdfBytes=null,pdfName='',pdfLoading=false,tab='props',vendorPromise=null,lastRemovedId=null;
   let saved=[];try{saved=JSON.parse(localStorage.getItem('label-tool-templates')||'[]');if(!Array.isArray(saved))saved=[];}catch(_){}
   let storageMode='indexedDB',platform='全部平台',libraryQueue=Promise.resolve(),importSource=null,excelBook=null,excelMappings=[],excelDocs=[];
@@ -1080,7 +1081,7 @@ function mount(host){
     setTextWidth(i,Math.max(1,...String(i.value).split('\n').map(measure))+.5);
   }
   function fitItem(i){const min=i.type==='line'?.1:1;i.w=clamp(i.w,min,doc.w);i.h=clamp(i.h,min,doc.h);i.x=clamp(i.x,0,doc.w-i.w);i.y=clamp(i.y,0,doc.h-i.h);}
-  function focusEditor(){q('.label-tool').classList.add('is-focus');fitMode='auto';zoom=50;canvas();q('.label-tool').scrollTop=0;canvas();}
+  function focusEditor(){q('.label-tool').classList.add('is-focus');fitMode='auto';zoom=defaultEditorZoom();canvas();q('.label-tool').scrollTop=0;canvas();}
   function dialog(title,body){const d=q('.lt-editor-dialog');q('.lt-dialog-title').textContent=title;q('.lt-dialog-body').innerHTML=body;if(!d.open)d.showModal();}
   function addText(value){remember();const i=element('text',doc.w*.1,doc.h*.1,doc.w*.8,Math.min(12,doc.h*.3),value,3);doc.items.push(i);selected=i.id;render();}
   function symbolPicker(){
@@ -1400,7 +1401,7 @@ function mount(host){
     }
     if(b.dataset.platform){platform=b.dataset.platform;recommendedExpanded=false;gallery();const local=q('.lt-local-platform');if(local){local.value=platform==='全部平台'?'':platform;localExpanded=false;locals();}return;}
     if(b.dataset.cat){category=b.dataset.cat;recommendedExpanded=false;gallery();return;}
-    if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;zoom=50;render();msg('已载入模板，请填写实际信息');focusEditor();return;}
+    if(b.dataset.template!==undefined){remember();doc=makeTemplate(+b.dataset.template);selected=(doc.items.find(i=>i.type==='text')||doc.items[0]).id;zoom=defaultEditorZoom();render();msg('已载入模板，请填写实际信息');focusEditor();return;}
     if(b.dataset.select){selected=+b.dataset.select;canvas();properties();layers();q('.lt-canvas').focus({preventScroll:true});return;}
     if(b.dataset.load!==undefined){const d=saved[+b.dataset.load];if(!d)return;try{const safe=restoreTemplate(d);remember();doc=safe;selected=(doc.items.find(i=>i.type==='text')||doc.items.find(i=>!i.background))?.id;render();focusEditor();msg('已载入本地模板');}catch(_){msg('模板数据无效，无法载入。');}return;}
     if(b.dataset.add){remember();const t=b.dataset.add,i=element(t,doc.w*.1,doc.h*.1,doc.w*.65,t==='line'?.1:doc.h*.2,t==='text'?'输入文字':t==='barcode'?'X001234567':'',3);if(t==='line')i.axis='horizontal';fitItem(i);doc.items.push(i);selected=i.id;render();return;}
