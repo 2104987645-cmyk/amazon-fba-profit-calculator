@@ -432,6 +432,34 @@
               const {x0,y0,x1,y1}=l.bbox,x=Math.max(0,Math.floor(x0/k)-2),y=Math.max(0,Math.floor(y0/k)-2);
               lines.push({x,y,w:Math.min(base.width,Math.ceil(x1/k)+2)-x,h:Math.min(base.height,Math.ceil(y1/k)+2)-y,type:'文字',label:l.text.trim()});
             }
+            // Separate ink from slow lighting changes on product packaging.
+            if(info.boxes.some(b=>b.type==='商品')||!lines.length){
+              const W=tmp.width,H=tmp.height,img=tx.getImageData(0,0,W,H),p=img.data;
+              const gray=new Uint8Array(W*H),sum=new Uint32Array((W+1)*(H+1));
+              for(let y=0;y<H;y++){
+                let row=0;
+                for(let x=0;x<W;x++){
+                  const i=y*W+x;
+                  gray[i]=(p[i*4]*3+p[i*4+1]*6+p[i*4+2])/10;
+                  row+=gray[i];sum[(y+1)*(W+1)+x+1]=row+sum[y*(W+1)+x+1];
+                }
+              }
+              const R=Math.max(10,Math.round(Math.max(W,H)/65));
+              for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+                const i=y*W+x,a=Math.max(0,x-R),b=Math.min(W,x+R+1),c=Math.max(0,y-R),d=Math.min(H,y+R+1);
+                const avg=(sum[d*(W+1)+b]-sum[d*(W+1)+a]-sum[c*(W+1)+b]+sum[c*(W+1)+a])/((b-a)*(d-c));
+                p[4*i]=p[4*i+1]=p[4*i+2]=gray[i]<avg-32?0:255;
+              }
+              tx.putImageData(img,0,0);
+              const enhanced=await ocr.recognize(tmp);
+              for(const line of enhanced.data.lines||[]){
+                if(line.confidence<72||line.text.trim().length<2||lines.length>=80)continue;
+                const {x0,y0,x1,y1}=line.bbox;
+                const x=Math.max(0,Math.floor(x0/k)-2),y=Math.max(0,Math.floor(y0/k)-2);
+                if(lines.some(l=>inside({x:(x0+x1)/(2*k),y:(y0+y1)/(2*k)},l)))continue;
+                lines.push({x,y,w:Math.min(base.width,Math.ceil(x1/k)+2)-x,h:Math.min(base.height,Math.ceil(y1/k)+2)-y,type:'文字',label:line.text.trim()});
+              }
+            }
             if(state()?.base===base&&pick&&!pick.label){
               const match=lines.find(l=>inside({x:pick.x+pick.w/2,y:pick.y+pick.h/2},l)&&pick.h<l.h*1.5);
               if(match)pick.label=match.label;
