@@ -39,3 +39,8 @@
 .ship-official-frame iframe{display:block;width:100%;height:clamp(520px,75vh,900px);border:0;background:#fff}
 .ship-official [hidden]{display:none!important}
 @media(max-width:650px){.ship-official-frame iframe{height:65vh;min-height:400px}}
+
+.ship-local .ship-fields{margin-top:16px}
+.ship-local-badge{font-size:13px;font-weight:650;color:#20543a;background:#e7f1e8;border-radius:20px;padding:6px 12px}
+.ship-page details>summary{cursor:pointer;color:#194b35;font-size:18px;font-weight:700}
+.ship-page details[open]>summary{margin-bottom:16px}
