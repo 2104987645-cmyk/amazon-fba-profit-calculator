@@ -16,6 +16,11 @@
   function mount(host){
     host.className='route-page ship-page';
     host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际物流成本测算</h1><p>集中查找物流商官方试算入口，支持本地报价管理和账单分析。</p></div><b>本地处理</b></header>
+    <section class="ship-panel ship-embed"><div class="ship-head"><div><h2>海客物流运费比价</h2><p>站内使用 SailingAI 海客物流数据的试算页面，输入目的地、重量和货物类型查询。</p></div>
+      <div class="ship-actions"><a href="https://www.keric.cc/workspace/product/logistics/" target="_blank" rel="noopener noreferrer">在新窗口打开 ↗</a><button type="button" data-embed-toggle aria-expanded="true">收起试算</button></div></div>
+      <p class="ship-note">此区域由第三方提供，查询信息将发送至海客网站。报价及服务以其页面为准。</p>
+      <div class="ship-embed-frame" data-embed-frame><iframe title="海客物流运费比价" src="https://www.keric.cc/workspace/product/logistics/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe></div>
+    </section>
     <section class="ship-panel"><div class="ship-head"><div><h2>物流商官方运费试算</h2><p>选择物流商，在新窗口填写包裹信息并查看官方报价。各平台可能要求登录，价格以其页面为准。</p></div></div>
     <div class="ship-directory">${[
       ['云途物流','跨境小包','公开价格试算','https://www.yunexpress.cn/resource/shipping-calculator'],
@@ -41,6 +46,12 @@
     <section class="ship-panel ship-notes"><h2>计费说明</h2><p>按实重、体积重和最低计费重取最大值，再按渠道进位。体积重（kg）= 长 × 宽 × 高（cm）÷ 体积重除数。除数填 0 表示不计体积重。</p><p>档位采用下限不含、上限包含，空上限表示不限。按公斤费 = 计费重 × 每公斤费。首续重 = 首重费 + 超出首重部分按进位进整后的续重费。最低运费先于燃油费计算，固定及其他附加费按件加收。</p><p>欧盟需选择具体国家。EU 报价档可匹配欧盟成员国，国家专属档与 EU 档同时匹配时会提示冲突。税费、偏远费、旺季费等仅在报价表已填写时计入。带电及敏感货需核对物流商实际收寄规则。</p>
     <div class="ship-actions"><a href="https://open.4px.com/" target="_blank" rel="noopener">递四方开放平台 ↗</a><a href="https://opendocs.yw56.com.cn/webfile/portal/" target="_blank" rel="noopener">燕文开放平台 ↗</a><a href="https://www.yunexpress.cn/resource/shipping-calculator" target="_blank" rel="noopener">云途官方试算 ↗</a></div></section>`;
     const q=s=>host.querySelector(s);
+    const embedToggle=q('[data-embed-toggle]'),embedFrame=q('[data-embed-frame]');
+    embedToggle.onclick=()=>{
+      const open=embedToggle.getAttribute('aria-expanded')==='true';
+      embedFrame.hidden=open;embedToggle.setAttribute('aria-expanded',String(!open));
+      embedToggle.textContent=open?'展开试算':'收起试算';
+    };
     let rates=[],batch=[],editing=-1,demo=false,seq=0;
     const status=s=>q('[data-rate-status]').textContent=s;
     try{const saved=JSON.parse(localStorage.getItem(storage)||'[]');if(Array.isArray(saved)){rates=saved.map(E.validate);if(rates.length)status('已载入此浏览器保存的报价。');}}catch(_){status('本地保存的报价无法读取，请重新导入。');}
