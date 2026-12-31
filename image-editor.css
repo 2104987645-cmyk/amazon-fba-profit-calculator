@@ -38,3 +38,9 @@
 .photo-thumb.active{border-color:#a14e83;box-shadow:0 0 0 1px #a14e83}
 @media(max-width:900px){.photo-layout{grid-template-columns:minmax(0,1fr)}.photo-stage{grid-row:1}.photo-list [data-thumbs]{display:flex;gap:8px;overflow:auto}.photo-thumb{min-width:105px;max-width:130px}.photo-canvas-wrap canvas{max-height:52vh}}
 @media(max-width:550px){.photo-header{padding:15px}.photo-header a{width:100%;box-sizing:border-box;text-align:center}.photo-spacer{display:none}.photo-toolbar>*{flex:1;text-align:center}.photo-tools,.photo-stage,.photo-list{padding:11px}}
+
+.photo-erase{border-top:0!important;padding-top:0!important}
+.photo-erase [data-erase-start][aria-pressed=true]{background:#713d66;color:white;border-color:#713d66}
+.photo-erase-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;background:#f8edf5;border:1px solid #e4cddd;border-radius:9px;margin-bottom:12px;font-size:13px}
+.photo-erase-progress progress{flex:1;min-width:100px;accent-color:#a14e83}
+.photo-erase [hidden],.photo-erase-progress[hidden]{display:none!important}
