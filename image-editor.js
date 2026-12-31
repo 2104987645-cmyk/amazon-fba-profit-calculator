@@ -100,7 +100,7 @@
           <p>拖边角调整，拖框内移动。右侧刻度可微调角度，旋转时自动放大避免留白。</p>
         </div>
         <div data-panel="resize" hidden><div class="photo-fields"><label>宽 px<input data-width type="number" min="1" max="8192"></label><label>高 px<input data-height type="number" min="1" max="8192"></label></div>
-          <label class="photo-check"><input data-lock type="checkbox" checked>保持比例</label>
+          <label class="photo-check"><input data-lock type="checkbox">锁定原图比例</label><small>默认宽高独立输入。比例与原图不同会拉伸图片，可用裁剪保留原有形状。</small>
           <h2>长边预设</h2><div class="photo-buttons">${[800,1200,1600,2000].map(v=>'<button data-edge="'+v+'">'+v+' px</button>').join('')}</div>
           <p>选择预设后等比调整。放大图片不会补回原本缺失的细节。</p><button class="photo-primary" data-resize>应用尺寸</button>
         </div>
@@ -256,7 +256,7 @@
         for(const k of ['w','h']){
           const input=q('[data-c'+k+']');
           input.max=k==='w'?c.width:c.height;
-          if(input!==editing)input.value=r?Math.round(r[k]):'';
+          if(!editing||(input!==editing&&cropAspect()))input.value=r?Math.round(r[k]):'';
         }
         const lock=q('[data-lock-ratio]');
         const t=cropAspect();
@@ -387,6 +387,7 @@
       q('[data-angle]').value=q('[data-tilt]').value=0;
       q('[data-ratio]').value='0';
       if(tool==='crop'){resetView();centerCrop();}
+      if(tool==='resize'){lock.checked=false;widthLast=true;syncFields();}
       q('[data-ruler]').hidden=tool!=='crop';
       layout();schedule(true);
       q('.photo-panels').scrollTop=0;
@@ -460,14 +461,20 @@
     const wi=q('[data-width]'),hi=q('[data-height]'),lock=q('[data-lock]');
     function aspect(widthFirst){
       if(!state()||!lock.checked)return;
+      const source=widthFirst?wi:hi;
+      if(!Number.isInteger(+source.value)||+source.value<1||+source.value>8192)return;
       const {width:w,height:h}=state().base;
       if(widthFirst)hi.value=Math.max(1,Math.round(+wi.value*h/w));
       else wi.value=Math.max(1,Math.round(+hi.value*w/h));
     }
-    wi.oninput=()=>aspect(true);hi.oninput=()=>aspect(false);lock.onchange=()=>aspect(true);
+    let widthLast=true;
+    wi.oninput=()=>aspect(widthLast=true);hi.oninput=()=>aspect(widthLast=false);
+    lock.onchange=()=>aspect(widthLast);
+    for(const f of [wi,hi])f.onfocus=()=>f.select?.();
     for(const b of qa('[data-edge]'))b.onclick=()=>{
-      const {width:w,height:h}=state().base;lock.checked=true;
-      (w>=h?wi:hi).value=b.dataset.edge;aspect(w>=h);
+      const {width:w,height:h}=state().base;const edge=+b.dataset.edge;
+      wi.value=Math.max(1,Math.round(w*edge/Math.max(w,h)));
+      hi.value=Math.max(1,Math.round(h*edge/Math.max(w,h)));
     };
     q('[data-resize]').onclick=()=>{
       const w=+wi.value,h=+hi.value;
@@ -515,10 +522,11 @@
       function editCrop(final){
         const raw=field.value,v=Math.round(+raw);
         if(!Number.isFinite(v)||v<2){
-          if(final){dimensions();status('裁剪尺寸至少为 2 像素。');}
+          if(final){field.value=rect?Math.round(rect[k]):'';status('裁剪尺寸至少为 2 像素。');}
           return;
         }
-        stopCompare();if(!rect)centerCrop();
+        stopCompare();
+        if(!rect){centerCrop();dimensions();field.value=raw;}
         const {width:W,height:H}=cropSize(),t=cropAspect();
         let w=k==='w'?Math.min(v,W):rect.w,h=k==='h'?Math.min(v,H):rect.h;
         if(t){w=Math.min(W,H*t,Math.max(2,2*t,k==='w'?w:h*t));h=w/t;}
@@ -527,12 +535,14 @@
         rect={x,y,w,h};
         dimensions(field);updateButtons();schedule();
         const limited=Math.round(rect[k])!==v;
-        if(final)field.value=Math.round(rect[k]);
+        if(final&&+field.value!==Math.round(rect[k]))field.value=Math.round(rect[k]);
         status(limited?'已按可裁剪范围限制。放大像素请用「改尺寸」。':'拖动框内可移动选区，点击「应用裁剪」保存。');
       }
       field.oninput=()=>editCrop(false);
       field.onchange=()=>editCrop(true);
-      field.onblur=()=>{if(tool==='crop'&&state())dimensions();};
+      field.onblur=()=>{
+        if(tool==='crop'&&state()&&rect&&+field.value!==Math.round(rect[k]))editCrop(true);
+      };
     }
     function edgeAt(p){
       if(!rect)return '';
