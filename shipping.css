@@ -33,3 +33,9 @@
 .ship-import-assist{background:#eff5ef;border:1px solid #d4e3d7;border-radius:12px;padding:16px;margin:12px 0;color:#244536}
 .ship-import-assist p{font-size:14px;line-height:1.6;margin:6px 0 12px}
 .ship-import-assist [hidden]{display:none!important}
+
+.ship-official-tabs button[aria-pressed=true]{background:#20543a;color:#fff;border-color:#20543a}
+.ship-official-frame{margin-top:12px;border:1px solid #cbdccd;border-radius:12px;overflow:hidden;background:#fff}
+.ship-official-frame iframe{display:block;width:100%;height:clamp(520px,75vh,900px);border:0;background:#fff}
+.ship-official [hidden]{display:none!important}
+@media(max-width:650px){.ship-official-frame iframe{height:65vh;min-height:400px}}
