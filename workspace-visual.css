@@ -242,3 +242,32 @@ body,.workbench-view{background:#f2f5f9;color:var(--ink)}
 :is(.hero,.roi-hero,.ship-hero,.ar-hero,.promo-hero,.pe-hero,.wm-hero) :is(span,b):not(button span){color:#315a87}
 .hero .eyebrow{color:#1260ba!important}
 .ol-hero-link,.kr-hero-action{color:#1456a5;background:#fff;border-color:#a7c8ef}
+
+/* Light blue navigation, including the collapsed rail and mobile drawer. */
+.workbench-sidebar{
+  background:linear-gradient(165deg,#eaf4ff 0%,#dcecff 100%);
+  border-right:1px solid #c4d9ef;color:#193e68
+}
+.workbench-sidebar .workbench-brand{border-bottom-color:#c6dbf0}
+.workbench-sidebar .workbench-brand strong{color:#173b64}
+.workbench-sidebar .workbench-brand span{color:#496887}
+.workbench-sidebar .workbench-nav a{color:#254566}
+.workbench-sidebar .workbench-nav a:hover{background:#d4e7fd;color:#123d76}
+.workbench-sidebar .workbench-nav a.active,
+.workbench-sidebar .workbench-nav a.active:hover{
+  background:#c7e1ff;color:#104b90;border-left-color:#1677ed
+}
+.workbench-sidebar .workbench-nav a small{color:#496887}
+.workbench-sidebar .workbench-nav .nav-group-toggle{color:#395d82}
+.workbench-sidebar .workbench-nav .nav-group-toggle:hover{background:#d5e8fc;border-radius:7px;color:#174c85}
+.workbench-sidebar .workbench-nav a .nav-symbol{background:#d1e5fa;color:#35699d}
+.workbench-sidebar .workbench-nav a.active .nav-symbol{background:#f5faff;color:#1259a8}
+.workbench-sidebar .workbench-nav a.nav-subitem{border-left-color:#b9d1eb}
+.workbench-sidebar .workbench-nav .available-dot{background:#d3e8fb;color:#285d91}
+.workbench-sidebar .workbench-nav a>em{background:#dce6f0;color:#4b6279}
+.workbench-sidebar .workbench-nav a.active .available-dot{background:#b4d6ff;color:#104b90}
+.workbench-sidebar .workspace-rail a,.workbench-sidebar .workspace-rail button{color:#315b86}
+.workbench-sidebar .workspace-rail a:hover,.workbench-sidebar .workspace-rail button:hover,
+.workbench-sidebar .workspace-rail button[aria-expanded=true]{background:#c7e1ff;color:#104b90}
+.workbench-sidebar .mobile-nav-close{color:#254d78;border-color:#a9c8e7;background:#f1f7ff}
+.workbench-sidebar :focus-visible{outline:2px solid #1268d8;outline-offset:2px}
