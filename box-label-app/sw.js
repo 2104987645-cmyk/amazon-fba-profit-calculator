@@ -41,7 +41,7 @@ self.addEventListener('fetch',event=>{
    if(!body)throw Error('不支持的压缩格式');
    if(name==='site/index.html'){
     const html=await new Response(body).text();
-    return new Response(html.replace('</head>','<link rel="stylesheet" href="../theme.css?v=3"></head>'),{headers:{'Content-Type':'text/html; charset=utf-8'}});
+    return new Response(html.replace('</head>','<link rel="stylesheet" href="../theme.css?v=4"></head>'),{headers:{'Content-Type':'text/html; charset=utf-8'}});
    }
    const ext=name.split('.').pop().toLowerCase();
    const mime={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',svg:'image/svg+xml',jpg:'image/jpeg',png:'image/png'}[ext]||'application/octet-stream';
