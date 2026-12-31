@@ -7,6 +7,7 @@ const style=document.createElement('style');
 style.textContent=`
 .dashboard-intro .home-welcome{min-width:0}
 .dashboard-intro .home-welcome-meta{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-top:5px}
+.home-welcome-meta #homeBeijingTime{font-size:13px;color:#65546a;white-space:nowrap}
 .home-welcome-meta time{font-size:14px;color:#65546a;white-space:nowrap}
 .home-welcome-meta .home-weather{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;background:#ffffffa8;border:1px solid #ebdce8;border-radius:20px;padding:4px 10px;color:#54435f}
 .dashboard-intro .home-weather span{font-size:14px;color:#54435f}
@@ -17,16 +18,23 @@ style.textContent=`
 `;
 document.head.append(style);
 const dateFormat=new Intl.DateTimeFormat('zh-CN',{timeZone:zone,year:'numeric',month:'long',day:'numeric',weekday:'long'});
-const hourFormat=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'});
+function greetingAt(date){
+ const hour=new Date(date.getTime()+8*3600000).getUTCHours();
+ return hour<5?'夜深了':hour<11?'早上好':hour<13?'中午好':hour<18?'下午好':'晚上好';
+}
 const timeFormat=new Intl.DateTimeFormat('zh-CN',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function setText(e,s){if(e&&e.textContent!==s)e.textContent=s;}
 function updateClock(){
  const greeting=document.querySelector('#homeGreeting');if(!greeting)return;
- const now=new Date(),hour=Number(hourFormat.format(now));
- const word=hour<5?'夜深了':hour<11?'早上好':hour<13?'中午好':hour<18?'下午好':'晚上好';
+ const now=new Date(),word=greetingAt(now);
  setText(greeting,word+'YZG');
  const date=document.querySelector('#homeDate');setText(date,dateFormat.format(now).replace(/日星期/,'日 · 星期').replace(/日 星期/,'日 · 星期'));
- if(date)date.dateTime=now.toISOString();
+ if(date){
+  date.dateTime=now.toISOString();
+  let clock=document.querySelector('#homeBeijingTime');
+  if(!clock){clock=document.createElement('span');clock.id='homeBeijingTime';date.after(clock);}
+  setText(clock,'北京时间 '+timeFormat.format(now));
+ }
 }
 const conditions=[
  ['thunder','⛈️','雷雨'],['snow','🌨️','雪'],['sleet','🌨️','雨夹雪'],
@@ -80,7 +88,12 @@ async function refresh(force=false){
 function init(){updateClock();draw();refresh();}
 document.addEventListener('click',e=>{if(e.target.closest('#homeWeatherRetry'))refresh(true);});
 window.addEventListener('hashchange',init);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)init();});
-setInterval(init,60000);
+
+let clockTimer;
+function syncClock(){clearTimeout(clockTimer);init();clockTimer=setTimeout(syncClock,60000-Date.now()%60000+50);}
+window.addEventListener('focus',syncClock);
+window.addEventListener('pageshow',syncClock);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncClock();});
+syncClock();
 init();
 })();
