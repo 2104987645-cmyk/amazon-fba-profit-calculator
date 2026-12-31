@@ -11,7 +11,7 @@
       <section class="wm-card wm-preview" hidden><h2>03　预览与导出</h2><div class="wm-pages"><button type="button" class="wm-prev">上一页</button><span class="wm-page"></span><button type="button" class="wm-next">下一页</button></div>
       <div class="wm-compare"><figure><figcaption>原文件</figcaption><div class="wm-canvas-a"></div></figure><figure><figcaption>处理后</figcaption><div class="wm-canvas-b"></div></figure></div>
       <div class="wm-actions"><button type="button" class="wm-download" disabled>下载处理后的 PDF</button><button type="button" class="wm-editor" disabled>在 PDF 编辑器中打开</button></div></section>
-      <p class="wm-note">扫描图片中已合并的水印、复杂表单内部水印可能无法单独移除。本工具不提供安全脱敏保证，请勿用它删除敏感信息。</p></div>
+      <p class="wm-note">扫描图片中已合并的水印、复杂表单内部水印可能无法单独移除。本工具不提供安全脱敏保证，请勿用它删除敏感信息。<button type="button" class="legal-inline" data-legal="terms">使用条款</button></p></div>
       <div class="wm-repair-panel" hidden></div>
       <section class="wm-card wm-external"><h2>祈灵工具箱 · 外部工具入口</h2><p>在新标签页打开第三方网站。文件不会由本站转交，请在目标页面自行选择文件。</p><div class="wm-links"></div><details><summary>更多工具分类</summary><div class="wm-categories"></div></details></section>`;
     const q=s=>host.querySelector(s),status=t=>q('.wm-status').textContent=t;

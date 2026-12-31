@@ -97,7 +97,7 @@
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
     <section class="workbench-content">
       <header class="workbench-topbar"><button id="menuButton" class="menu-button" aria-label="打开导航" aria-expanded="false">☰</button><div><strong id="routeTitle">工作台</strong><span id="routeContext">原子果 · 跨境电商工作台</span></div></header>
-      <main id="workbenchView" class="workbench-view"></main><footer style="padding:18px 24px;color:#597363;font-size:12px;text-align:center">创作者 · 原子果</footer>
+      <main id="workbenchView" class="workbench-view"></main><footer class="site-footer"><span>创作者 · 原子果</span><span aria-hidden="true">·</span><button type="button" data-legal="notice">免责声明</button><button type="button" data-legal="privacy">隐私说明</button><button type="button" data-legal="terms">使用条款</button></footer>
     </section>`;
   document.body.prepend(shell);
 
@@ -122,6 +122,7 @@
   profitHost.id = 'profitModule';
   profitHost.className = 'route-page profit-route';
   profitHost.hidden = true;
+  calculatorFooter.hidden=true;
   profitHost.append(calculator, calculatorFooter);
   view.append(profitHost);
 
