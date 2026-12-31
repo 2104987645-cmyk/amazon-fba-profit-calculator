@@ -18,8 +18,8 @@
     host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际直邮运费试算</h1><p>导入报价后，填写目的地、货物类型、重量和尺寸，系统会自动更新费用。</p></div><b>报价表模式</b></header>
     <section class="ship-panel ship-official"><div class="ship-head"><div><h2>官方在线试算</h2><p>直接使用物流商的试算页面，填写资料后查看官方结果。</p></div></div>
     <div class="ship-actions ship-official-tabs" role="group" aria-label="选择官方试算页面"><button type="button" data-official="yun" aria-pressed="false">云途物流</button><button type="button" data-official="px" aria-pressed="false">递四方 4PX</button></div>
-    <div data-official-panel hidden><div class="ship-actions"><a data-official-link target="_blank" rel="noopener noreferrer">在官方网页打开 ↗</a><button type="button" data-official-close>收起页面</button></div>
-    <p class="ship-note">页面由物流商提供。若显示空白、登录失败或提示禁止嵌入，请使用上方官方链接。官方页面与本地试算独立，数据不会自动同步。</p>
+    <div data-official-panel hidden><div class="ship-actions"><a data-official-link target="_blank" rel="noopener noreferrer">在官方网页打开 ↗</a><a data-px-backup href="https://b.4px.com/site" target="_blank" rel="noopener noreferrer" hidden>递四方商家中心 ↗</a><button type="button" data-official-close>收起页面</button></div>
+    <p class="ship-note" data-official-note></p>
     <div class="ship-official-frame" data-official-frame></div></div></section>
     <section class="ship-panel"><div class="ship-head"><div><h2>渠道报价表</h2><p>导入自己的物流报价，或手动维护。报价仅在当前浏览器处理。</p></div><div class="ship-actions"><button data-template>下载报价模板</button><button data-import>导入 Excel / CSV</button><input type="file" accept=".xlsx,.xls,.csv" data-file hidden></div></div>
     <div class="ship-import-assist"><strong>智能识别报价表</strong><p>上传物流商 Excel / CSV，自动识别常见中文列名与多张工作表。缺少的物流商、国家和货物类型使用下方选择的默认值。</p>
@@ -61,6 +61,8 @@
       const item=official[key];if(!item)return;
       closeOfficial();activeOfficial=key;button.setAttribute('aria-pressed','true');
       const link=q('[data-official-link]');link.href=item.url;
+      q('[data-px-backup]').hidden=key!=='px';
+      q('[data-official-note]').textContent=(key==='px'?'递四方查询平台可能暂时不可用，也可前往商家中心咨询或查看账号报价。':'')+'页面由物流商提供。若显示空白、登录失败或禁止嵌入，请使用官方链接。官方页面与本地试算独立，数据不会自动同步。';
       const frame=document.createElement('iframe');frame.title=item.name;
       frame.referrerPolicy='strict-origin-when-cross-origin';
       frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads');
