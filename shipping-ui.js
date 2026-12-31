@@ -34,6 +34,8 @@
     <label>体积重除数<input type="number" min="0" step="any" data-quick-div value="0"><small>0 为不计体积重</small></label>
     <label>计费进位（g）<input type="number" min="1" step="1" data-quick-step value="1"></label></div></div>
     <div class="ship-actions"><button class="ship-primary" data-quote>查询本地运费</button><button type="button" data-open-rates>导入 / 管理报价</button></div></section>
+    <section class="ship-panel"><div class="ship-head"><div><h2>4PX 官方预估费用</h2><p>通过已授权的服务端查询。仅支持普货包裹，发货地按账户配置。</p></div><button type="button" data-query-4px>查询 4PX 官方报价</button></div>
+    <p class="ship-note" data-4px-status role="status"></p><div class="ship-table"><table><thead><tr><th>产品代码</th><th>计费重</th><th>单件预估</th><th>总计</th><th>时效</th><th>备注</th></tr></thead><tbody data-4px-results></tbody></table></div></section>
     <section class="ship-panel"><div class="ship-head"><div><h2>试算结果</h2><p data-result-note role="status">请先导入报价表并填写包裹信息。</p></div><button data-result-export disabled>导出结果</button></div><div class="ship-table"><table><thead><tr><th>物流商 / 渠道</th><th>计费重</th><th>基础运费</th><th>附加费</th><th>单件合计</th><th>总计</th><th>时效</th></tr></thead><tbody data-results></tbody></table></div></section>
     <details class="ship-panel" data-rate-panel><summary>报价维护与导入</summary><div class="ship-head"><div><h2>渠道报价表</h2><p>导入自己的物流报价，或手动维护。报价仅在当前浏览器处理。</p></div><div class="ship-actions"><button data-template>下载报价模板</button><button data-import>导入 Excel / CSV</button><input type="file" accept=".xlsx,.xls,.csv" data-file hidden></div></div>
     <div class="ship-import-assist"><strong>智能识别报价表</strong><p>上传物流商 Excel / CSV，自动识别常见中文列名与多张工作表。缺少的物流商、国家和货物类型使用下方选择的默认值。</p>
@@ -220,6 +222,23 @@
       return {origin:q('[data-origin]').value.trim(),country:q('[data-country]').value,cargo:q('[data-cargo]').value,postal:q('[data-postal]').value.trim(),
         weight:Number(q('[data-weight]').value),count:Number(q('[data-count]').value),length:Number(q('[data-length]').value),width:Number(q('[data-width]').value),height:Number(q('[data-height]').value)};
     }
+    const pxStatus=q('[data-4px-status]'),pxButton=q('[data-query-4px]');
+    const pxReady=!!window.SHIPPING_4PX_ENDPOINT;
+    pxButton.disabled=!pxReady;
+    pxStatus.textContent=pxReady?'查询将向已授权的 4PX 服务发送目的地及包裹信息。':'官方接口尚未配置，请继续使用上方本地试算。';
+    pxButton.onclick=async()=>{
+      const p=parcel();
+      try{
+        checkParcel(p);
+        if(p.cargo!=='普货')throw Error('官方接口暂不支持带电或敏感货属性，请使用本地报价。');
+        pxButton.disabled=true;pxStatus.textContent='正在查询 4PX…';
+        const data=await A.fourpx.quote(p);
+        const body=q('[data-4px-results]');
+        body.innerHTML=data.quotes.length?data.quotes.map(r=>'<tr>'+[r.channel,r.chargeWeight,cny(r.per),cny(r.total),r.time,r.note].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="6">没有返回可用报价</td></tr>';
+        pxStatus.textContent=(data.source==='sandbox'?'沙箱测试结果。':'4PX 官方预估。')+' 共 '+data.quotes.length+' 条，实际费用以账单为准。';
+      }catch(err){pxStatus.textContent=err.message;empty(q('[data-4px-results]'),6,'查询未完成');}
+      finally{pxButton.disabled=!pxReady;}
+    };
     function checkParcel(p){
       if(!(p.weight>0)||!Number.isInteger(p.count)||p.count<1||p.count>100000)throw Error('请填写有效实重和数量。');
       if([p.length,p.width,p.height].some(x=>x<0||!Number.isFinite(x)))throw Error('尺寸必须为非负数字。');
