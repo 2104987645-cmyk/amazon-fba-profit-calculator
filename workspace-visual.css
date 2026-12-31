@@ -152,3 +152,69 @@ body{background:var(--paper);color:var(--ink)}
   .dashboard-page .mc-heading{margin-bottom:8px}
   .dashboard-page .mc-clock{min-width:30%;margin-bottom:5px}
 }
+/* Readable navigation and controls. Expanded navigation is the default. */
+:root{--sidebar-width:272px}
+body{font-size:15px}
+.workbench-brand{padding:16px 18px}
+.workbench-brand strong{font-size:16px}
+.workbench-brand span{font-size:12px}
+.workbench-nav{padding:12px 10px 24px}
+.workbench-nav a{font-size:14px;line-height:1.4;min-height:42px;gap:8px;padding:7px 9px}
+.workbench-nav .nav-name{flex:1;min-width:0;font-weight:600}
+.workbench-nav a small{font-size:11px;line-height:1.3}
+.workbench-nav .nav-group{margin:14px 0}
+.workbench-nav .nav-group-toggle{font-size:13px;letter-spacing:0;padding:5px 9px 7px;color:#b9d2c1}
+.workbench-nav .nav-group a{padding-left:12px}
+.workbench-nav a.nav-subitem{padding-left:16px}
+.workbench-nav .available-dot,.workbench-nav a>em,.workspace-link-status{
+  flex:none;display:inline-block;border-radius:6px;padding:3px 6px;font-size:11px;line-height:1.25;
+  font-style:normal;font-weight:650;white-space:nowrap;letter-spacing:0
+}
+.workbench-nav .available-dot{background:#28543d;color:#c2e8c6}
+.workbench-nav a>em{background:#34483d;color:#d1ddd3}
+.workbench-nav a.active .available-dot{background:#c0deb9;color:#204e32}
+.workbench-nav a.active>em{background:#e1e9dd;color:#526453}
+.workbench-nav a.active .nav-symbol{color:#245b39}
+.workspace-flyout a>span:nth-child(2),.workspace-search-results a>span:nth-child(2){flex:1;min-width:0}
+.workspace-link-status.is-ready{background:#e4f2e5;color:#27613a}
+.workspace-link-status.is-planned{background:#edf0ec;color:#536357}
+.workspace-flyout a,.workspace-search-results a{font-size:14px}
+.workspace-search-results small{margin-left:0}
+.workbench-topbar>div strong{font-size:16px}
+.workbench-topbar>div span{font-size:12px}
+.workspace-search-trigger,.workspace-search-head input,.workspace-module-search{font-size:14px}
+.dashboard-intro p,.label-tool .lt-header p,.wm-tool .wm-hero small,.pe-tool .pe-hero p{font-size:12px}
+.dashboard-intro span,.label-tool .lt-header span,.wm-tool .wm-hero p,.pe-tool .pe-hero span{font-size:15px}
+.workspace-quick-card strong,.module-card h3{font-size:17px}
+.workspace-quick-card small,.module-card p{font-size:14px;line-height:1.55}
+.module-card>a,.workspace-filters button,.module-heading>span{font-size:14px}
+.module-heading h2,.label-tool .lt-gallery-head h2{font-size:21px}
+.label-tool .lt-card strong{font-size:15px}
+.label-tool .lt-card small,.label-tool .lt-gallery-head p,.label-tool .lt-hint{font-size:13px}
+.label-tool button,.label-tool input:not([type=checkbox]),.label-tool select,.label-tool textarea{font-size:14px}
+.label-tool .lt-platforms button,.label-tool .lt-cats button{font-size:13px}
+.label-tool .lt-gallery-head p{line-height:1.5}
+.route-page .field>span,.route-page .field label,.route-page .tool-header p{font-size:15px}
+.route-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){font-size:15px}
+.route-page :is(.ship-hero,.ar-hero,.promo-hero,.wb-header) p,
+.route-page :is(.ship-hero,.ar-hero,.promo-hero,.wb-header) span{font-size:14px}
+.dashboard-page .mc-city{font-size:13px}
+.dashboard-page .mc-clock time{font-size:19px}
+.dashboard-page .mc-heading h2{font-size:16px}
+.dashboard-page .mc-events,.dashboard-page .mc-holiday,.dashboard-page .mc-week{font-size:13px}
+@media(min-width:1101px){
+  body.sidebar-collapsed{--sidebar-width:72px}
+  body.sidebar-collapsed .workbench-nav{display:none}
+  body.sidebar-collapsed .workspace-rail{display:flex}
+}
+@media(max-width:1100px){
+  .workbench-sidebar{width:min(300px,85vw)}
+  .workbench-nav a{min-height:43px}
+}
+@media(max-width:650px){
+  .workspace-quick-card strong,.module-card h3{font-size:15px}
+  .workspace-quick-card small,.module-card p{font-size:13px}
+  .module-card>a,.workspace-filters button{font-size:13px}
+}
+.workbench-topbar .menu-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;min-width:34px;padding:0 9px}
+.menu-button-text{font-size:13px;font-weight:600}

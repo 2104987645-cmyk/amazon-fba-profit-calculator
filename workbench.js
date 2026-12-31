@@ -85,18 +85,18 @@
       <div class="workbench-brand"><div class="brand-mark">${brandMark()}</div><div><strong>原子果</strong><span>跨境电商工作台</span></div></div>
       <nav class="workbench-nav" aria-label="主导航">
         <a href="#/" data-route="/"><b>01</b><span>工作台<small>Dashboard</small></span></a>
-        <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>即将推出</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>即将推出</em></a></div>
-        <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>即将推出</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>即将推出</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>即将推出</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>即将推出</em></a></div>
+        <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>待上线</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>待上线</em></a></div>
+        <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>待上线</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>待上线</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>待上线</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>待上线</em></a></div>
         <div class="nav-group"><p>利润与风险</p><a href="#/promotion" data-route="/promotion">亚马逊促销叠加计算器<span class="available-dot">可用</span></a><a href="#/roi" data-route="/roi">利润率与 ROI 计算器<span class="available-dot">可用</span></a><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/ad-reports" data-route="/ad-reports">广告报表分析<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
         <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/tools/pdf" data-route="/tools/pdf">PDF 编辑器<span class="available-dot">可用</span></a><a href="#/tools/watermark" data-route="/tools/watermark">PDF 去水印工具<span class="available-dot">可用</span></a><a href="#/tools/labels" data-route="/tools/labels">标签合成工具<span class="available-dot">可用</span></a><a href="#/shipping" data-route="/shipping">国际直邮运费试算<span class="available-dot">可用</span></a><a href="#/tools/box-label" data-route="/tools/box-label">Amazon 箱唛归集<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
         <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a></div>
-        <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心<small>即将推出</small></span></a>
-        <div class="nav-group"><p>数据管理</p><a href="#/data/import" data-route="/data/import">数据导入<em>即将推出</em></a></div>
+        <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心</span><em>待上线</em></a>
+        <div class="nav-group"><p>数据管理</p><a href="#/data/import" data-route="/data/import">数据导入<em>待上线</em></a></div>
       </nav>
     </aside>
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
     <section class="workbench-content">
-      <header class="workbench-topbar"><button id="menuButton" class="menu-button" aria-label="打开导航" aria-expanded="false">☰</button><div><strong id="routeTitle">工作台</strong><span id="routeContext">原子果 · 跨境电商工作台</span></div></header>
+      <header class="workbench-topbar"><button id="menuButton" class="menu-button" aria-label="打开导航" aria-expanded="false"><span aria-hidden="true">☰</span><span class="menu-button-text">导航</span></button><div><strong id="routeTitle">工作台</strong><span id="routeContext">原子果 · 跨境电商工作台</span></div></header>
       <main id="workbenchView" class="workbench-view"></main><footer class="site-footer"><span>创作者 · 原子果</span><span aria-hidden="true">·</span><button type="button" data-legal="notice">免责声明</button><button type="button" data-legal="privacy">隐私说明</button><button type="button" data-legal="terms">使用条款</button></footer>
     </section>`;
   document.body.prepend(shell);
@@ -152,14 +152,14 @@
     return `<section class="dashboard-page route-page">
       <header class="dashboard-intro"><div><p>原子果 · WORKBENCH</p><h1>跨境电商工作台</h1><span>从利润测算到库存、物流与文件处理。</span></div><div class="dashboard-artwork" aria-hidden="true">${brandMark()}</div></header>
       <section class="workspace-quick"><div class="module-heading"><h2>常用工具</h2><span>快速进入</span></div><div class="workspace-quick-grid">${favorites.map(m=>`<a class="workspace-quick-card" href="#${m[4]}"><span class="module-icon">${moduleIcon(m[6])}</span><span><strong>${m[1]}</strong><small>${m[3]}</small></span><b aria-hidden="true">→</b></a>`).join('')}</div></section>
-      <section class="module-section"><div class="module-heading"><h2>全部工具</h2><input class="workspace-module-search" type="search" placeholder="搜索工具名称" aria-label="搜索工具名称"></div><div class="workspace-filters" aria-label="工具分类"></div><div class="module-grid">${modules.filter(m=>m[5]).map(item => `<article class="module-card is-available" data-module-route="${item[4]}"><div class="module-card-top"><span class="module-icon">${moduleIcon(item[6])}</span></div><h3>${item[1]}</h3><p>${item[3]}</p><a href="#${item[4]}">打开工具 →</a></article>`).join('')}</div><p class="workspace-no-results" hidden>没有匹配的工具。</p></section>
+      <section class="module-section"><div class="module-heading"><h2>全部工具</h2><input class="workspace-module-search" type="search" placeholder="搜索工具名称" aria-label="搜索工具名称"></div><div class="workspace-filters" aria-label="工具分类"></div><div class="module-grid">${modules.filter(m=>m[5]).map(item => `<article class="module-card is-available" data-module-route="${item[4]}"><div class="module-card-top"><span class="module-icon">${moduleIcon(item[6])}</span><span class="status available">可用</span></div><h3>${item[1]}</h3><p>${item[3]}</p><a href="#${item[4]}">打开工具 →</a></article>`).join('')}</div><p class="workspace-no-results" hidden>没有匹配的工具。</p></section>
       <details class="planned-modules"><summary><strong>规划中的模块</strong><span>${modules.filter(m=>!m[5]).length} 个</span></summary><div class="module-grid">${modules.filter(m=>!m[5]).map(item => `<article class="module-card"><div class="module-card-top"><span class="module-icon">${moduleIcon(item[6])}</span><span class="status soon">规划中</span></div><h3>${item[1]}</h3><p>${item[3]}</p><a href="#${item[4]}">查看规划 →</a></article>`).join('')}</div></details>
       <div id="dashboardIntelligence" class="dashboard-intelligence-host"></div>
     </section>`;
   }
 
   function placeholderMarkup(route) {
-    return `<section class="placeholder-page route-page"><span class="status soon">Coming Soon</span><h1>${route.title}</h1><p>${route.description}</p><dl><div><dt>当前状态</dt><dd>即将推出</dd></div><div><dt>数据原则</dt><dd>未来围绕 Product ID / ASIN 使用统一 ProductRecord</dd></div></dl><a class="button primary" href="#/">返回工作台</a></section>`;
+    return `<section class="placeholder-page route-page"><span class="status soon">Coming Soon</span><h1>${route.title}</h1><p>${route.description}</p><dl><div><dt>当前状态</dt><dd>待上线</dd></div><div><dt>数据原则</dt><dd>未来围绕 Product ID / ASIN 使用统一 ProductRecord</dd></div></dl><a class="button primary" href="#/">返回工作台</a></section>`;
   }
 
   function currentPath() {
@@ -468,7 +468,14 @@
     '/data/import':'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4'
   };
   document.querySelectorAll('.workbench-nav a').forEach(a=>{
-    const label=a.textContent.trim();a.title=label;a.setAttribute('aria-label',label);
+    const copy=a.cloneNode(true);copy.querySelectorAll('em,small,b,.available-dot').forEach(n=>n.remove());
+    const label=copy.textContent.trim();a.dataset.toolName=label;a.title=label;a.setAttribute('aria-label',label);
+    for(const node of [...a.childNodes]){
+      if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){
+        const name=document.createElement('span');name.className='nav-name';name.textContent=node.textContent.trim();node.replaceWith(name);
+      }
+    }
+    const name=a.querySelector('span:not(.available-dot)');if(name)name.classList.add('nav-name');
     const symbol=document.createElement('span');symbol.className='nav-symbol';symbol.setAttribute('aria-hidden','true');
     symbol.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(navPaths[a.dataset.route]||navPaths['/'])+'"/></svg>';
     a.prepend(symbol);
@@ -476,7 +483,7 @@
   document.querySelectorAll('.nav-group').forEach((group,index)=>{
     const heading=group.querySelector('p');if(!heading)return;
     const button=document.createElement('button');button.type='button';button.className='nav-group-toggle';button.textContent=heading.textContent;
-    const links=Array.from(group.querySelectorAll('a'));const key='workbench-group-'+index;
+    const links=Array.from(group.querySelectorAll('a'));const key='workbench-group-v2-'+index;
     function setOpen(open){button.setAttribute('aria-expanded',String(open));links.forEach(a=>a.hidden=!open);}
     let open=true;try{open=localStorage.getItem(key)!=='closed';}catch(_){}
     if(links.some(a=>a.dataset.route===currentPath()))open=true;
@@ -490,14 +497,16 @@
       const collapsed=document.body.classList.contains('sidebar-collapsed');
       menuButton.setAttribute('aria-expanded',String(!collapsed));
       menuButton.setAttribute('aria-label',collapsed?'展开导航':'收起导航');
-    }else{menuButton.setAttribute('aria-label','打开导航');menuButton.setAttribute('aria-expanded',String(document.body.classList.contains('sidebar-open')));}
+      menuButton.querySelector('.menu-button-text').textContent=collapsed?'展开':'收起';
+      menuButton.title=collapsed?'展开导航':'收起为快捷栏';
+    }else{menuButton.setAttribute('aria-label','打开导航');menuButton.querySelector('.menu-button-text').textContent='导航';menuButton.title='导航';menuButton.setAttribute('aria-expanded',String(document.body.classList.contains('sidebar-open')));}
   }
-  try{if(localStorage.getItem('workbench-nav-collapsed')==='true')document.body.classList.add('sidebar-collapsed');}catch(_){}
+  try{if(localStorage.getItem('workbench-nav-collapsed-v2')==='true')document.body.classList.add('sidebar-collapsed');}catch(_){}
   syncDesktopMenu();window.addEventListener('resize',syncDesktopMenu);
   menuButton.addEventListener('click', () => {
     if(desktopNav()){
       const collapsed=document.body.classList.toggle('sidebar-collapsed');
-      try{localStorage.setItem('workbench-nav-collapsed',String(collapsed));}catch(_){}
+      try{localStorage.setItem('workbench-nav-collapsed-v2',String(collapsed));}catch(_){}
       syncDesktopMenu();
     }else{
       const open=document.body.classList.toggle('sidebar-open');

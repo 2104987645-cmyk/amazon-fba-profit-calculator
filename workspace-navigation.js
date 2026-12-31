@@ -3,7 +3,8 @@
   const sidebar=document.querySelector('#workbenchSidebar'),nav=sidebar?.querySelector('.workbench-nav'),bar=document.querySelector('.workbench-topbar');
   if(!nav||!bar)return;
   const desktop=()=>matchMedia('(min-width:1101px)').matches;
-  const label=a=>a.getAttribute('aria-label')?.replace(/(即将推出|可用|Dashboard|Inventory & Restock|Advertising & Profitability)$/g,'').trim()||a.textContent.trim();
+  const label=a=>a.dataset.toolName||a.getAttribute('aria-label')||a.textContent.trim();
+  const available=a=>a.dataset.route==='/'||!!a.querySelector('.available-dot');
   const all=[...nav.querySelectorAll('a')],groups=[...nav.querySelectorAll('.nav-group')];
   const groupNames=groups.map(g=>g.querySelector('.nav-group-toggle')?.textContent.trim()||'工具');
   const paths=[
@@ -22,6 +23,7 @@
     const link=document.createElement('a');link.href=a.getAttribute('href');link.dataset.route=a.dataset.route;
     const icon=a.querySelector('.nav-symbol')?.cloneNode(true);if(icon)link.append(icon);
     const text=document.createElement('span');text.textContent=label(a);link.append(text);
+    const state=document.createElement('em');state.className='workspace-link-status '+(available(a)?'is-ready':'is-planned');state.textContent=available(a)?'可用':'待上线';link.append(state);
     if(a.dataset.route===location.hash.slice(1))link.classList.add('active');
     link.onclick=closeFly;return link;
   }
@@ -44,7 +46,6 @@
   window.addEventListener('hashchange',closeFly);window.addEventListener('resize',closeFly);
   const observer=new MutationObserver(()=>{if(!document.body.classList.contains('sidebar-collapsed'))closeFly();});
   observer.observe(document.body,{attributes:true,attributeFilter:['class']});
-  try{if(desktop()&&localStorage.getItem('workbench-nav-collapsed')===null&&!document.body.classList.contains('sidebar-collapsed'))document.querySelector('#menuButton').click();}catch(_){}
   const trigger=document.createElement('button');trigger.type='button';trigger.className='workspace-search-trigger';trigger.innerHTML='<span aria-hidden="true">⌕</span><span>搜索工具</span><kbd>Ctrl K</kbd>';bar.append(trigger);
   const dialog=document.createElement('dialog');dialog.className='workspace-search-dialog';dialog.setAttribute('aria-label','搜索工具');
   dialog.innerHTML='<div class="workspace-search-head"><input type="search" placeholder="输入工具名称或分类" aria-label="搜索工具"><button type="button" aria-label="关闭搜索">×</button></div><div class="workspace-search-results"></div>';
