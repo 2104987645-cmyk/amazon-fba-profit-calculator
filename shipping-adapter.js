@@ -11,5 +11,15 @@
     const body=await response.json();if(!Array.isArray(body.quotes))throw Error('报价响应格式错误');
     return body.quotes;
   }};
-  root.ShippingAdapters={local,remote,config};
+  const fourpx={async quote(parcel){
+    const endpoint=root.SHIPPING_4PX_ENDPOINT;
+    if(!endpoint)throw Error('4PX 官方接口尚未部署，需先申请授权并配置服务端。');
+    const url=new URL(endpoint);
+    if(url.protocol!=='https:'&&!(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)))throw Error('接口须使用 HTTPS。');
+    const response=await fetch(url.href,{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({parcel}),signal:AbortSignal.timeout(20000)});
+    const data=await response.json();
+    if(!response.ok||!Array.isArray(data.quotes))throw Error(data.error||'4PX 查询失败');
+    return data;
+  }};
+  root.ShippingAdapters={local,remote,config,fourpx};
 })(window);
