@@ -29,3 +29,7 @@
 .ship-page button.ship-primary:hover:not(:disabled){background:#124c36;color:#fff}
 .ship-import-mode{display:flex;align-items:center;gap:7px;font-size:13px;color:#496352}
 .ship-import-mode select{font:inherit;border:1px solid #bdd0bf;border-radius:8px;padding:8px;background:#f5f9f2;color:#20543a}
+
+.ship-import-assist{background:#eff5ef;border:1px solid #d4e3d7;border-radius:12px;padding:16px;margin:12px 0;color:#244536}
+.ship-import-assist p{font-size:14px;line-height:1.6;margin:6px 0 12px}
+.ship-import-assist [hidden]{display:none!important}
