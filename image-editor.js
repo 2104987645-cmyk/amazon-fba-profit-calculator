@@ -60,7 +60,7 @@
     <aside class="photo-list"><h2>图片列表</h2><div data-thumbs></div></aside></div>`;
     const q=s=>host.querySelector(s),qa=s=>[...host.querySelectorAll(s)];
     const cv=q('[data-canvas]'),ctx=cv.getContext('2d');
-    let items=[],active=-1,selected=-1,cropping=false,rect=null,drag=null,sliderBefore=null,busy=false;
+    let items=[],active=-1,selected=-1,cropping=false,rect=null,drag=null,sliderBefore=null,busy=false,inpaint=null;
     const current=()=>items[active],state=()=>current()?.state;
     const status=t=>q('.photo-status').textContent=t;
     function save(before){const it=current();if(!it)return;it.undo.push(before||copyState(it.state));if(it.undo.length>10)it.undo.shift();it.redo=[];}
@@ -75,7 +75,7 @@
       if(!s){q('[data-dim]').textContent='未选择图片';return;}
       const w=s.base.width,h=s.base.height,scale=Math.min(1,1600/Math.max(w,h));
       cv.width=Math.max(1,Math.round(w*scale));cv.height=Math.max(1,Math.round(h*scale));
-      ctx.setTransform(cv.width/w,0,0,cv.height/h,0,0);paint(ctx,s);
+      ctx.setTransform(cv.width/w,0,0,cv.height/h,0,0);paint(ctx,s);if(inpaint)inpaint.draw(ctx);
       ctx.save();ctx.lineWidth=2/scale;ctx.strokeStyle='#c23683';ctx.setLineDash([6/scale,4/scale]);
       if(cropping&&rect)ctx.strokeRect(rect.x,rect.y,rect.w,rect.h);
       else if(selected>=0&&s.layers[selected]){
@@ -130,7 +130,7 @@
     q('[data-clear-filter]').onclick=()=>{if(!state())return;save();state().filter=defaults();refresh();status('已重置调色。');};
     function point(e){const b=cv.getBoundingClientRect(),c=state().base;return {x:clamp((e.clientX-b.left)/b.width*c.width,0,c.width),y:clamp((e.clientY-b.top)/b.height*c.height,0,c.height)};}
     function hit(p){const s=state(),t=canvas(1,1).getContext('2d');for(let i=s.layers.length-1;i>=0;i--){const l=s.layers[i];t.font=`${l.bold?'bold ':''}${l.size}px ${l.font}`;const lines=l.text.split('\n'),w=Math.max(...lines.map(x=>t.measureText(x).width));if(p.x>=l.x&&p.x<=l.x+w&&p.y>=l.y&&p.y<=l.y+l.size*1.2*lines.length)return i;}return -1;}
-    q('[data-crop]').onclick=()=>{if(!state())return;cropping=true;rect=null;selected=-1;refresh();status('在画布上拖动框选裁剪区域。');};
+    q('[data-crop]').onclick=()=>{if(!state())return;if(inpaint)inpaint.stop();cropping=true;rect=null;selected=-1;refresh();status('在画布上拖动框选裁剪区域。');};
     q('[data-cancel-crop]').onclick=()=>{cropping=false;rect=null;refresh();};
     q('[data-apply-crop]').onclick=()=>{if(!rect)return;const r={x:Math.floor(rect.x),y:Math.floor(rect.y),w:Math.floor(rect.w),h:Math.floor(rect.h)};if(r.w<1||r.h<1)return;
       transform(c=>{const n=canvas(r.w,r.h);n.getContext('2d').drawImage(c,r.x,r.y,r.w,r.h,0,0,r.w,r.h);return n;},'已裁剪');};
@@ -166,6 +166,7 @@
       }catch(e){status('导出失败：'+e.message);}finally{busy=false;refresh();}
     }
     q('[data-export]').onclick=()=>exportImages(false);q('[data-zip]').onclick=()=>exportImages(true);
+    if(window.PhotoInpaint)inpaint=window.PhotoInpaint.attach(host,{state,point,save,refresh,status,stopCrop:()=>{cropping=false;rect=null;selected=-1;}});
     thumbs();refresh();
   }
   window.PhotoEditor={mount};
