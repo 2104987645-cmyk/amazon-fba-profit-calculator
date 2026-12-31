@@ -82,7 +82,7 @@
   shell.className = 'workbench-shell';
   shell.innerHTML = `
     <aside class="workbench-sidebar" id="workbenchSidebar">
-      <div class="workbench-brand"><div class="brand-mark">${brandMark()}</div><div><strong>原子果</strong><span>跨境电商工作台</span></div></div>
+      <div class="workbench-brand"><div class="brand-mark">${brandMark()}</div><div><strong>原子果</strong><span>跨境电商工作台</span></div><button type="button" class="mobile-nav-close" aria-label="关闭导航">×</button></div>
       <nav class="workbench-nav" aria-label="主导航">
         <a href="#/" data-route="/"><b>01</b><span>工作台<small>Dashboard</small></span></a>
         <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>待上线</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>待上线</em></a></div>
@@ -513,6 +513,9 @@
     }
   });
   document.querySelector('#sidebarOverlay').addEventListener('click', closeMenu);
+  sidebar.querySelector('.mobile-nav-close').addEventListener('click',()=>{closeMenu();menuButton.focus();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('sidebar-open')){closeMenu();menuButton.focus();}});
+  window.addEventListener('resize',()=>{if(desktopNav())closeMenu();});
   window.addEventListener('hashchange', renderRoute);
   if (!location.hash) history.replaceState(null, '', '#/');
   renderRoute();
