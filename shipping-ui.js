@@ -15,9 +15,9 @@
   ];
   function mount(host){
     host.className='route-page ship-page';
-    host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际直邮运费试算</h1><p>导入报价后，填写目的地、货物类型、重量和尺寸，系统会自动更新费用。</p></div><b>免登录 · 本地计算</b></header>
-    <section class="ship-panel ship-local"><div class="ship-head"><div><h2>免登录本地报价试算</h2><p>填写包裹信息，自动匹配已保存的渠道报价。</p></div><span class="ship-local-badge" data-local-count>暂无报价</span></div><div class="ship-fields">
-    <label>发货城市<input data-origin placeholder="例如 深圳"></label>
+    host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际物流成本测算</h1><p>填写包裹信息，比较可用渠道费用。实时价格需连接已授权的物流服务。</p></div><b>本地计算 · 渠道对比</b></header>
+    <section class="ship-panel ship-local"><div class="ship-head"><div><h2>快速运费测算</h2><p>填写包裹信息，匹配已保存报价或查询已接入的实时渠道。</p></div><span class="ship-local-badge" data-local-count>暂无报价</span></div><div class="ship-fields">
+    <label>发货城市<input data-origin value="深圳" placeholder="例如 深圳"></label>
     <label>目的国家 / 地区<select data-country>${options(E.countries,c=>countryName(c)+' · '+c)}</select></label>
     <label>目的邮编<input data-postal placeholder="选填，部分渠道需要"></label>
     <label>货物类型<select data-cargo>${options(E.cargo)}</select></label>
@@ -33,10 +33,11 @@
     <label>最低运费（元）<input type="number" min="0" step="any" data-quick-min value="0"></label>
     <label>体积重除数<input type="number" min="0" step="any" data-quick-div value="0"><small>0 为不计体积重</small></label>
     <label>计费进位（g）<input type="number" min="1" step="1" data-quick-step value="1"></label></div></div>
-    <div class="ship-actions"><button class="ship-primary" data-quote>查询本地运费</button><button type="button" data-open-rates>导入 / 管理报价</button></div></section>
+    <div class="ship-actions"><button class="ship-primary" data-quote>查询本地运费</button><button type="button" data-open-rates>导入 / 管理报价</button><button type="button" data-yun-query>查询云途实时费用</button></div></section>
     <section class="ship-panel"><div class="ship-head"><div><h2>4PX 官方预估费用</h2><p>通过已授权的服务端查询。仅支持普货包裹，发货地按账户配置。</p></div><button type="button" data-query-4px>查询 4PX 官方报价</button></div>
     <p class="ship-note" data-4px-status role="status"></p><div class="ship-table"><table><thead><tr><th>产品代码</th><th>计费重</th><th>单件预估</th><th>总计</th><th>时效</th><th>备注</th></tr></thead><tbody data-4px-results></tbody></table></div></section>
-    <section class="ship-panel"><div class="ship-head"><div><h2>试算结果</h2><p data-result-note role="status">请先导入报价表并填写包裹信息。</p></div><button data-result-export disabled>导出结果</button></div><div class="ship-table"><table><thead><tr><th>物流商 / 渠道</th><th>计费重</th><th>基础运费</th><th>附加费</th><th>单件合计</th><th>总计</th><th>时效</th></tr></thead><tbody data-results></tbody></table></div></section>
+    <section class="ship-panel" data-yun-panel hidden><div class="ship-head"><div><h2>云途实时查询</h2><p data-yun-status role="status"></p></div></div><div class="ship-table"><table><thead><tr><th>渠道</th><th>计费重 kg</th><th>运费</th><th>挂号费</th><th>其他费</th><th>单件</th><th>总计</th><th>时效</th></tr></thead><tbody data-yun-results></tbody></table></div></section>
+    <section class="ship-panel"><div class="ship-head"><div><h2>多渠道成本对比</h2><p data-result-note role="status">请先导入报价表并填写包裹信息。</p></div><button data-result-export disabled>导出结果</button></div><div class="ship-table"><table><thead><tr><th>物流商 / 渠道</th><th>计费重</th><th>基础运费</th><th>附加费</th><th>单件合计</th><th>总计</th><th>时效</th></tr></thead><tbody data-results></tbody></table></div></section>
     <details class="ship-panel" data-rate-panel><summary>报价维护与导入</summary><div class="ship-head"><div><h2>渠道报价表</h2><p>导入自己的物流报价，或手动维护。报价仅在当前浏览器处理。</p></div><div class="ship-actions"><button data-template>下载报价模板</button><button data-import>导入 Excel / CSV</button><input type="file" accept=".xlsx,.xls,.csv" data-file hidden></div></div>
     <div class="ship-import-assist"><strong>智能识别报价表</strong><p>上传物流商 Excel / CSV，自动识别常见中文列名与多张工作表。缺少的物流商、国家和货物类型使用下方选择的默认值。</p>
     <div class="ship-fields"><label>默认物流商<select data-default-provider>${options(E.providers)}</select></label><label>默认目的地<select data-default-country><option value="">不指定</option>${options(E.countries,c=>countryName(c)+' · '+c)}<option value="EU">欧盟</option></select></label><label>默认货物类型<select data-default-cargo>${options(E.cargo)}</select></label></div>
@@ -296,6 +297,29 @@
       }catch(err){q('[data-batch-note]').textContent='批量导入失败：'+err.message;}
     };
     q('[data-batch-export]').onclick=()=>workbook([['包裹行号','目的国家','货物类型','实重g',...resultHeaders],...batch],'直邮批量试算.xlsx','批量结果');
+    const yunButton=q('[data-yun-query]');
+    yunButton.onclick=async()=>{
+      const panel=q('[data-yun-panel]'),status=q('[data-yun-status]'),body=q('[data-yun-results]');
+      panel.hidden=false;body.replaceChildren();
+      const endpoint=window.SHIPPING_YUN_ENDPOINT;
+      if(!endpoint){
+        status.innerHTML='实时服务尚未配置。可在 <a href="https://www.yunexpress.cn/resource/shipping-calculator" target="_blank" rel="noopener noreferrer">云途官方试算 ↗</a> 查询。';
+        panel.scrollIntoView({block:'nearest',behavior:'smooth'});return;
+      }
+      try{
+        const p=parcel();checkParcel(p);
+        if(!['普货','带电普货'].includes(p.cargo))throw Error('云途接口仅支持普货或带电普货。');
+        if(![p.length,p.width,p.height].every(x=>x>0))throw Error('云途查询需要完整长宽高。');
+        yunButton.disabled=true;status.textContent='正在查询云途，请稍候…';
+        const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({parcel:p}),signal:AbortSignal.timeout(25000)});
+        const data=await res.json();if(!res.ok)throw Error(data.error||'云途查询失败');
+        const quotes=Array.isArray(data.quotes)?data.quotes:[];
+        body.innerHTML=quotes.map(r=>'<tr>'+[r.channel,r.chargeWeight,r.freight,r.registered,r.other,cny(r.per),cny(r.total),r.time].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('');
+        status.textContent='云途返回 '+quotes.length+' 条，按单件费用排序。费用以实际订单为准。';
+      }catch(err){status.textContent=err.message||'查询失败，请稍后重试。';}
+      finally{yunButton.disabled=false;}
+    };
+    if(window.ShippingHistory)window.ShippingHistory.mount(host);
     drawRates();invalidate();
   }
   window.ShippingUI={mount};
