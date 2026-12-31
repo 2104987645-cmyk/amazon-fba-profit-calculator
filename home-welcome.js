@@ -30,8 +30,7 @@ function updateClock(){
 }
 const conditions=[
  ['thunder','⛈️','雷雨'],['snow','🌨️','雪'],['sleet','🌨️','雨夹雪'],
- ['rain','🌧️','雨'],['fog','🌫️','雾'],['cloudy','☁️','阴'],
- ['partlycloudy','⛅','多云'],['fair','🌤️','晴间多云'],['clearsky','☀️','晴']
+ ['rain','🌧️','雨'],['fog','🌫️','雾'],['partlycloudy','⛅','多云'],['cloudy','☁️','阴'],['fair','🌤️','晴间多云'],['clearsky','☀️','晴']
 ];
 function describe(code){
  const base=(code||'').replace(/_(day|night|polartwilight)$/,'');
