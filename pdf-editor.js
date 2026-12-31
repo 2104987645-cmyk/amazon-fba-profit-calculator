@@ -637,6 +637,8 @@
         snapshot();current().marks.push(m);
       }overlay();});
     over.addEventListener('pointercancel',()=>{drag=null;overlay();});
+    const pending=window.PdfWatermarkPending;
+    if(pending){delete window.PdfWatermarkPending;queueMicrotask(()=>addFiles([pending]));}
     return ()=>{state.render++;state.thumb++;if(renderTask)renderTask.cancel();state.sources.forEach(s=>s.js.destroy().catch(()=>{}));};
   }
   window.PdfEditor={mount};

@@ -1,0 +1,30 @@
+.wm-tool{color:#194333;display:grid;gap:16px;max-width:1500px;margin:0 auto}
+.wm-tool [hidden]{display:none!important}
+.wm-hero{background:linear-gradient(115deg,#153f30,#286149);color:#fff;padding:26px 30px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.wm-hero small{color:#c8e681;letter-spacing:.12em;font-weight:700}
+.wm-hero h1{margin:6px 0;font-size:clamp(25px,3vw,36px);color:white}
+.wm-hero p,.wm-card p{margin:6px 0;line-height:1.6}
+.wm-hero span{border:1px solid #ffffff55;border-radius:30px;padding:8px 13px;font-size:13px}
+.wm-card{background:#fff;border:1px solid #d7e2d9;border-radius:16px;padding:20px;min-width:0}
+.wm-card h2{margin:0 0 12px;font-size:19px;color:#194333}
+.wm-drop{display:grid;gap:6px;justify-items:center;padding:30px 12px;border:2px dashed #a7c2ae;background:#eff5ef;border-radius:12px;cursor:pointer;position:relative;text-align:center}
+.wm-drop input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.wm-drop:focus-within,.wm-drop.wm-drag{outline:2px solid #28704d;background:#e0eee2}
+.wm-drop span,.wm-note,.wm-list small{color:#526b5b;font-size:13px}
+.wm-status{font-size:14px;color:#285c40}
+.wm-warnings:not(:empty){background:#fff4df;color:#78501c;padding:10px;border-radius:8px;margin:8px 0}
+.wm-list{display:grid;gap:8px;margin-top:12px;max-height:360px;overflow:auto}
+.wm-list label{display:flex;align-items:flex-start;gap:10px;border:1px solid #dce6dd;border-radius:9px;padding:10px;cursor:pointer;overflow-wrap:anywhere}
+.wm-list input{accent-color:#176044;margin-top:3px}
+.wm-list small,.wm-list strong{display:block}
+.wm-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.wm-compare figure{margin:0;min-width:0;background:#eaf0ea;border-radius:10px;padding:10px}
+.wm-compare figcaption{font-weight:600;margin-bottom:8px}
+.wm-compare canvas{display:block;width:100%;height:auto;background:white}
+.wm-pages,.wm-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wm-actions{margin-top:16px}
+.wm-tool button{border:1px solid #b9cdbd;border-radius:9px;padding:9px 14px;background:#f0f5ef;color:#174632;font:inherit;cursor:pointer}
+.wm-tool .wm-download{background:#176044;color:white;border-color:#176044}
+.wm-tool button:disabled{opacity:.5;cursor:not-allowed}
+.wm-note{margin:0 2px 12px;line-height:1.6}
+@media(max-width:700px){.wm-compare{grid-template-columns:1fr}.wm-card{padding:14px}.wm-hero{padding:20px}}

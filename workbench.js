@@ -20,6 +20,7 @@
     '/knowledge/training': { type: 'training', title: '高阶运营知识库', topbar: '高阶运营知识库', context: 'Operations Knowledge Library' },
     '/knowledge/fba-flow': { type: 'fba-flow', title: 'FBA 运营流程导航', topbar: 'FBA 运营流程', context: 'FBA Operations' },
     '/knowledge': { type: 'knowledge', title: 'Amazon运营资料中心', topbar: 'Amazon运营资料中心', context: 'Operations Library' },
+    '/tools/watermark': { type: 'watermark', title: 'PDF 去水印工具', topbar: 'PDF 去水印工具', context: 'PDF Watermark Tool' },
     '/tools/pdf': { type: 'pdf-editor', title: 'PDF 编辑器', topbar: 'PDF 编辑器', context: 'PDF Editor' },
     '/shipping': { type: 'shipping', title: '国际直邮运费试算', topbar: '运营管理', context: 'Shipping Estimator' },
     '/tools/box-label': { type: 'box-label', title: 'Amazon 箱唛归集', context: 'Amazon Box Labels' },
@@ -40,6 +41,7 @@
     ['22','广告报表分析','Advertising Reports','本地导入广告报表，诊断搜索词、广告效率与利润边界。','/ad-reports',true,8],
     ['02','广告与利润分析','Advertising & Profitability','按 SKU 分析 ACoS、TACoS、利润与可量化的利润流失。','/profitability',true,8],
     ['03','库存与补货分析','Inventory & Restock','合并 FBA 与 AWD 库存报告，识别缺货、补货和积压风险。','/inventory',true,7],
+    ['24','PDF 去水印工具','PDF Watermark Tool','识别可移除的 PDF 水印，预览对比并本地导出。','/tools/watermark',true,15],
     ['19','PDF 编辑器','PDF Editor','本地合并、整理 PDF 页面并添加文字和标注。','/tools/pdf',true,15],
     ['23','国际直邮运费试算','Shipping Estimator','导入递四方、燕文、云途报价表，比较渠道运费并批量试算。','/shipping',true,13],
     ['20','Amazon 箱唛归集','Amazon Box Labels','按 SKU 跨仓归集 FBA / AWD / SEND 箱唛，处理并导出 PDF 或 ZIP。','/tools/box-label',true,13],
@@ -86,7 +88,7 @@
         <div class="nav-group"><p>选品研究</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>即将推出</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>即将推出</em></a></div>
         <div class="nav-group"><p>产品研究</p><a href="#/products" data-route="/products">候选产品库<em>即将推出</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>即将推出</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>即将推出</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>即将推出</em></a></div>
         <div class="nav-group"><p>利润与风险</p><a href="#/promotion" data-route="/promotion">亚马逊促销叠加计算器<span class="available-dot">可用</span></a><a href="#/roi" data-route="/roi">利润率与 ROI 计算器<span class="available-dot">可用</span></a><a href="#/profit" data-route="/profit">FBA真实利润模拟器<span class="available-dot">可用</span></a><a href="#/ad-reports" data-route="/ad-reports">广告报表分析<span class="available-dot">可用</span></a><a href="#/profitability" data-route="/profitability">广告与利润分析<span class="available-dot">可用</span><small>Advertising &amp; Profitability</small></a></div>
-        <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/tools/pdf" data-route="/tools/pdf">PDF 编辑器<span class="available-dot">可用</span></a><a href="#/tools/labels" data-route="/tools/labels">标签合成工具<span class="available-dot">可用</span></a><a href="#/shipping" data-route="/shipping">国际直邮运费试算<span class="available-dot">可用</span></a><a href="#/tools/box-label" data-route="/tools/box-label">Amazon 箱唛归集<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
+        <div class="nav-group"><p>运营管理</p><a href="#/tools" data-route="/tools">卖家实用工具<span class="available-dot">可用</span></a><a href="#/tools/pdf" data-route="/tools/pdf">PDF 编辑器<span class="available-dot">可用</span></a><a href="#/tools/watermark" data-route="/tools/watermark">PDF 去水印工具<span class="available-dot">可用</span></a><a href="#/tools/labels" data-route="/tools/labels">标签合成工具<span class="available-dot">可用</span></a><a href="#/shipping" data-route="/shipping">国际直邮运费试算<span class="available-dot">可用</span></a><a href="#/tools/box-label" data-route="/tools/box-label">Amazon 箱唛归集<span class="available-dot">可用</span></a><a href="#/inventory" data-route="/inventory">库存与补货分析<span class="available-dot">可用</span><small>Inventory &amp; Restock</small></a></div>
         <div class="nav-group"><p>知识与情报</p><a href="#/resources" data-route="/resources">跨境资源导航<span class="available-dot">可用</span></a><a href="#/knowledge" data-route="/knowledge">Amazon运营资料中心<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/experience" data-route="/knowledge/experience">运营经验问答<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/training" data-route="/knowledge/training">高阶运营知识库<span class="available-dot">可用</span></a><a class="nav-subitem" href="#/knowledge/fba-flow" data-route="/knowledge/fba-flow">FBA 运营流程导航<span class="available-dot">可用</span></a></div>
         <a href="#/decision" data-route="/decision"><b>05</b><span>决策中心<small>即将推出</small></span></a>
         <div class="nav-group"><p>数据管理</p><a href="#/data/import" data-route="/data/import">数据导入<em>即将推出</em></a></div>
@@ -372,6 +374,10 @@
       view.prepend(profitabilityHost);
       window.ProfitabilityModule.mount(profitabilityHost);
     }
+    else if (route.type === 'watermark') {
+      const host=document.createElement('section');host.className='route-page';view.prepend(host);
+      disposePdfEditor=window.PdfWatermarkUI.mount(host);
+    }
     else if (route.type === 'pdf-editor') {
       const host=document.createElement('div');host.className='route-page';view.prepend(host);
       disposePdfEditor=window.PdfEditor.mount(host);
@@ -444,6 +450,7 @@
     '/roi':'M5 19L19 5M7 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
     '/ad-reports':'M4 20h16M7 16v-5m5 5V6m5 10V9',
     '/profitability':'M3 20h18M5 16l5-5 4 3 6-9M16 5h4v4',
+    '/tools/watermark':'M5 3h10l4 4v14H5zM8 15l3-3 3 3 3-4',
     '/tools/pdf':'M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6',
     '/shipping':'M3 6h12v11H3zM15 10h4l3 4v3h-7M7 17a2 2 0 1 0 4 0M17 17a2 2 0 1 0 4 0',
     '/tools/box-label':'M3 5h18v5H3zM5 10v10h14V10M9 14h6',
