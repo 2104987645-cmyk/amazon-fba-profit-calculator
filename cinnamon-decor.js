@@ -46,7 +46,7 @@ style.textContent=`
 }
 `;
 document.head.append(style);
-const selectors='.dashboard-intro,.tool-header,.roi-hero,.ship-hero,.wb-header,.inventory-header,.promo-hero,.ar-hero,.profitability-hero,.lt-header,.pe-hero,.wm-hero,.st-header,.box-label-head';
+const selectors='.dashboard-intro,.tool-header,.roi-hero,.ship-hero,.wb-header,.inventory-header,.promo-hero,.ar-hero,.profitability-hero,.lt-header,.pe-hero,.wm-hero,.st-header,.box-label-head,.ol-hero,.experience-hero,.kr-hero,.fba-flow-hero,.resource-header';
 function apply(){
  const path=(location.hash.slice(1)||'/').split('?')[0];
  const key=variants[scenes[path]]||'friends';
