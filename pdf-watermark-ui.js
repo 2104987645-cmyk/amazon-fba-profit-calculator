@@ -3,14 +3,30 @@
   function mount(host){
     host.classList.add('wm-tool');
     host.innerHTML=`
-      <header class="wm-hero"><div><small>PDF WATERMARK TOOL</small><h1>PDF 去水印工具</h1><p>识别可独立移除的水印，逐项确认后预览并导出。</p></div><span>本地处理 · 文件不上传</span></header>
+      <header class="wm-hero"><div><small>PDF WATERMARK TOOL</small><h1>PDF 去水印工具</h1><p>识别水印对象，或框选扫描图像局部修补。</p></div><span>本地处理 · 文件不上传</span></header>
+      <div class="wm-modes"><button type="button" class="wm-mode-structure" aria-pressed="true">PDF 对象去水印</button><button type="button" class="wm-mode-repair" aria-pressed="false">扫描图像修补</button></div>
+      <div class="wm-structure">
       <section class="wm-card"><h2>01　导入 PDF</h2><label class="wm-drop"><strong>选择 PDF 或拖放到这里</strong><span>最多 40 MB、250 页</span><input type="file" accept=".pdf,application/pdf"></label><p class="wm-status" role="status" aria-live="polite">仅处理您有权编辑的文件。</p></section>
       <section class="wm-card wm-results" hidden><h2>02　选择要移除的对象</h2><p>跨页重复的文字或图像也可能是页眉、标志。请核对后勾选。</p><div class="wm-warnings"></div><div class="wm-list"></div></section>
       <section class="wm-card wm-preview" hidden><h2>03　预览与导出</h2><div class="wm-pages"><button type="button" class="wm-prev">上一页</button><span class="wm-page"></span><button type="button" class="wm-next">下一页</button></div>
       <div class="wm-compare"><figure><figcaption>原文件</figcaption><div class="wm-canvas-a"></div></figure><figure><figcaption>处理后</figcaption><div class="wm-canvas-b"></div></figure></div>
       <div class="wm-actions"><button type="button" class="wm-download" disabled>下载处理后的 PDF</button><button type="button" class="wm-editor" disabled>在 PDF 编辑器中打开</button></div></section>
-      <p class="wm-note">扫描图片中已合并的水印、复杂表单内部水印可能无法单独移除。本工具不提供安全脱敏保证，请勿用它删除敏感信息。</p>`;
+      <p class="wm-note">扫描图片中已合并的水印、复杂表单内部水印可能无法单独移除。本工具不提供安全脱敏保证，请勿用它删除敏感信息。</p></div>
+      <div class="wm-repair-panel" hidden></div>
+      <section class="wm-card wm-external"><h2>祈灵工具箱 · 外部工具入口</h2><p>在新标签页打开第三方网站。文件不会由本站转交，请在目标页面自行选择文件。</p><div class="wm-links"></div><details><summary>更多工具分类</summary><div class="wm-categories"></div></details></section>`;
     const q=s=>host.querySelector(s),status=t=>q('.wm-status').textContent=t;
+    const related=[['PDF 去水印','/zh/pdf/remove-watermark'],['PDF 加水印','/zh/pdf/watermark'],['查找替换','/zh/pdf/find-replace'],['无损优化','/zh/pdf/optimize'],['PDF 修复','/zh/pdf/repair'],['字体查看','/zh/pdf/fonts'],['转 SVG','/zh/pdf/to-svg'],['PDF 合并','/zh/pdf/merge'],['PDF 拆分','/zh/pdf/split'],['PDF 旋转','/zh/pdf/rotate'],['全部 PDF 工具','/zh/pdf'],['PDF 编辑器','https://pdf.qilingtools.com/']];
+    const categories=[['全部工具','/zh/tools'],['图片','/zh/image'],['办公','/zh/office'],['音频','/zh/audio'],['视频','/zh/video'],['开发','/zh/dev']];
+    function links(target,items){for(const [title,path] of items){const a=document.createElement('a');a.textContent=title+' ↗';a.href=path.startsWith('https:')?path:'https://qilingtools.com'+path;a.target='_blank';a.rel='noopener noreferrer';target.append(a);}}
+    links(q('.wm-links'),related);links(q('.wm-categories'),categories);
+    let disposeRepair=null;
+    function mode(repair){
+      q('.wm-structure').hidden=repair;q('.wm-repair-panel').hidden=!repair;
+      q('.wm-mode-structure').setAttribute('aria-pressed',String(!repair));q('.wm-mode-repair').setAttribute('aria-pressed',String(repair));
+      if(repair&&!disposeRepair)disposeRepair=window.PdfImageRepairUI.mount(q('.wm-repair-panel'));
+    }
+    q('.wm-mode-structure').onclick=()=>mode(false);q('.wm-mode-repair').onclick=()=>mode(true);
+
     let worker,serial=0,pending=new Map(),generation=0,version=0,disposed=false,source=null,output=null,filename='',count=0,page=1,originalPdf=null,editedPdf=null,timer;
     function makeWorker(){
       if(worker)return;
@@ -101,7 +117,7 @@
     q('.wm-next').onclick=()=>{if(page<count){page++;render();}};
     q('.wm-download').onclick=()=>{if(!output)return;const url=URL.createObjectURL(new Blob([output],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=filename+'-去水印.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);};
     q('.wm-editor').onclick=()=>{if(!output)return;window.PdfWatermarkPending=new File([output],filename+'-去水印.pdf',{type:'application/pdf'});location.hash='#/tools/pdf';};
-    return ()=>{disposed=true;generation++;render.seq++;clearTimeout(timer);stopWorker();destroyPdf(originalPdf);destroyPdf(editedPdf);};
+    return ()=>{disposed=true;generation++;render.seq++;clearTimeout(timer);disposeRepair?.();stopWorker();destroyPdf(originalPdf);destroyPdf(editedPdf);};
   }
   window.PdfWatermarkUI={mount};
 })();

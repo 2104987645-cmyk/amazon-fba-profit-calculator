@@ -28,3 +28,17 @@
 .wm-tool button:disabled{opacity:.5;cursor:not-allowed}
 .wm-note{margin:0 2px 12px;line-height:1.6}
 @media(max-width:700px){.wm-compare{grid-template-columns:1fr}.wm-card{padding:14px}.wm-hero{padding:20px}}
+.wm-modes,.wm-links,.wm-categories{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wm-modes button[aria-pressed=true]{background:#176044;color:#fff;border-color:#176044}
+.wm-structure,.wm-repair-panel{display:grid;gap:16px;min-width:0}
+.wm-links,.wm-categories{margin:12px 0}
+.wm-links a,.wm-categories a{background:#eff5ef;color:#174632;border:1px solid #c8d9ca;border-radius:8px;padding:7px 11px;text-decoration:none;font-size:14px}
+.wm-links a:hover,.wm-categories a:hover{text-decoration:underline;background:#e0eee2}
+.wm-external summary{cursor:pointer;color:#285c40}
+.wm-r-stage{position:relative;width:fit-content;max-width:100%;margin:14px auto;background:#e6ece5;line-height:0}
+.wm-r-stage canvas{display:block;max-width:100%;height:auto}
+.wm-r-stage .wm-r-mask{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.wm-repair .wm-pages label{font-size:14px;display:flex;align-items:center;gap:5px}
+.wm-repair .wm-actions label{font-size:14px}
+.wm-repair select{border:1px solid #b9cdbd;border-radius:6px;padding:5px;background:white;color:#174632}
+.wm-r-status{font-size:14px;color:#285c40}
