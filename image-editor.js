@@ -89,10 +89,15 @@
         <div data-panel="idle"><h2>编辑工具</h2><p>选好图片后，点选工具开始编辑。拖动文字或水印可调整位置。</p><button data-sample>用示例图试试消除笔</button></div>
         <div data-panel="erase" hidden>${window.PhotoInpaint?.markup||''}</div>
         <div data-panel="crop" hidden>
-          <label class="photo-field">裁剪比例<select data-ratio><option value="0">自由裁剪</option><option value="1">方形 1 ∶ 1</option><option value="0.75">竖图 3 ∶ 4</option><option value="0.8">竖图 4 ∶ 5</option><option value="1.33333333">横图 4 ∶ 3</option><option value="1.77777778">横图 16 ∶ 9</option></select></label>
-          <div class="photo-buttons"><button data-crop>重新框选</button><button data-apply-crop class="photo-primary">应用裁剪</button><button data-cancel-crop>取消</button></div>
-          <p>拖出裁剪框，按住框内移动，拖动四角调整。尺寸以原图像素显示。</p>
-          <h2>旋转与翻转</h2><div class="photo-buttons"><button data-rotate-left>向左 90°</button><button data-rotate>向右 90°</button><button data-flip>水平翻转</button><button data-flip-y>垂直翻转</button></div>
+          <label class="photo-field">裁剪比例<select data-ratio><option value="0">自由裁剪</option><option value="original">原比例</option><option value="0.5625">竖图 9 ∶ 16</option><option value="0.66666667">竖图 2 ∶ 3</option><option value="1.5">横图 3 ∶ 2</option><option value="1">方形 1 ∶ 1</option><option value="0.75">竖图 3 ∶ 4</option><option value="0.8">竖图 4 ∶ 5</option><option value="1.33333333">横图 4 ∶ 3</option><option value="1.77777778">横图 16 ∶ 9</option></select></label>
+          <div class="photo-fields crop-size"><label>宽 · px<input data-cw type="number" min="2" step="1"></label>
+          <button data-lock-ratio aria-label="锁定宽高比" title="锁定当前宽高比" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></button>
+          <label>高 · px<input data-ch type="number" min="2" step="1"></label></div>
+          <div class="photo-buttons"><button data-rotate-left>↶ 左转 90°</button><button data-rotate>↷ 右转 90°</button><button data-flip>↔ 水平翻转</button><button data-flip-y>↕ 垂直翻转</button></div>
+          <label class="crop-angle">校正角度 °<input type="number" min="-45" max="45" step="0.1" data-angle value="0"><button type="button" data-zero>归零</button></label>
+          <div class="photo-buttons"><button data-crop>重新框选</button><button data-cancel-crop>取消</button></div>
+          <button data-apply-crop class="photo-primary">应用裁剪</button>
+          <p>拖边角调整，拖框内移动。右侧刻度可微调角度，旋转时自动放大避免留白。</p>
         </div>
         <div data-panel="resize" hidden><div class="photo-fields"><label>宽 px<input data-width type="number" min="1" max="8192"></label><label>高 px<input data-height type="number" min="1" max="8192"></label></div>
           <label class="photo-check"><input data-lock type="checkbox" checked>保持比例</label>
@@ -116,6 +121,7 @@
         <div class="photo-stage-head"><strong data-dim>图片画布</strong><button data-compare aria-pressed="false">对比原图</button></div>
         <div class="photo-canvas-wrap" data-viewport>
           <button data-empty><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="5"/><circle cx="17" cy="19" r="3"/><path d="m6 34 11-9 6 5 9-10 11 12"/></svg><strong>拖入商品图或点击添加</strong><span>最多 12 张 · 单张 1600 万像素以内</span></button>
+          <div data-ruler hidden><input aria-label="旋转微调" type="range" min="-45" max="45" value="0" step="0.1" data-tilt><span>45°</span><span>30°</span><span>15°</span><span>0°</span><span>−15°</span><span>−30°</span><span>−45°</span></div>
           <div class="photo-surface" hidden><canvas data-canvas aria-label="编辑画布"></canvas><canvas data-overlay aria-hidden="true"></canvas></div>
         </div>
         <div class="photo-stage-bottom">
@@ -136,7 +142,16 @@
     const status=msg=>{q('.photo-status').textContent=msg;};
     const erase=window.PhotoInpaint?.attach(host,{state,save,overlay:()=>schedule(),status,busy:setBusy,locked:()=>busy,commit,updateButtons});
     const locked=()=>busy||!!drag||disposed;
-    const currentPhoto=()=>compare?current().original:state().base;
+    let turns=0,fx=1,fy=1,angle=0,custom=0;
+    const cropSize=()=>turns%2?{width:state().base.height,height:state().base.width}:state().base;
+    const currentPhoto=()=>compare?current().original:tool==='crop'?cropSize():state().base;
+    function cropMatrix(){
+      const {width:w,height:h}=cropSize(),src=state().base,t=angle*Math.PI/180;
+      const z=Math.cos(t)+Math.abs(Math.sin(t))*Math.max(w/h,h/w);
+      const co=Math.cos(t)*z,si=Math.sin(t)*z,u=[1,0,-1,0][turns],v=[0,1,0,-1][turns];
+      const a=co*fx*u-si*fy*v,b=si*fx*u+co*fy*v,c=-co*fx*v-si*fy*u,d=-si*fx*v+co*fy*u;
+      return [a,b,c,d,(w-a*src.width-c*src.height)/2,(h-b*src.width-d*src.height)/2];
+    }
     function save(before,it=current()){
       it.undo.push(before||snapshot(it.state));if(it.undo.length>10)it.undo.shift();it.redo=[];
     }
@@ -169,7 +184,7 @@
     // Both canvases use the same fixed viewport. Pointer movement never resizes the drawing buffer.
     function layout(){
       if(!state()||disposed)return;
-      const {width:w,height:h}=currentPhoto(),vw=view.clientWidth||640,vh=view.clientHeight||450;
+      const {width:w,height:h}=currentPhoto(),vw=(view.clientWidth||640)-(tool==="crop"&&!compare?56:0),vh=view.clientHeight||450;
       const fit=Math.min((vw-20)/w,(vh-20)/h);
       const scale=Math.max(.0001,fit*zoom),dw=scale*w,dh=scale*h;
       const capX=Math.max(0,(dw-vw)/2),capY=Math.max(0,(dh-vh)/2);
@@ -194,7 +209,9 @@
       const photo=currentPhoto(),w=photo.width,h=photo.height;
       if(dirty){
         ctx.setTransform(cv.width/w,0,0,cv.height/h,0,0);ctx.clearRect(0,0,w,h);
-        if(compare)ctx.drawImage(photo,0,0);else drawPhoto(ctx,state());dirty=false;
+        if(compare)ctx.drawImage(photo,0,0);
+        else{ctx.save();if(tool==='crop')ctx.transform(...cropMatrix());drawPhoto(ctx,state());ctx.restore();}
+        dirty=false;
       }
       front.setTransform(cv.width/w,0,0,cv.height/h,0,0);front.clearRect(0,0,w,h);
       if(compare)return;
@@ -213,8 +230,17 @@
       }
       front.lineWidth=3*unit;front.strokeStyle='white';front.strokeRect(r.x,r.y,r.w,r.h);
       front.lineWidth=1.5*unit;front.strokeStyle='#b12169';front.strokeRect(r.x,r.y,r.w,r.h);
-      if(crop)for(const {x,y} of corners(r)){
-        front.fillStyle='#fff';front.fillRect(x-unit*4,y-unit*4,8*unit,8*unit);front.strokeRect(x-unit*4,y-unit*4,8*unit,8*unit);
+      if(crop){
+        front.fillStyle='white';front.shadowColor='#352437aa';front.shadowBlur=3;
+        const len=Math.min(20*unit,r.w/4,r.h/4),d=4*unit;
+        for(const {x,y} of corners(r)){
+          front.fillRect(x,y,x===r.x?len:-len,y===r.y?d:-d);
+          front.fillRect(x,y,x===r.x?d:-d,y===r.y?len:-len);
+        }
+        for(const v of [0,1]){
+          front.fillRect(r.x+(r.w-len)/2,r.y+v*(r.h-d),len,d);
+          front.fillRect(r.x+v*(r.w-d),r.y+(r.h-len)/2,d,len);
+        }
       }
       front.restore();
     }
@@ -225,6 +251,17 @@
     function dimensions(){
       if(!state())return;
       const c=currentPhoto(),r=rect&&!compare?rect:null;
+      q('[data-ruler]').hidden=tool!=='crop'||compare;
+      if(tool==='crop'&&!compare){
+        for(const k of ['w','h']){
+          const input=q('[data-c'+k+']');
+          input.max=k==='w'?c.width:c.height;
+          input.value=r?Math.round(r[k]):'';
+        }
+        const lock=q('[data-lock-ratio]');
+        lock.setAttribute('aria-pressed',String(!!cropAspect()));
+        lock.querySelector('path').setAttribute('d','M7 10V7a5 5 0 0 1 10 0'+(cropAspect()?'v3':''));
+      }
       q('[data-dim]').textContent=(compare?'原图 ':r?'选区 ':'')+(r?Math.round(r.w):c.width)+' × '+(r?Math.round(r.h):c.height)+' px';
     }
     function viewZoom(v){if(locked()||!state())return;const next=clamp(v,1,6);panX*=next/zoom;panY*=next/zoom;zoom=next;layout();updateButtons();}
@@ -332,9 +369,14 @@
       for(const b of qa('[data-tool]'))b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
       for(const el of qa('[data-panel]'))el.hidden=el.dataset.panel!==(tool==='watermark'?'text':tool);
       if(tool==='text'||tool==='watermark')textFields();
-      if(tool==='crop'&&+q('[data-ratio]').value)centerCrop();
+      turns=angle=custom=0;fx=fy=1;
+      q('[data-angle]').value=q('[data-tilt]').value=0;
+      q('[data-ratio]').value='0';
+      if(tool==='crop'){resetView();centerCrop();}
+      q('[data-ruler]').hidden=tool!=='crop';
+      layout();schedule(true);
       q('.photo-panels').scrollTop=0;
-      const hints={idle:'选择工具开始。',erase:'在图片上涂抹或框选，自动补绘会在松手后开始。',crop:'拖动框选，或选好比例后直接应用。',resize:'输入宽高或选择长边尺寸。',color:'拖动滑块预览调色效果。',text:'输入文字并添加，或点选画布上的文字。',watermark:'输入水印文字，默认放在右下角。'};
+      const hints={idle:'选择工具开始。',erase:'在图片上涂抹或框选，自动补绘会在松手后开始。',crop:'拖动边角调整选区，点击应用保存本次裁剪。',resize:'输入宽高或选择长边尺寸。',color:'拖动滑块预览调色效果。',text:'输入文字并添加，或点选画布上的文字。',watermark:'输入水印文字，默认放在右下角。'};
       status(hints[tool]);updateButtons();dimensions();schedule();
     }
     for(const b of qa('[data-tool]'))b.onclick=()=>choose(b.dataset.tool===tool?'idle':b.dataset.tool);
@@ -347,6 +389,7 @@
       finishEdit();stopCompare();
       const it=current(),from=redo?it.redo:it.undo,to=redo?it.undo:it.redo;
       if(!from.length)return;
+      if(tool==='crop')choose('idle');
       to.push(snapshot(it.state));it.state=from.pop();rect=null;selected=-1;
       if(tool==='text'||tool==='watermark')textFields();
       commit(redo?'已重做。':'已撤销。');
@@ -372,13 +415,31 @@
       save();current().state={base,layers,filter:s.filter};rect=null;selected=-1;resetView();commit(message);
     }
     function rotate(right){
-      const {width:w,height:h}=state().base;
-      transform(h,w,right?[0,1,-1,0,h,0]:[0,-1,1,0,0,w],'已旋转 90°。');
+      stopCompare();
+      const {width:w,height:h}=cropSize();
+      if(rect){
+        const r=rect;
+        rect={x:right?h-r.y-r.h:r.y,y:right?r.x:w-r.x-r.w,w:r.h,h:r.w};
+      }
+      turns=(turns+(right?1:3))%4;[fx,fy]=[fy,fx];
+      if(custom)custom=1/custom;
+      else if(+q('[data-ratio]').value>0)centerCrop();
+      resetView();refresh();
     }
     function flip(horizontal){
-      const {width:w,height:h}=state().base;
-      transform(w,h,horizontal?[-1,0,0,1,w,0]:[1,0,0,-1,0,h],'已翻转。');
+      stopCompare();
+      const {width:w,height:h}=cropSize();
+      if(horizontal){fx*=-1;if(rect)rect.x=w-rect.x-rect.w;}
+      else{fy*=-1;if(rect)rect.y=h-rect.y-rect.h;}
+      tilt(-angle);dimensions();
     }
+    function tilt(v){
+      stopCompare();angle=clamp(Math.round(v*10)/10||0,-45,45);
+      q('[data-angle]').value=q('[data-tilt]').value=angle;schedule(true);
+    }
+    q('[data-tilt]').oninput=e=>tilt(+e.target.value);
+    q('[data-angle]').onchange=e=>tilt(+e.target.value);
+    q('[data-zero]').onclick=()=>tilt(0);
     q('[data-rotate]').onclick=()=>rotate(true);q('[data-rotate-left]').onclick=()=>rotate(false);
     q('[data-flip]').onclick=()=>flip(true);q('[data-flip-y]').onclick=()=>flip(false);
     const validSize=(w,h)=>Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=8192&&h<=8192&&w*h<=16000000;
@@ -419,38 +480,75 @@
     };
     function corners(r){return [{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x,y:r.y+r.h},{x:r.x+r.w,y:r.y+r.h}];}
     function inside(p,r){return p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;}
+    function cropAspect(){
+      const value=q('[data-ratio]').value,img=cropSize();
+      return custom||(value==='original'?img.width/img.height:+value);
+    }
     function centerCrop(){
-      const ratio=+q('[data-ratio]').value;
-      if(!ratio){rect=null;return;}
-      const {width:w,height:h}=state().base,rw=Math.min(w,h*ratio),rh=rw/ratio;
+      const {width:w,height:h}=cropSize(),ratio=cropAspect()||w/h,rw=Math.min(w,h*ratio),rh=rw/ratio;
       rect={x:(w-rw)/2,y:(h-rh)/2,w:rw,h:rh};
+    }
+    q('[data-lock-ratio]').onclick=()=>{
+      stopCompare();if(!rect||rect.h<2||rect.w<2)centerCrop();
+      custom=cropAspect()?0:rect.w/rect.h;q('[data-ratio]').value='0';
+      dimensions();updateButtons();schedule();
+      status(custom?'已锁定当前宽高比。':'可独立调整宽高。');
+    };
+    for(const k of ['w','h'])q('[data-c'+k+']').onchange=e=>{
+      stopCompare();if(!rect)centerCrop();
+      const {width:W,height:H}=cropSize(),t=cropAspect(),v=Math.round(+e.target.value);
+      if(v<2){dimensions();return;}
+      let w=k==='w'?Math.min(v,W):rect.w,h=k==='h'?Math.min(v,H):rect.h;
+      if(t){w=Math.min(W,H*t,k==='w'?w:h*t);h=w/t;}
+      rect={x:clamp(rect.x+(rect.w-w)/2,0,W-w),y:clamp(rect.y+(rect.h-h)/2,0,H-h),w,h};
+      dimensions();updateButtons();schedule();
+    };
+    function edgeAt(p){
+      if(!rect)return '';
+      const {x,y,w,h}=rect,d=12*unit;
+      if(p.x<x-d||p.x>x+w+d||p.y<y-d||p.y>y+h+d)return '';
+      const dx=Math.min(w*.3,d),dy=Math.min(h*.3,d);
+      return (Math.abs(p.y-y)<=dy?'n':Math.abs(p.y-y-h)<=dy?'s':'')+
+        (Math.abs(p.x-x)<=dx?'w':Math.abs(p.x-x-w)<=dx?'e':'');
     }
     function cropDrag(p){
       if(!rect)return {type:'crop',start:p};
-      const pts=corners(rect),i=pts.findIndex(v=>Math.hypot(v.x-p.x,v.y-p.y)<=12*unit);
-      if(i>=0)return {type:'crop',start:pts[3-i]};
+      const edge=edgeAt(p);
+      if(edge)return {type:'crop',start:p,edge};
       if(inside(p,rect))return {type:'moveCrop',start:p,x:rect.x,y:rect.y};
       return {type:'crop',start:p};
     }
     function changeCrop(p){
-      const a=drag.start,img=state().base;
+      const a=drag.start,img=cropSize();
       if(drag.type==='moveCrop'){
         rect.x=clamp(drag.x+p.x-a.x,0,img.width-rect.w);rect.y=clamp(drag.y+p.y-a.y,0,img.height-rect.h);
+      }else if(drag.edge){
+        const r=drag.old,e=drag.edge,t=cropAspect(),W=img.width,H=img.height;
+        const i=e.includes('w')?-1:e.includes('e')?1:0,j=e.includes('n')?-1:e.includes('s')?1:0;
+        const x=r.x+r.w*(1-i)/2,y=r.y+r.h*(1-j)/2;
+        const maxW=i<0?x:i?W-x:2*Math.min(x,W-x),maxH=j<0?y:j?H-y:2*Math.min(y,H-y);
+        let w=clamp(r.w+i*(p.x-a.x),2,maxW),h=clamp(r.h+j*(p.y-a.y),2,maxH);
+        if(t){
+          w=Math.min(maxW,maxH*t,Math.max(2,2*t,!i?h*t:!j?w:(w+h*t)/2));h=w/t;
+        }
+        rect={x:x-w*(1-i)/2,y:y-h*(1-j)/2,w,h};
       }else{
-        const ratio=+q('[data-ratio]').value;
+        const ratio=cropAspect();
         let w=Math.abs(p.x-a.x),h=Math.abs(p.y-a.y);
         if(ratio){w=Math.min(w,h*ratio);h=w/ratio;}
         rect={x:p.x<a.x?a.x-w:a.x,y:p.y<a.y?a.y-h:a.y,w,h};
       }
       dimensions();schedule();
     }
-    q('[data-ratio]').onchange=()=>{stopCompare();centerCrop();dimensions();updateButtons();schedule();};
+    q('[data-ratio]').onchange=()=>{stopCompare();custom=0;centerCrop();dimensions();updateButtons();schedule();};
     q('[data-crop]').onclick=()=>{stopCompare();rect=null;panning=false;dimensions();updateButtons();schedule();status('在图上拖动选择裁剪范围。');};
-    q('[data-cancel-crop]').onclick=()=>choose('idle');
+    q('[data-cancel-crop]').onclick=()=>{choose('idle');status('已取消裁剪。');};
     q('[data-apply-crop]').onclick=()=>{
       if(!rect||rect.w<2||rect.h<2)return;
-      const w=Math.round(rect.w),h=Math.round(rect.h),x=clamp(Math.round(rect.x),0,state().base.width-w),y=clamp(Math.round(rect.y),0,state().base.height-h);
-      transform(w,h,[1,0,0,1,-x,-y],'已裁剪。');
+      stopCompare();
+      const w=Math.round(rect.w),h=Math.round(rect.h),m=cropMatrix();
+      m[4]-=Math.round(rect.x);m[5]-=Math.round(rect.y);
+      choose('idle');transform(w,h,m,'已应用裁剪与旋转，可撤销。');
     };
     const text=q('[data-text]'),size=q('[data-size]'),opacity=q('[data-opacity]'),layers=q('[data-layers]');
     function textFields(){
@@ -509,7 +607,7 @@
 
     // One pointer owner per gesture, including touch. Capture loss must never apply an unwanted edit.
     function point(e){
-      const b=cv.getBoundingClientRect(),c=state().base;
+      const b=cv.getBoundingClientRect(),c=currentPhoto();
       return {x:clamp((e.clientX-b.left)/b.width*c.width,0,c.width),y:clamp((e.clientY-b.top)/b.height*c.height,0,c.height)};
     }
     function pointerDown(e){
@@ -530,7 +628,12 @@
     }
     function pointerMove(e){
       if(!state()||busy||e.isPrimary===false)return;
-      if(!drag){if(tool==='erase'&&!compare&&!panning&&e.pointerType!=='touch')erase.move(point(e));return;}
+      if(!drag){
+        if(tool==='crop'&&!compare&&!panning){
+          const p=point(e),edge=edgeAt(p);
+          cv.style.cursor=edge?edge+'-resize':rect&&inside(p,rect)?'move':'crosshair';
+        }
+        if(tool==='erase'&&!compare&&!panning&&e.pointerType!=='touch')erase.move(point(e));return;}
       if(e.pointerId!==drag.id)return;
       e.preventDefault();const p=point(e);
       if(drag.type==='erase')erase.move(p);
@@ -583,7 +686,7 @@
     }
     async function exportImages(all){
       if(locked()||!state()||pending())return;
-      if(tool==='crop'&&rect){status('请先应用或取消裁剪，再导出。');return;}
+      if(tool==='crop'){status('请先应用或取消裁剪，再导出。');return;}
       finishEdit();stopCompare();setBusy(true);
       try{
         const fmt=q('[data-format]').value,type='image/'+fmt,files=[],used=new Set(),targets=all?items:[current()];
