@@ -15,8 +15,12 @@
   ];
   function mount(host){
     host.className='route-page ship-page';
-    host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际直邮运费试算</h1><p>使用本地报价表比较递四方、燕文和云途的渠道费用。</p></div><b>报价表模式</b></header>
+    host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际直邮运费试算</h1><p>导入报价后，填写目的地、货物类型、重量和尺寸，系统会自动更新费用。</p></div><b>报价表模式</b></header>
     <section class="ship-panel"><div class="ship-head"><div><h2>渠道报价表</h2><p>导入自己的物流报价，或手动维护。报价仅在当前浏览器处理。</p></div><div class="ship-actions"><button data-template>下载报价模板</button><button data-import>导入 Excel / CSV</button><input type="file" accept=".xlsx,.xls,.csv" data-file hidden></div></div>
+    <div class="ship-import-assist"><strong>智能识别报价表</strong><p>上传物流商 Excel / CSV，自动识别常见中文列名与多张工作表。缺少的物流商、国家和货物类型使用下方选择的默认值。</p>
+    <div class="ship-fields"><label>默认物流商<select data-default-provider>${options(E.providers)}</select></label><label>默认目的地<select data-default-country><option value="">不指定</option>${options(E.countries,c=>countryName(c)+' · '+c)}<option value="EU">欧盟</option></select></label><label>默认货物类型<select data-default-cargo>${options(E.cargo)}</select></label></div>
+    <div class="ship-fields"><label>公开报价文件链接<input type="url" data-rate-url placeholder="https://…/rates.xlsx"></label></div><p>支持允许跨域读取的公开 Excel / CSV 直链，需手动刷新。官方试算网页不能直接当作报价文件。</p><div class="ship-actions"><button data-load-url>读取链接</button><button data-smart-import>选择原始报价表</button><input type="file" data-smart-file accept=".xlsx,.xls,.csv" hidden></div>
+    <div data-preview hidden><p data-preview-note role="status"></p><div class="ship-table"><table><thead><tr><th>物流商</th><th>渠道</th><th>国家</th><th>货物</th><th>计费方式</th><th>每公斤费 ¥</th></tr></thead><tbody data-preview-rows></tbody></table></div><div class="ship-actions"><label><input type="checkbox" data-confirm-units> 已核对人民币、克及每公斤费和附加费</label><button class="ship-primary" data-confirm-import disabled>确认导入</button><button data-cancel-import>取消</button></div></div></div>
     <div class="ship-actions"><label class="ship-import-mode">导入方式 <select data-import-mode><option value="append">追加到当前报价</option><option value="replace">替换当前报价</option></select></label><button data-add>新增渠道</button><button data-demo>载入演示（替换当前表）</button><button data-save>保存到此浏览器</button><button data-forget>清除已保存报价</button><button data-rate-export>导出报价表</button></div>
     <p class="ship-note" data-rate-status role="status"></p><div class="ship-table"><table><thead><tr><th>物流商 / 渠道</th><th>目的地</th><th>货物</th><th>重量档</th><th>计费方式</th><th>操作</th></tr></thead><tbody data-rates></tbody></table></div>
     <p class="ship-note">报价单位统一为人民币。保存为当前浏览器本地数据，同一浏览器用户可读取。公开网站不会自动获取物流商实时价格。</p>
@@ -31,13 +35,13 @@
     <label>长（cm）<input type="number" min="0" step=".1" data-length value="20"></label>
     <label>宽（cm）<input type="number" min="0" step=".1" data-width value="15"></label>
     <label>高（cm）<input type="number" min="0" step=".1" data-height value="8"></label></div>
-    <div class="ship-actions"><button class="ship-primary" data-quote>计算渠道运费</button></div></section>
+    <div class="ship-actions"><button class="ship-primary" data-quote>重新计算运费</button></div></section>
     <section class="ship-panel"><div class="ship-head"><div><h2>试算结果</h2><p data-result-note role="status">请先导入报价表并填写包裹信息。</p></div><button data-result-export disabled>导出结果</button></div><div class="ship-table"><table><thead><tr><th>物流商 / 渠道</th><th>计费重</th><th>基础运费</th><th>附加费</th><th>单件合计</th><th>总计</th><th>时效</th></tr></thead><tbody data-results></tbody></table></div></section>
     <section class="ship-panel"><div class="ship-head"><div><h2>批量试算</h2><p>使用批量模板填写包裹，导入后逐件比较并导出所有可匹配渠道。</p></div><div class="ship-actions"><button data-batch-template>下载批量模板</button><button data-batch>导入批量包裹</button><input type="file" accept=".xlsx,.xls,.csv" data-batch-file hidden><button data-batch-export disabled>导出批量结果</button></div></div><p class="ship-note" data-batch-note role="status">批量试算使用当前渠道报价表。</p></section>
     <section class="ship-panel ship-notes"><h2>计费说明</h2><p>按实重、体积重和最低计费重取最大值，再按渠道进位。体积重（kg）= 长 × 宽 × 高（cm）÷ 体积重除数。除数填 0 表示不计体积重。</p><p>档位采用下限不含、上限包含，空上限表示不限。按公斤费 = 计费重 × 每公斤费。首续重 = 首重费 + 超出首重部分按进位进整后的续重费。最低运费先于燃油费计算，固定及其他附加费按件加收。</p><p>欧盟需选择具体国家。EU 报价档可匹配欧盟成员国，国家专属档与 EU 档同时匹配时会提示冲突。税费、偏远费、旺季费等仅在报价表已填写时计入。带电及敏感货需核对物流商实际收寄规则。</p>
     <div class="ship-actions"><a href="https://open.4px.com/" target="_blank" rel="noopener">递四方开放平台 ↗</a><a href="https://opendocs.yw56.com.cn/webfile/portal/" target="_blank" rel="noopener">燕文开放平台 ↗</a><a href="https://www.yunexpress.cn/resource/shipping-calculator" target="_blank" rel="noopener">云途官方试算 ↗</a></div></section>`;
     const q=s=>host.querySelector(s);
-    let rates=[],results=[],batch=[],editing=-1,demo=false,seq=0;
+    let rates=[],results=[],batch=[],editing=-1,demo=false,seq=0,quoteTimer;
     const status=s=>q('[data-rate-status]').textContent=s;
     try{const saved=JSON.parse(localStorage.getItem(storage)||'[]');if(Array.isArray(saved)){rates=saved.map(E.validate);if(rates.length)status('已载入此浏览器保存的报价。');}}catch(_){status('本地保存的报价无法读取，请重新导入。');}
     const dest=c=>c==='EU'?'欧盟':c==='*'?'全部支持国家':countryName(c);
@@ -49,6 +53,8 @@
       q('[data-rate-export]').disabled=!rates.length;
     }
     function invalidate(){
+      clearTimeout(quoteTimer);
+      if(rates.length)quoteTimer=setTimeout(()=>q('[data-quote]').click(),250);
       results=[];batch=[];q('[data-result-export]').disabled=true;q('[data-batch-export]').disabled=true;
       empty(q('[data-results]'),7,'等待试算');q('[data-result-note]').textContent='报价或包裹信息变更后，请重新计算。';q('[data-batch-note]').textContent='批量试算使用当前渠道报价表。';
     }
@@ -110,6 +116,55 @@
       if(ws['!ref']){const r=XLSX.utils.decode_range(ws['!ref']);if(r.e.r-r.s.r>20000||r.e.c-r.s.c>100)throw Error('请将表格拆分到 20,000 行、100 列以内。');}
       return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:false});
     }
+    let pendingImport=null;
+    q('[data-smart-import]').onclick=()=>q('[data-smart-file]').click();
+    q('[data-cancel-import]').onclick=()=>{pendingImport=null;q('[data-preview]').hidden=true;};
+    q('[data-smart-file]').onchange=e=>{
+      const file=e.target.files[0];e.target.value='';if(file)processSmartFile(file);
+    };
+    q('[data-load-url]').onclick=async()=>{
+      const button=q('[data-load-url]');let url;
+      try{
+        url=new URL(q('[data-rate-url]').value.trim());
+        if(url.protocol!=='https:'||url.username||url.password||!/\.(xlsx?|csv)$/i.test(url.pathname))throw Error('请输入 HTTPS 的 Excel / CSV 文件直链。');
+        button.disabled=true;status('正在读取公开报价文件…');
+        const response=await fetch(url.href,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+        if(!response.ok)throw Error('文件请求失败：HTTP '+response.status);
+        if(Number(response.headers.get('content-length'))>20*1024*1024)throw Error('文件超过 20 MB。');
+        const blob=await response.blob();if(blob.size>20*1024*1024)throw Error('文件超过 20 MB。');
+        await processSmartFile(new File([blob],url.pathname.split('/').pop()));
+      }catch(err){status('链接读取失败：'+(err instanceof TypeError?'网站可能禁止跨域读取，请下载后上传。':err.message));}
+      finally{button.disabled=false;}
+    };
+    async function processSmartFile(file){
+      const id=++seq;
+      pendingImport=null;q('[data-preview]').hidden=true;
+      q('[data-confirm-units]').checked=false;q('[data-confirm-import]').disabled=true;
+      try{
+        status('正在识别报价表…');
+        const book=await readFile(file);
+        const sheets=book.SheetNames.map(name=>{
+          const ws=book.Sheets[name];if(ws['!ref']){const r=XLSX.utils.decode_range(ws['!ref']);if(r.e.r-r.s.r>20000||r.e.c-r.s.c>100)throw Error('请拆分过大的工作表。');}
+          return {name,rows:XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:false})};
+        });
+        const parsed=window.ShippingRateImport.parse(sheets,{provider:q('[data-default-provider]').value,country:q('[data-default-country]').value,cargo:q('[data-default-cargo]').value},E);
+        if(id!==seq)return;
+        if(!parsed.recognized)throw Error('未识别到渠道名称和每公斤费列。请将原表列名改为标准模板列名。');
+        if(!parsed.rows.length)throw Error(parsed.errors.slice(0,3).join('；')||'未发现有效报价行。');
+        pendingImport=parsed;
+        q('[data-preview-note]').textContent='识别到 '+parsed.rows.length+' 条有效报价，'+parsed.errors.length+' 条问题。'+(parsed.errors.length?parsed.errors.slice(0,3).join('；')+'。':'')+' 仅预览前 10 条，请核对人民币币种、重量单位及附加费。';
+        q('[data-preview-rows]').innerHTML=parsed.rows.slice(0,10).map(r=>'<tr>'+[r.provider,r.channel,r.country,r.cargo,r.mode,r.perKg].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('');
+        q('[data-preview]').hidden=false;status('识别完成，请核对预览。');
+      }catch(err){if(id===seq)status('识别失败：'+err.message);}
+    }
+    q('[data-confirm-units]').onchange=e=>q('[data-confirm-import]').disabled=!e.target.checked;
+    q('[data-confirm-import]').onclick=()=>{
+      if(!pendingImport||!q('[data-confirm-units]').checked)return;
+      const replace=demo||q('[data-import-mode]').value==='replace';
+      rates=replace?pendingImport.rows:rates.concat(pendingImport.rows);
+      const count=pendingImport.rows.length;pendingImport=null;demo=false;
+      q('[data-preview]').hidden=true;drawRates();invalidate();status('已导入 '+count+' 条报价。请核对后试算，或保存到此浏览器。');
+    };
     q('[data-import]').onclick=()=>q('[data-file]').click();
     q('[data-file]').onchange=async e=>{
       const file=e.target.files[0],id=++seq;e.target.value='';if(!file)return;
