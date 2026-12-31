@@ -76,7 +76,7 @@
     host.className='route-page photo-editor';
     host.innerHTML=`<header class="photo-header"><div><h1>跨境图片工作台</h1><p>本地编辑 · 图片不会上传到本站服务器</p></div><a href="https://www.yiketu.com/photo.html" target="_blank" rel="noopener noreferrer">易可图高级工具 ↗</a></header>
     <div class="photo-toolbar">
-      <button data-pick class="photo-primary">＋ 添加图片</button><input type="file" data-files accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
+      <button data-focus aria-pressed="false">⛶ 大图编辑</button><button data-pick class="photo-primary">＋ 添加图片</button><input type="file" data-files accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
       <button data-undo title="Ctrl / ⌘ Z">撤销</button><button data-redo title="Ctrl / ⌘ Shift Z">重做</button><button data-reset>恢复原图</button>
       <span class="photo-spacer"></span><select data-format aria-label="导出格式"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select>
       <button data-export class="photo-primary">导出当前图</button><button data-zip>全部导出 ZIP</button>
@@ -89,11 +89,11 @@
         <div data-panel="idle"><h2>编辑工具</h2><p>选好图片后，点选工具开始编辑。拖动文字或水印可调整位置。</p><button data-sample>用示例图试试消除笔</button></div>
         <div data-panel="erase" hidden>${window.PhotoInpaint?.markup||''}</div>
         <div data-panel="crop" hidden>
-          <label class="photo-field">裁剪比例<select data-ratio><option value="0">自由裁剪</option><option value="original">原比例</option><option value="0.5625">竖图 9 ∶ 16</option><option value="0.66666667">竖图 2 ∶ 3</option><option value="1.5">横图 3 ∶ 2</option><option value="1">方形 1 ∶ 1</option><option value="0.75">竖图 3 ∶ 4</option><option value="0.8">竖图 4 ∶ 5</option><option value="1.33333333">横图 4 ∶ 3</option><option value="1.77777778">横图 16 ∶ 9</option></select></label>
+          <label class="photo-field">裁剪比例<select data-ratio><option value="0">自由裁剪</option><option value="custom" disabled>自定义锁定比例</option><option value="original">原比例</option><option value="0.5625">竖图 9 ∶ 16</option><option value="0.66666667">竖图 2 ∶ 3</option><option value="1.5">横图 3 ∶ 2</option><option value="1">方形 1 ∶ 1</option><option value="0.75">竖图 3 ∶ 4</option><option value="0.8">竖图 4 ∶ 5</option><option value="1.33333333">横图 4 ∶ 3</option><option value="1.77777778">横图 16 ∶ 9</option></select></label>
           <div class="photo-fields crop-size"><label>宽 · px<input data-cw type="number" min="2" step="1"></label>
           <button data-lock-ratio aria-label="锁定宽高比" title="锁定当前宽高比" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></button>
           <label>高 · px<input data-ch type="number" min="2" step="1"></label></div>
-          <div class="photo-buttons"><button data-rotate-left>↶ 左转 90°</button><button data-rotate>↷ 右转 90°</button><button data-flip>↔ 水平翻转</button><button data-flip-y>↕ 垂直翻转</button></div>
+          <small data-size-note></small><div class="photo-buttons"><button data-rotate-left>↶ 左转 90°</button><button data-rotate>↷ 右转 90°</button><button data-flip>↔ 水平翻转</button><button data-flip-y>↕ 垂直翻转</button></div>
           <label class="crop-angle">校正角度 °<input type="number" min="-45" max="45" step="0.1" data-angle value="0"><button type="button" data-zero>归零</button></label>
           <div class="photo-buttons"><button data-crop>重新框选</button><button data-cancel-crop>取消</button></div>
           <button data-apply-crop class="photo-primary">应用裁剪</button>
@@ -248,7 +248,7 @@
     function refresh(){
       updateButtons();syncFields();layout();schedule(true);dimensions();
     }
-    function dimensions(){
+    function dimensions(editing){
       if(!state())return;
       const c=currentPhoto(),r=rect&&!compare?rect:null;
       q('[data-ruler]').hidden=tool!=='crop'||compare;
@@ -256,9 +256,13 @@
         for(const k of ['w','h']){
           const input=q('[data-c'+k+']');
           input.max=k==='w'?c.width:c.height;
-          input.value=r?Math.round(r[k]):'';
+          if(input!==editing)input.value=r?Math.round(r[k]):'';
         }
         const lock=q('[data-lock-ratio]');
+        const t=cropAspect();
+        lock.title=t?'解锁，独立调整宽高':'锁定当前宽高比';
+        lock.setAttribute('aria-label',lock.title);
+        q('[data-size-note]').textContent=(t?'已锁定 · 修改一边，另一边同步':'未锁定 · 宽高可分别输入')+'（最大 '+Math.round(t?Math.min(c.width,c.height*t):c.width)+' × '+Math.round(t?Math.min(c.height,c.width/t):c.height)+'）';
         lock.setAttribute('aria-pressed',String(!!cropAspect()));
         lock.querySelector('path').setAttribute('d','M7 10V7a5 5 0 0 1 10 0'+(cropAspect()?'v3':''));
       }
@@ -288,7 +292,17 @@
       if(erase?.pending()){status('选区尚未处理，请先补绘或清空选区。');return true;}
       return false;
     }
+    function focusEditor(on){
+      host.classList.toggle('photo-focus',on);
+      const b=q('[data-focus]');
+      b.textContent=on?'↙ 返回工作台':'⛶ 大图编辑';
+      b.setAttribute('aria-pressed',String(on));
+      if(on)host.scrollTop=0;
+      layout();
+    }
+    q('[data-focus]').onclick=()=>focusEditor(!host.classList.contains('photo-focus'));
     function switchImage(index){
+      if(index<0)focusEditor(false);
       finishEdit();active=index;selected=-1;rect=null;erase?.clear();resetView();
       items.forEach((it,i)=>it.btn.setAttribute('aria-pressed',String(i===active)));
       choose(index<0?'idle':tool);refresh();
@@ -311,7 +325,7 @@
           finally{URL.revokeObjectURL(url);}
         }
       }finally{setBusy(false);}
-      if(items.length>start)switchImage(start);
+      if(items.length>start){switchImage(start);focusEditor(true);}
       status('已载入 '+items.length+' 张。'+(errors?'跳过 '+errors+' 张，限 12 张，每张 ≤ 1600 万像素、最长边 8192 px。':'选择工具开始处理。'));
     }
     const fileInput=q('[data-files]');
@@ -334,7 +348,7 @@
       for(const [cx,cy,r] of [[236,407,9],[265,413,7],[295,406,8],[963,550,10]]){
         x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill();
       }
-      addItem({name:'消除笔练习.png'},base);switchImage(0);choose('erase');
+      addItem({name:'消除笔练习.png'},base);switchImage(0);focusEditor(true);choose('erase');
       status('试着涂掉瓶子左边的三个小点，松手后点击「对比原图」查看。');
     };
     q('[data-pick]').onclick=q('[data-empty]').onclick=()=>{if(!locked()&&!pending())fileInput.click();};
@@ -490,19 +504,36 @@
     }
     q('[data-lock-ratio]').onclick=()=>{
       stopCompare();if(!rect||rect.h<2||rect.w<2)centerCrop();
-      custom=cropAspect()?0:rect.w/rect.h;q('[data-ratio]').value='0';
+      custom=cropAspect()?0:rect.w/rect.h;q('[data-ratio]').value=custom?'custom':'0';
       dimensions();updateButtons();schedule();
       status(custom?'已锁定当前宽高比。':'可独立调整宽高。');
     };
-    for(const k of ['w','h'])q('[data-c'+k+']').onchange=e=>{
-      stopCompare();if(!rect)centerCrop();
-      const {width:W,height:H}=cropSize(),t=cropAspect(),v=Math.round(+e.target.value);
-      if(v<2){dimensions();return;}
-      let w=k==='w'?Math.min(v,W):rect.w,h=k==='h'?Math.min(v,H):rect.h;
-      if(t){w=Math.min(W,H*t,k==='w'?w:h*t);h=w/t;}
-      rect={x:clamp(rect.x+(rect.w-w)/2,0,W-w),y:clamp(rect.y+(rect.h-h)/2,0,H-h),w,h};
-      dimensions();updateButtons();schedule();
-    };
+    for(const k of ['w','h']){
+      const field=q('[data-c'+k+']');
+      field.onfocus=()=>field.select?.();
+      field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur();}};
+      function editCrop(final){
+        const raw=field.value,v=Math.round(+raw);
+        if(!Number.isFinite(v)||v<2){
+          if(final){dimensions();status('裁剪尺寸至少为 2 像素。');}
+          return;
+        }
+        stopCompare();if(!rect)centerCrop();
+        const {width:W,height:H}=cropSize(),t=cropAspect();
+        let w=k==='w'?Math.min(v,W):rect.w,h=k==='h'?Math.min(v,H):rect.h;
+        if(t){w=Math.min(W,H*t,Math.max(2,2*t,k==='w'?w:h*t));h=w/t;}
+        // Keep the centre stable even while the user replaces a number digit by digit.
+        const x=clamp(rect.x+(rect.w-w)/2,0,W-w),y=clamp(rect.y+(rect.h-h)/2,0,H-h);
+        rect={x,y,w,h};
+        dimensions(field);updateButtons();schedule();
+        const limited=Math.round(rect[k])!==v;
+        if(final)field.value=Math.round(rect[k]);
+        status(limited?'已按可裁剪范围限制。放大像素请用「改尺寸」。':'拖动框内可移动选区，点击「应用裁剪」保存。');
+      }
+      field.oninput=()=>editCrop(false);
+      field.onchange=()=>editCrop(true);
+      field.onblur=()=>{if(tool==='crop'&&state())dimensions();};
+    }
     function edgeAt(p){
       if(!rect)return '';
       const {x,y,w,h}=rect,d=12*unit;
@@ -670,7 +701,7 @@
         if(drag){cancelGesture();return;}
         if(compare||panning){stopCompare();panning=false;updateButtons();return;}
         if(erase?.pending()){erase.clear();updateButtons();return;}
-        choose('idle');return;
+        if(tool==='idle')focusEditor(false);else choose('idle');return;
       }
       if(drag)return;
       if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();historyStep(e.shiftKey||e.key.toLowerCase()==='y');return;}
@@ -713,7 +744,7 @@
     q('[data-export]').onclick=()=>exportImages(false);q('[data-zip]').onclick=()=>exportImages(true);
     document.addEventListener('keydown',keydown);document.addEventListener('paste',paste);
     function dispose(){
-      if(disposed)return;disposed=true;observer.disconnect();erase?.dispose();
+      if(disposed)return;host.classList.remove("photo-focus");disposed=true;observer.disconnect();erase?.dispose();
       document.removeEventListener('keydown',keydown);document.removeEventListener('paste',paste);
       window.removeEventListener('hashchange',dispose);cancelAnimationFrame(frame);
     }
