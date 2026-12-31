@@ -135,3 +135,20 @@ body{background:var(--paper);color:var(--ink)}
   body.sidebar-collapsed .workbench-brand>div:not(.brand-mark){display:block}
   body.sidebar-collapsed .workbench-brand{justify-content:flex-start;padding:16px 18px}
 }
+/* Keep time zones available without pushing the tools below the fold. */
+.dashboard-page .market-calendar{margin:14px 0 8px;border-radius:11px;box-shadow:none}
+.dashboard-page .mc-world{padding:9px 12px;background:#fff;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dashboard-page .mc-heading{margin:0;gap:8px}
+.dashboard-page .mc-heading h2{font-size:14px;white-space:nowrap}
+.dashboard-page .mc-live,.dashboard-page .mc-caption,.dashboard-page .mc-date,.dashboard-page .mc-location{display:none}
+.dashboard-page .mc-clocks{flex:1;display:flex;flex-wrap:wrap;border:0;background:transparent;overflow:visible}
+.dashboard-page .mc-clock{flex:1;min-width:82px;padding:2px 9px;gap:2px;border:0;border-left:1px solid #dce4df}
+.dashboard-page .mc-clock time{font-size:17px;letter-spacing:-.02em}
+.dashboard-page .mc-city{font-size:11px}
+.dashboard-page .mc-events{padding:6px 12px;gap:8px;background:#f7f9f7;border-top:1px solid #e0e7e1}
+.dashboard-page .mc-toggle{padding:3px 7px}
+@media(max-width:700px){
+  .dashboard-page .mc-world{display:block}
+  .dashboard-page .mc-heading{margin-bottom:8px}
+  .dashboard-page .mc-clock{min-width:30%;margin-bottom:5px}
+}
