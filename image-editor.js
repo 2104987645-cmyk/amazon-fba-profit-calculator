@@ -424,7 +424,10 @@
       analyses.set(base,info);
       if(document.head&&window.Worker){
         ocrQueue=ocrQueue.then(async()=>{
+          // Let uploads paint and avoid starting OCR for a photo immediately sent to cutout.
+          if(!ocr)await new Promise(resolve=>setTimeout(resolve,1100));
           if(disposed)return;
+          if(tool!=='blocks'||state()?.base!==base){analyses.delete(base);return;}
           clearTimeout(ocrTimer);
           try{
             if(!window.Tesseract){
@@ -437,6 +440,7 @@
             if(disposed)return;
             if(!ocr)ocr=await window.Tesseract.createWorker('eng+chi_sim',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1'});
             if(disposed){ocr.terminate();return;}
+            if(tool!=='blocks'||state()?.base!==base){analyses.delete(base);return;}
             await ocr.setParameters({tessedit_pageseg_mode:'11'});
             const k=Math.min(1.6,Math.max(1,1250/Math.max(base.width,base.height)),2000/Math.max(base.width,base.height)),tmp=canvas(Math.max(1,Math.round(base.width*k)),Math.max(1,Math.round(base.height*k)));
             const tx=tmp.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,tmp.width,tmp.height);tx.drawImage(base,0,0,tmp.width,tmp.height);
@@ -448,7 +452,7 @@
               lines.push({x,y,w:Math.min(base.width,Math.ceil(x1/k)+2)-x,h:Math.min(base.height,Math.ceil(y1/k)+2)-y,type:'文字',label:l.text.trim()});
             }
             // Separate ink from slow lighting changes on product packaging.
-            if(info.boxes.some(b=>b.type==='商品')||!lines.length){
+            if(tool==='blocks'&&state()?.base===base&&(info.boxes.some(b=>b.type==='商品')||!lines.length)){
               const W=tmp.width,H=tmp.height,img=tx.getImageData(0,0,W,H),p=img.data;
               const gray=new Uint8Array(W*H),sum=new Uint32Array((W+1)*(H+1));
               for(let y=0;y<H;y++){
@@ -484,7 +488,7 @@
           }catch{info.note='文字识别暂不可用，可按原样缩放或手动框选。';ocrReady=null;}
           finally{
             if(!disposed&&state()?.base===base&&tool==='blocks'){blockFields();schedule();}
-            if(ocr)ocrTimer=setTimeout(()=>{ocr?.terminate();ocr=null;},45000);
+            if(ocr)ocrTimer=setTimeout(()=>{ocr?.terminate();ocr=null;},tool==='cutout'?100:45000);
           }
         });
       }
@@ -1200,7 +1204,7 @@ function refine(mask,rgba,w,h){
       q('[data-erase-message]').textContent='加载抠图模型…';
       try{
         clearTimeout(cutIdle);
-        worker=cachedCut??=new Worker(new URL('cutout-worker.js?v=13',document.baseURI));
+        worker=cachedCut??=new Worker(new URL('cutout-worker.js?v=14',document.baseURI));
         timer=setTimeout(fail,90000);
         worker.onerror=fail;
         worker.onmessage=({data})=>{

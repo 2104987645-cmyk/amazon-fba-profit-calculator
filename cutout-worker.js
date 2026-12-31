@@ -4,6 +4,7 @@ const url='https://huggingface.co/BritishWerewolf/U-2-Netp/resolve/main/onnx/mod
 let session;
 async function segment(data){
   if(!session){
+  const runtime=fetch(dist+'ort-wasm-simd-threaded.wasm',{cache:'force-cache'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
   importScripts(dist+'ort.wasm.min.js');
   ort.env.wasm.numThreads=1;
   ort.env.wasm.wasmPaths=dist;
@@ -13,6 +14,8 @@ async function segment(data){
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   if(Array.from(hash,v=>v.toString(16).padStart(2,'0')).join('')!=='309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8')throw Error('version');
   postMessage({progress:45});
+  const binary=await runtime;
+  if(binary)ort.env.wasm.wasmBinary=binary;
   session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['wasm']});
   }
   const n=320*320,input=new Float32Array(n*3);
@@ -22,7 +25,8 @@ async function segment(data){
   }
   postMessage({progress:75});
   const outputs=await session.run({[session.inputNames[0]]:new ort.Tensor('float32',input,[1,3,320,320])});
-  const scores=outputs[session.outputNames[0]].data;
+  const scores=outputs[session.outputNames[0]].data.slice();
+  for(const tensor of Object.values(outputs))tensor.dispose();
   let min=Infinity,max=-Infinity;
   for(const v of scores){min=Math.min(min,v);max=Math.max(max,v);}
   if(!(max-min>.1))throw Error('empty');
