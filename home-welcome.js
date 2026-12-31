@@ -27,7 +27,7 @@ function setText(e,s){if(e&&e.textContent!==s)e.textContent=s;}
 function updateClock(){
  const greeting=document.querySelector('#homeGreeting');if(!greeting)return;
  const now=new Date(),word=greetingAt(now);
- setText(greeting,word+'YZG');
+ setText(greeting,word+'，YZG 👋');
  const date=document.querySelector('#homeDate');setText(date,dateFormat.format(now).replace(/日星期/,'日 · 星期').replace(/日 星期/,'日 · 星期'));
  if(date){
   date.dateTime=now.toISOString();
