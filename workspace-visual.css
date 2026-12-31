@@ -327,3 +327,14 @@ body,.workbench-view{background:var(--paper);color:var(--ink)}
 .box-label-page .box-label-head p{color:#695b70}
 .box-label-page .box-label-head a{color:#872451;border-color:#d7acc4;background:#fff8fc}
 .box-label-page .box-label-head a:hover{background:#f8e5ef}
+
+/* Softer navigation surfaces */
+.workbench-sidebar{background:linear-gradient(165deg,#fffbfd 0%,#fcf4f9 65%,#faf6fd 100%);border-right-color:#ebdfeb}
+.workbench-sidebar .workbench-brand{border-bottom-color:#eee2ec}
+.workbench-sidebar .workbench-nav a:hover,.workbench-sidebar .workbench-nav .nav-group-toggle:hover{background:#fbedf5;color:#762b53}
+.workbench-sidebar .workbench-nav a.active,.workbench-sidebar .workbench-nav a.active:hover,.workbench-sidebar .workspace-rail a:hover,.workbench-sidebar .workspace-rail button:hover,.workbench-sidebar .workspace-rail button[aria-expanded=true]{background:#fae2ee;color:#76224d;border-left-color:#cc6799}
+.workbench-sidebar .workbench-nav a .nav-symbol{background:#f7eaf2;color:#865579}
+.workbench-sidebar .workbench-nav a.active .nav-symbol{background:#fff5fa;color:#a8376c}
+.workbench-sidebar .workbench-nav .available-dot{background:#f4eaf6;color:#65446e}
+.workbench-sidebar .workbench-nav a.active .available-dot{background:#f6d5e6;color:#76224d}
+.workbench-sidebar .workbench-nav a.nav-subitem{border-left-color:#ecdbe6}
