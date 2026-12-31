@@ -56,3 +56,8 @@
 .ship-provider strong{font-size:17px}.ship-provider small{font-size:13px;color:#526b59}
 .ship-provider-link{font-size:13px;font-weight:650;margin-top:auto;padding-top:5px}
 @media(max-width:450px){.ship-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ship-provider{padding:11px}}
+
+.ship-embed-frame{margin-top:12px;border:1px solid #cbdccd;border-radius:12px;overflow:hidden;background:#f6f9f3}
+.ship-embed-frame iframe{display:block;width:100%;height:clamp(560px,78vh,1000px);border:0;background:white}
+.ship-embed .ship-actions a{display:inline-block}
+@media(max-width:650px){.ship-embed-frame iframe{height:70vh;min-height:460px}.ship-embed .ship-actions{margin-top:0}}
