@@ -34,6 +34,50 @@ async function loadModel(file){
   report('启动 LaMa',70);
   session=await ort.InferenceSession.create(new Uint8Array(buf),{executionProviders:['wasm']});
 }
+// Fit each RGB channel to a plane outside the mask. Reject even a single
+// incompatible pixel, clipped selections and downscaled source regions.
+function planar(w,h,p,m){
+  if(w*h>300000)return false;
+  let n=0,sx=0,sy=0,xx=0,yy=0,xy=0;
+  const channels=Array.from({length:3},()=>[0,0,0]);
+  for(let i=0;i<m.length;i++){
+    const x=i%w,y=Math.floor(i/w);
+    if(m[i]){
+      if(x<6||y<6||x>=w-6||y>=h-6)return false;
+      continue;
+    }
+    n++;sx+=x;sy+=y;xx+=x*x;yy+=y*y;xy+=x*y;
+    for(let c=0;c<3;c++){
+      const k=channels[c],v=p[i*4+c];
+      k[0]+=v;k[1]+=v*x;k[2]+=v*y;
+    }
+  }
+  if(n<m.length*.45)return false;
+  xx-=sx*sx/n;yy-=sy*sy/n;xy-=sx*sy/n;
+  const det=xx*yy-xy*xy;
+  if(det<=0)return false;
+  for(const k of channels){
+    const a=k[1]-sx*k[0]/n,b=k[2]-sy*k[0]/n;
+    k[1]=(a*yy-b*xy)/det;k[2]=(b*xx-a*xy)/det;
+    k[0]=(k[0]-sx*k[1]-sy*k[2])/n;
+    if(Math.hypot(k[1],k[2])>0.6)return false;
+  }
+  let error=0;
+  for(let i=0;i<m.length;i++)if(!m[i]){
+    for(let c=0;c<3;c++){
+      const k=channels[c],d=p[4*i+c]-k[0]-k[1]*(i%w)-k[2]*Math.floor(i/w);
+      if(Math.abs(d)>1.6)return false;
+      error+=d*d;
+    }
+  }
+  if(error>3*n*.35)return false;
+  for(let i=0;i<m.length;i++)if(m[i]){
+    for(let c=0;c<3;c++){
+      const k=channels[c];p[4*i+c]=k[0]+k[1]*(i%w)+k[2]*Math.floor(i/w);
+    }
+  }
+  return true;
+}
 async function repair(data){
   const {width:w,height:h}=data,p=new Uint8ClampedArray(data.pixels),m=new Uint8Array(data.mask);
   let count=0;
@@ -41,6 +85,9 @@ async function repair(data){
     count+=m[i];if(p[4*i+3]!==255)throw Error('透明区域请用普通补绘');
   }
   if(!count||count>w*h*.85)throw Error('请调整选区大小');
+  if(data.fast&&planar(w,h,p,m)){
+    self.postMessage({progress:100,method:'平滑背景快速修复',pixels:p.buffer},[p.buffer]);return;
+  }
   if(!session)await loadModel(data.file);
   const N=512,L=N*N,image=new Float32Array(3*L),mask=new Float32Array(L);
   const scale=N/Math.max(w,h),dx=(N-w*scale)/2,dy=(N-h*scale)/2;

@@ -10,7 +10,8 @@
     </div>
     <div data-lama-box>
       <label class="photo-check"><input type="checkbox" data-lama>LaMa AI 精修 · 本地运行</label>
-      <small>首次需下载约 208 MB 模型，处理可能需数分钟。建议电脑使用，图片留在本机。</small>
+      <label class="photo-check" data-fast-row hidden><input type="checkbox" data-fast checked>简单背景快速处理</label>
+      <small>简单背景可跳过模型。复杂区域首次加载约 208 MB。关闭快速处理可强制使用 LaMa。关闭松手自动补绘可多笔一起修复。</small>
       <details><summary>模型下载与本地导入</summary>
         <p><a href="https://huggingface.co/Carve/LaMa-ONNX" target="_blank" rel="noopener noreferrer">Carve / LaMa-ONNX</a> · Apache 2.0</p>
         <label>可选用 lama_fp32.onnx<input type="file" accept=".onnx" data-model-file></label>
@@ -133,8 +134,8 @@
     const ai=q('[data-lama]');
     const local=q('[data-model-file]');
     function release(){clearTimeout(expiry);warm?.terminate();warm=null;}
-    local.onchange=()=>{release();ai.checked=!!local.files?.length;};
-    ai.onchange=()=>{if(!ai.checked)release();else api.status('AI 精修已开启，第一次补绘时加载模型。');};
+    local.onchange=()=>{release();ai.checked=!!local.files?.length;ai.onchange();};
+    ai.onchange=()=>{q('[data-fast-row]').hidden=!ai.checked;if(!ai.checked)release();else api.status('AI 精修已开启，按需加载模型。');};
     function end(keep=false){
       if(!job)return;
       if(keep&&job.useAI){
@@ -147,7 +148,7 @@
     function apply(){
       const s=api.state();if(!s||!strokes.length||job||api.locked())return;
       try{
-        const src=s.base,r=region(strokes,src.width,src.height);
+        const started=performance.now(),src=s.base,r=region(strokes,src.width,src.height);
         const {x,y,width,height,sw,sh}=r;
         const small=make(sw,sh),sc=small.getContext('2d',{willReadFrequently:true});
         sc.drawImage(src,x,y,width,height,0,0,sw,sh);
@@ -158,7 +159,7 @@
         if(!m.some(Boolean)){api.status('选区为空，请扩大选区。');return;}
         const useAI=mode==='auto'&&ai.checked;
         if(useAI&&local.files?.[0]&&local.files[0].size!==208044816){api.status('请选择 208 MB 的 lama_fp32.onnx 文件。');return;}
-        const worker=useAI?(warm||new Worker(new URL('lama-worker.js?v=8',document.baseURI).href)):new Worker(workerURL);
+        const worker=useAI?(warm||new Worker(new URL('lama-worker.js?v=9',document.baseURI).href)):new Worker(workerURL);
         if(useAI){warm=null;clearTimeout(expiry);}
         job={worker,useAI,timer:setTimeout(()=>fail('补绘超时，请缩小选区后重试。'),useAI?420000:90000)};
         api.busy(true);bar.hidden=false;progress.value=0;message.textContent='分析背景…';
@@ -178,11 +179,11 @@
             const result=make(src.width,src.height),rc=result.getContext('2d');
             rc.drawImage(src,0,0);rc.globalCompositeOperation='destination-out';rc.drawImage(stencil,x,y);
             rc.globalCompositeOperation='lighter';rc.drawImage(patch,x,y);rc.globalCompositeOperation='source-over';
-            api.save();s.base=result;clear();end(true);api.commit(method+'完成，可撤销。');
+            api.save();s.base=result;clear();end(true);api.commit(method+'完成'+(useAI?' · '+((performance.now()-started)/1000).toFixed(2)+' 秒':'')+'，可撤销。');
           }catch(e){fail('补绘失败，'+e.message);}
         };
         worker.onerror=()=>{if(job?.worker===worker)fail('补绘暂时无法启动，请刷新后再试。');};
-        worker.postMessage({width:sw,height:sh,pixels:pixels.buffer,mask:m.buffer,mode,file:useAI?local.files?.[0]:null},[pixels.buffer,m.buffer]);
+        worker.postMessage({width:sw,height:sh,pixels:pixels.buffer,mask:m.buffer,mode,fast:useAI&&q('[data-fast]').checked&&sw===width&&sh===height,file:useAI?local.files?.[0]:null},[pixels.buffer,m.buffer]);
       }catch(e){fail('补绘失败，'+e.message);}
     }
     applyBtn.onclick=apply;
