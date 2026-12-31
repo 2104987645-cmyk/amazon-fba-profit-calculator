@@ -162,8 +162,18 @@
       <aside class="photo-tools"><div class="photo-tabs" role="group" aria-label="编辑工具">
         ${tools.map(([k,name,d])=>`<button data-tool="${k}" ${k==='erase'?'data-erase-start':''} aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${name}</button>`).join('')}
       </div>
-      <button data-tool="blocks" class="block-open" aria-pressed="false">识别与拆分图层</button>
+      <div class="photo-buttons" style="flex:none"><button data-tool="blocks" class="block-open" aria-pressed="false">识别与拆分图层</button><button data-tool="cutout" class="block-open" aria-pressed="false">AI 抠图</button></div>
       <div class="photo-panels">
+        <div data-panel="cutout" hidden>
+          <b>提取商品主体</b>
+          <p>默认透明底，保留原图尺寸和附加图层。首次使用需下载模型，图片在本机处理。</p>
+          <label class="photo-check"><input type="checkbox" data-white> 换成纯白背景</label>
+          <button class="photo-primary" data-cut>一键抠图</button>
+          <small>细线、透明材质可能漏选。请放大检查边缘，效果不佳可撤销。</small>
+          <hr>
+          <a href="https://www.remove.bg/zh/upload" target="_blank" rel="noopener noreferrer">打开 remove.bg ↗</a>
+          <small>需自行上传到第三方。免费版限个人低分辨率使用，商用需付费。</small>
+        </div>
         <div data-panel="blocks" hidden>
           <p><b style="color:#007cb8">蓝框 · 文字</b>　<b style="color:#b92971">粉框 · 商品候选</b></p>
           <small data-block-note></small>
@@ -686,7 +696,7 @@
       q('[data-ruler]').hidden=tool!=='crop';
       layout();schedule(true);
       q('.photo-panels').scrollTop=0;
-      const hints={blocks:'点选识别框，再选择原样拆分或转为文字。',idle:'选择工具开始。',erase:'在图片上涂抹或框选，自动补绘会在松手后开始。',crop:'拖动边角调整选区，点击应用保存本次裁剪。',resize:'输入宽高或选择长边尺寸。',color:'拖动滑块预览调色效果。',text:'输入文字并添加，或点选画布上的文字。',watermark:'输入水印文字，默认放在右下角。'};
+      const hints={cutout:'选择背景后点击一键抠图。',blocks:'点选识别框，再选择原样拆分或转为文字。',idle:'选择工具开始。',erase:'在图片上涂抹或框选，自动补绘会在松手后开始。',crop:'拖动边角调整选区，点击应用保存本次裁剪。',resize:'输入宽高或选择长边尺寸。',color:'拖动滑块预览调色效果。',text:'输入文字并添加，或点选画布上的文字。',watermark:'输入水印文字，默认放在右下角。'};
       status(hints[tool]);updateButtons();dimensions();schedule();
     }
     for(const b of qa('[data-tool]'))b.onclick=()=>choose(b.dataset.tool===tool?'idle':b.dataset.tool);
@@ -1071,8 +1081,49 @@
     }
     q('[data-export]').onclick=()=>exportImages(false);q('[data-zip]').onclick=()=>exportImages(true);
     document.addEventListener('keydown',keydown);document.addEventListener('paste',paste);
+    let cancelCut=null;
+    q('[data-cut]').onclick=()=>{
+      if(locked()||!state())return;
+      const base=state().base,white=q('[data-white]').checked;
+      const sample=canvas(320,320),ctx=sample.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320);ctx.drawImage(base,0,0,320,320);
+      const pixels=ctx.getImageData(0,0,320,320);
+      const bar=q('[data-erase-progress]'),cancel=q('[data-erase-cancel]'),previous=cancel.onclick;
+      let worker,timer;
+      function finish(msg){
+        clearTimeout(timer);worker?.terminate();cancelCut=null;
+        cancel.onclick=previous;bar.hidden=true;setBusy(false);status(msg);
+      }
+      const fail=()=>finish('抠图未完成，原图已保留。请检查网络后重试。');
+      cancel.onclick=cancelCut=()=>finish('已取消抠图');
+      setBusy(true);bar.hidden=false;bar.querySelector('progress').value=8;
+      q('[data-erase-message]').textContent='加载抠图模型…';
+      try{
+        worker=new Worker(new URL('cutout-worker.js?v=12',document.baseURI));
+        timer=setTimeout(fail,90000);
+        worker.onerror=fail;
+        worker.onmessage=({data})=>{
+          if(data.progress){
+            bar.querySelector('progress').value=data.progress;
+            q('[data-erase-message]').textContent='正在提取主体…';return;
+          }
+          if(!data.mask||disposed||state()?.base!==base)return fail();
+          try{
+            for(let i=0;i<data.mask.length;i++)pixels.data[4*i+3]=data.mask[i];
+            ctx.putImageData(pixels,0,0);
+            const {width:w,height:h}=base,out=canvas(w,h),x=out.getContext('2d');
+            x.drawImage(base,0,0);x.globalCompositeOperation='destination-in';
+            x.imageSmoothingQuality='high';x.drawImage(sample,0,0,w,h);
+            if(white){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,w,h);}
+            save();state().base=out;q('[data-format]').value='png';
+            finish('');commit((white?'白底':'透明底')+'已生成，可撤销或导出 PNG。');
+          }catch{fail();}
+        };
+        worker.postMessage(pixels.data);
+      }catch{fail();}
+    };
     function dispose(){
-      if(disposed)return;host.classList.remove("photo-focus");disposed=true;clearTimeout(ocrTimer);ocr?.terminate();observer.disconnect();erase?.dispose();
+      if(disposed)return;cancelCut?.();host.classList.remove("photo-focus");disposed=true;clearTimeout(ocrTimer);ocr?.terminate();observer.disconnect();erase?.dispose();
       document.removeEventListener('keydown',keydown);document.removeEventListener('paste',paste);
       window.removeEventListener('hashchange',dispose);cancelAnimationFrame(frame);
     }
