@@ -188,3 +188,13 @@ html:has(.photo-editor.photo-focus),body:has(.photo-editor.photo-focus){overflow
   .photo-focus .photo-stage{height:62svh}
   .photo-editor .photo-toolbar [data-focus]{grid-column:1/-1}
 }
+
+.photo-editor .erase-modes,.photo-editor .photo-shapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.photo-editor .erase-modes{grid-template-columns:1fr 1fr 1.2fr;background:#f4eff5;padding:3px;border-radius:10px}
+.photo-editor :is(.erase-modes,.photo-shapes) button{border:0;background:transparent;color:#69586e;padding:6px 0;font-size:13px;min-height:34px;box-shadow:none}
+.photo-editor .erase-modes button[aria-pressed=true]{background:white;color:#962654;box-shadow:0 2px 5px #48192c25}
+.photo-editor .photo-shapes button{display:grid;justify-items:center;gap:6px;padding:9px 0}
+.photo-editor .photo-shapes svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.photo-editor .photo-shapes button:is([aria-pressed=true],:hover){color:#aa3368;background:#ffedf5}
+.photo-editor [data-restore-photo]{background:#f6f3f8;border:0;min-height:40px}
+.photo-editor [data-method-note]{min-height:3.3em}

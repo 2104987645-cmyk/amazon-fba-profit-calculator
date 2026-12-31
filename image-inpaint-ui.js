@@ -3,16 +3,24 @@
   const workerURL = new URL('inpaint-worker.js?v=3', document.baseURI).href;
   const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
   const markup=`
-    <div class="photo-buttons photo-shapes" role="group" aria-label="选区工具">
-      <button data-shape="brush" aria-pressed="true">涂抹</button><button data-shape="rect" aria-pressed="false">矩形</button>
-      <button data-shape="ellipse" aria-pressed="false">椭圆</button><button data-shape="lasso" aria-pressed="false">套索</button>
+    <div class="erase-modes" role="group" aria-label="消除模式">
+      <button data-method="texture" aria-pressed="false">高级版</button>
+      <button data-method="smooth" aria-pressed="false">标准版</button>
+      <button data-method="auto" aria-pressed="true">智能消除</button>
     </div>
-    <label class="photo-range">笔刷直径<output data-erase-size-value>48 px</output><input type="range" min="2" max="400" value="48" data-erase-size></label>
-    <label class="photo-field">背景补绘<select data-erase-mode><option value="auto">自动判断</option><option value="smooth">纯色与渐变</option><option value="texture">纹理背景</option></select></label>
+    <div class="photo-shapes" role="group" aria-label="选区工具">
+      <button data-shape="brush" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12L3 14q-1 2 2 1l15-6q2 0 0 2L9 19q-1 1 1 1h9"/></svg>涂抹</button>
+      <button data-shape="rect" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2 3"/></svg>框选</button>
+      <button data-shape="ellipse" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="2 3"/></svg>圈选</button>
+      <button data-shape="lasso" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 2 5l11 5 8-8-2 16-7 1M6 22c9-2 5-8 2-6s0 5 4 3"/></svg>套索</button>
+    </div>
+    <label class="photo-range" data-brush-settings>笔刷直径<output data-erase-size-value>48 px</output><input type="range" min="2" max="400" value="48" data-erase-size></label>
+    <button data-restore-photo title="恢复当前图片的全部原始内容，可撤销">还原图片</button>
+    <p data-method-note>根据选区周围的颜色和纹理，自动选择补绘方式。</p>
     <label class="photo-check"><input type="checkbox" data-erase-auto checked>松手自动补绘</label>
     <div class="photo-buttons"><button data-erase-back>撤回一笔</button><button data-erase-clear>清空选区</button></div>
     <button class="photo-primary" data-erase-apply>补绘选区</button>
-    <p>涂抹时略盖住目标边缘。关掉自动补绘，可分几笔选完再处理。适合清理小杂物，复杂图案可能留下痕迹。</p>`;
+    <p>选区略盖过杂物边缘。关闭自动补绘后可分多笔处理。还原图片会重置当前图的全部编辑，可撤销。</p>`;
   function path(ctx,stroke){
     const {points,type,size}=stroke;
     const a=points[0],b=points[points.length-1];
@@ -51,6 +59,25 @@
     const size=q('[data-erase-size]'),auto=q('[data-erase-auto]'),applyBtn=q('[data-erase-apply]');
     const bar=q('[data-erase-progress]'),progress=bar.querySelector('progress'),message=q('[data-erase-message]');
     let strokes=[],stroke=null,hover=null,type='brush',job=null;
+    let mode='auto';
+    const notes={
+      texture:'匹配邻近纹理，适合木纹、布料等重复图案，处理稍慢。',
+      smooth:'延续周围颜色和渐变，适合白底商品图和小污点。',
+      auto:'根据选区周围的颜色和纹理，自动选择补绘方式。'
+    };
+    const modes=host.querySelectorAll('[data-method]');
+    for(const button of modes)button.onclick=()=>{
+      if(job||stroke)return;
+      mode=button.dataset.method;
+      for(const b of modes)b.setAttribute('aria-pressed',String(b===button));
+      q('[data-method-note]').textContent=notes[mode];
+    };
+    q('[data-restore-photo]').onclick=()=>{
+      if(job||stroke||api.locked())return;
+      clear();q('[data-reset]').click();
+      if(q('[data-erase-start]').getAttribute('aria-pressed')!=='true')q('[data-erase-start]').click();
+      api.status('已还原当前图片，点击「撤销」可恢复编辑。');
+    };
     function buttons(){
       applyBtn.disabled=q('[data-erase-back]').disabled=q('[data-erase-clear]').disabled=!strokes.length;
     }
@@ -68,7 +95,7 @@
     for(const button of host.querySelectorAll('[data-shape]'))button.onclick=()=>{
       type=button.dataset.shape;
       for(const b of host.querySelectorAll('[data-shape]'))b.setAttribute('aria-pressed',String(b===button));
-      size.disabled=type!=='brush';hover=null;api.overlay();
+      size.disabled=type!=='brush';q('[data-brush-settings]').hidden=size.disabled;hover=null;api.overlay();
     };
     size.oninput=()=>{q('[data-erase-size-value]').textContent=size.value+' px';api.overlay();};
     function start(p){hover=p;stroke={type,size:+size.value,points:[p]};api.overlay();}
@@ -135,7 +162,7 @@
           }catch(e){fail('补绘失败，'+e.message);}
         };
         worker.onerror=()=>{if(job?.worker===worker)fail('补绘暂时无法启动，请刷新后再试。');};
-        worker.postMessage({width:sw,height:sh,pixels:pixels.buffer,mask:m.buffer,mode:q('[data-erase-mode]').value},[pixels.buffer,m.buffer]);
+        worker.postMessage({width:sw,height:sh,pixels:pixels.buffer,mask:m.buffer,mode},[pixels.buffer,m.buffer]);
       }catch(e){fail('补绘失败，'+e.message);}
     }
     applyBtn.onclick=apply;
