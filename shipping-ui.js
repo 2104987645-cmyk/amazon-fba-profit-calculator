@@ -16,6 +16,11 @@
   function mount(host){
     host.className='route-page ship-page';
     host.innerHTML=`<header class="ship-hero"><div><span>运营管理 / SHIPPING ESTIMATOR</span><h1>国际直邮运费试算</h1><p>导入报价后，填写目的地、货物类型、重量和尺寸，系统会自动更新费用。</p></div><b>报价表模式</b></header>
+    <section class="ship-panel ship-official"><div class="ship-head"><div><h2>官方在线试算</h2><p>直接使用物流商的试算页面，填写资料后查看官方结果。</p></div></div>
+    <div class="ship-actions ship-official-tabs" role="group" aria-label="选择官方试算页面"><button type="button" data-official="yun" aria-pressed="false">云途物流</button><button type="button" data-official="px" aria-pressed="false">递四方 4PX</button></div>
+    <div data-official-panel hidden><div class="ship-actions"><a data-official-link target="_blank" rel="noopener noreferrer">在官方网页打开 ↗</a><button type="button" data-official-close>收起页面</button></div>
+    <p class="ship-note">页面由物流商提供。若显示空白、登录失败或提示禁止嵌入，请使用上方官方链接。官方页面与本地试算独立，数据不会自动同步。</p>
+    <div class="ship-official-frame" data-official-frame></div></div></section>
     <section class="ship-panel"><div class="ship-head"><div><h2>渠道报价表</h2><p>导入自己的物流报价，或手动维护。报价仅在当前浏览器处理。</p></div><div class="ship-actions"><button data-template>下载报价模板</button><button data-import>导入 Excel / CSV</button><input type="file" accept=".xlsx,.xls,.csv" data-file hidden></div></div>
     <div class="ship-import-assist"><strong>智能识别报价表</strong><p>上传物流商 Excel / CSV，自动识别常见中文列名与多张工作表。缺少的物流商、国家和货物类型使用下方选择的默认值。</p>
     <div class="ship-fields"><label>默认物流商<select data-default-provider>${options(E.providers)}</select></label><label>默认目的地<select data-default-country><option value="">不指定</option>${options(E.countries,c=>countryName(c)+' · '+c)}<option value="EU">欧盟</option></select></label><label>默认货物类型<select data-default-cargo>${options(E.cargo)}</select></label></div>
@@ -41,6 +46,28 @@
     <section class="ship-panel ship-notes"><h2>计费说明</h2><p>按实重、体积重和最低计费重取最大值，再按渠道进位。体积重（kg）= 长 × 宽 × 高（cm）÷ 体积重除数。除数填 0 表示不计体积重。</p><p>档位采用下限不含、上限包含，空上限表示不限。按公斤费 = 计费重 × 每公斤费。首续重 = 首重费 + 超出首重部分按进位进整后的续重费。最低运费先于燃油费计算，固定及其他附加费按件加收。</p><p>欧盟需选择具体国家。EU 报价档可匹配欧盟成员国，国家专属档与 EU 档同时匹配时会提示冲突。税费、偏远费、旺季费等仅在报价表已填写时计入。带电及敏感货需核对物流商实际收寄规则。</p>
     <div class="ship-actions"><a href="https://open.4px.com/" target="_blank" rel="noopener">递四方开放平台 ↗</a><a href="https://opendocs.yw56.com.cn/webfile/portal/" target="_blank" rel="noopener">燕文开放平台 ↗</a><a href="https://www.yunexpress.cn/resource/shipping-calculator" target="_blank" rel="noopener">云途官方试算 ↗</a></div></section>`;
     const q=s=>host.querySelector(s);
+    const official={
+      yun:{name:'云途物流价格试算',url:'https://www.yunexpress.cn/resource/shipping-calculator'},
+      px:{name:'4PX 线路运费查询平台',url:'https://sc.4px.com/'}
+    };
+    let activeOfficial='';
+    function closeOfficial(){
+      activeOfficial='';q('[data-official-panel]').hidden=true;
+      q('[data-official-frame]').replaceChildren();
+      host.querySelectorAll('[data-official]').forEach(b=>b.setAttribute('aria-pressed','false'));
+    }
+    host.querySelectorAll('[data-official]').forEach(button=>button.onclick=()=>{
+      const key=button.dataset.official;if(key===activeOfficial){closeOfficial();return;}
+      const item=official[key];if(!item)return;
+      closeOfficial();activeOfficial=key;button.setAttribute('aria-pressed','true');
+      const link=q('[data-official-link]');link.href=item.url;
+      const frame=document.createElement('iframe');frame.title=item.name;
+      frame.referrerPolicy='strict-origin-when-cross-origin';
+      frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads');
+      frame.src=item.url;q('[data-official-frame]').append(frame);
+      q('[data-official-panel]').hidden=false;
+    });
+    q('[data-official-close]').onclick=closeOfficial;
     let rates=[],results=[],batch=[],editing=-1,demo=false,seq=0,quoteTimer;
     const status=s=>q('[data-rate-status]').textContent=s;
     try{const saved=JSON.parse(localStorage.getItem(storage)||'[]');if(Array.isArray(saved)){rates=saved.map(E.validate);if(rates.length)status('已载入此浏览器保存的报价。');}}catch(_){status('本地保存的报价无法读取，请重新导入。');}
