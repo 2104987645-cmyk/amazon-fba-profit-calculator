@@ -96,7 +96,7 @@
     </aside>
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
     <section class="workbench-content">
-      <header class="workbench-topbar"><button id="menuButton" class="menu-button" aria-label="打开导航" aria-expanded="false"><span aria-hidden="true">☰</span><span class="menu-button-text">导航</span></button><div><strong id="routeTitle">工作台</strong><span id="routeContext">原子果 · 跨境电商工作台</span></div></header>
+      <header class="workbench-topbar"><button id="menuButton" class="menu-button" aria-label="打开导航" aria-expanded="false"><svg class="menu-panel-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="panel-chevron" d="m15 9-3 3 3 3"/></svg></button><div><strong id="routeTitle">工作台</strong><span id="routeContext">原子果 · 跨境电商工作台</span></div></header>
       <main id="workbenchView" class="workbench-view"></main><footer class="site-footer"><span>创作者 · 原子果</span><span aria-hidden="true">·</span><button type="button" data-legal="notice">免责声明</button><button type="button" data-legal="privacy">隐私说明</button><button type="button" data-legal="terms">使用条款</button></footer>
     </section>`;
   document.body.prepend(shell);
@@ -497,9 +497,8 @@
       const collapsed=document.body.classList.contains('sidebar-collapsed');
       menuButton.setAttribute('aria-expanded',String(!collapsed));
       menuButton.setAttribute('aria-label',collapsed?'展开导航':'收起导航');
-      menuButton.querySelector('.menu-button-text').textContent=collapsed?'展开':'收起';
       menuButton.title=collapsed?'展开导航':'收起为快捷栏';
-    }else{menuButton.setAttribute('aria-label','打开导航');menuButton.querySelector('.menu-button-text').textContent='导航';menuButton.title='导航';menuButton.setAttribute('aria-expanded',String(document.body.classList.contains('sidebar-open')));}
+    }else{menuButton.setAttribute('aria-label','打开导航');menuButton.title='导航';menuButton.setAttribute('aria-expanded',String(document.body.classList.contains('sidebar-open')));}
   }
   try{if(localStorage.getItem('workbench-nav-collapsed-v2')==='true')document.body.classList.add('sidebar-collapsed');}catch(_){}
   syncDesktopMenu();window.addEventListener('resize',syncDesktopMenu);
