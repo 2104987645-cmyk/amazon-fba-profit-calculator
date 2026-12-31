@@ -319,3 +319,11 @@ body,.workbench-view{background:var(--paper);color:var(--ink)}
 .dashboard-intro .dashboard-artwork:has(.homepage-mascot){width:clamp(112px,19vw,210px);height:auto;aspect-ratio:484/285;overflow:hidden;border-radius:10px;flex:0 0 auto;box-shadow:0 2px 8px #a5728b24}
 .dashboard-intro .homepage-mascot{display:block;width:100%;height:100%;object-fit:cover}
 @media(max-width:600px){.dashboard-intro .dashboard-artwork:has(.homepage-mascot){width:clamp(88px,26vw,130px);border-radius:8px}.dashboard-intro{gap:10px}}
+
+/* Box label tool: pastel header, matching the workspace */
+.box-label-page .box-label-head{background:linear-gradient(110deg,#fbedf4,#f6effa 60%,#e3f2ff);color:#34263e;border:1px solid #ebd7e5}
+.box-label-page .box-label-kicker{color:#95426a}
+.box-label-page .box-label-head h1{color:#34263e}
+.box-label-page .box-label-head p{color:#695b70}
+.box-label-page .box-label-head a{color:#872451;border-color:#d7acc4;background:#fff8fc}
+.box-label-page .box-label-head a:hover{background:#f8e5ef}
