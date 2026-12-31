@@ -408,7 +408,7 @@
     }
     else if (route.type === 'box-label') {
       const host=document.createElement('section');host.className='route-page box-label-page';
-      host.innerHTML='<div class="box-label-head"><div><span class="box-label-kicker">运营管理 / AMAZON BOX LABELS</span><h1>Amazon 箱唛归集</h1><p>按 SKU 归集发货箱唛，支持本地 PDF 处理。</p></div><a href="./box-label-app/index.html" target="_blank" rel="noopener">独立窗口打开 ↗</a></div><iframe title="Amazon 箱唛归集工具" src="./box-label-app/index.html" sandbox="allow-scripts allow-same-origin allow-downloads allow-popups"></iframe>';
+      host.innerHTML='<div class="box-label-head"><div><span class="box-label-kicker">运营管理 / AMAZON BOX LABELS</span><h1>Amazon 箱唛归集</h1><p>按 SKU 归集发货箱唛，支持本地 PDF 处理。</p></div><a href="./box-label-app/index.html?v=4" target="_blank" rel="noopener">独立窗口打开 ↗</a></div><iframe title="Amazon 箱唛归集工具" src="./box-label-app/index.html?v=4" sandbox="allow-scripts allow-same-origin allow-downloads allow-popups"></iframe>';
       view.prepend(host);
     }
     else if (route.type === 'labels') {
