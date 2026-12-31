@@ -125,7 +125,7 @@
           <div class="photo-surface" hidden><canvas data-canvas aria-label="编辑画布"></canvas><canvas data-overlay aria-hidden="true"></canvas></div>
         </div>
         <div class="photo-stage-bottom">
-          <div class="photo-view-actions"><button data-pan aria-pressed="false">移动画布</button><button data-minus aria-label="缩小预览">−</button><output data-zoom>100%</output><button data-plus aria-label="放大预览">＋</button><button data-fit>适应</button></div>
+          <div class="photo-view-actions"><button data-zone aria-pressed="false" title="框选放大，或单击放大两倍">局部放大</button><button data-pan aria-pressed="false">移动画布</button><button data-minus aria-label="缩小预览">−</button><output data-zoom>100%</output><button data-plus aria-label="放大预览">＋</button><button data-fit>适应</button></div>
           <div class="photo-info"><p class="photo-status" role="status" aria-live="polite">添加图片后选择编辑工具，支持拖放或粘贴。</p>
             <div class="photo-erase-progress" data-erase-progress hidden><progress max="100" value="0" aria-label="补绘进度"></progress><span data-erase-message role="status"></span><button data-erase-cancel>取消处理</button></div>
           </div>
@@ -142,7 +142,7 @@
     const status=msg=>{q('.photo-status').textContent=msg;};
     const erase=window.PhotoInpaint?.attach(host,{state,save,overlay:()=>schedule(),status,busy:setBusy,locked:()=>busy,commit,updateButtons});
     const locked=()=>busy||!!drag||disposed;
-    let turns=0,fx=1,fy=1,angle=0,custom=0;
+    let zone=false,turns=0,fx=1,fy=1,angle=0,custom=0;
     const cropSize=()=>turns%2?{width:state().base.height,height:state().base.width}:state().base;
     const currentPhoto=()=>compare?current().original:tool==='crop'?cropSize():state().base;
     function cropMatrix(){
@@ -162,7 +162,7 @@
     }
     function updateButtons(){
       const it=current();
-      for(const b of qa('[data-tool],[data-remove],[data-reset],[data-export],[data-zip],[data-compare],[data-pan],[data-fit],[data-minus],[data-plus]'))b.disabled=!it;
+      for(const b of qa('[data-tool],[data-remove],[data-reset],[data-export],[data-zip],[data-compare],[data-zone],[data-pan],[data-fit],[data-minus],[data-plus]'))b.disabled=!it;
       q('[data-undo]').disabled=!(it?.undo.length||erase?.pending());
       q('[data-redo]').disabled=!it?.redo.length||!!erase?.pending();
       q('[data-apply-crop]').disabled=!rect||rect.w<2||rect.h<2;
@@ -171,9 +171,10 @@
       q('[data-sample]').hidden=!!it;
       if(!it)q('[data-dim]').textContent='图片画布';
       q('[data-compare]').setAttribute('aria-pressed',String(compare));
+      q('[data-zone]').setAttribute('aria-pressed',String(zone));
       q('[data-pan]').setAttribute('aria-pressed',String(panning));
-      q('[data-minus]').disabled=!it||zoom<=1;q('[data-plus]').disabled=!it||zoom>=6;
-      cv.style.cursor=panning?'grab':compare?'default':tool==='erase'||tool==='crop'?'crosshair':'default';
+      q('[data-minus]').disabled=!it||zoom<=1;q('[data-plus]').disabled=!it||zoom>=12;
+      cv.style.cursor=zone?'zoom-in':panning?'grab':compare?'default':tool==='erase'||tool==='crop'?'crosshair':'default';
     }
     function syncFields(){
       const s=state();if(!s)return;
@@ -187,7 +188,7 @@
       const {width:w,height:h}=currentPhoto(),vw=(view.clientWidth||640)-(tool==="crop"&&!compare?56:0),vh=view.clientHeight||450;
       const fit=Math.min((vw-20)/w,(vh-20)/h);
       const scale=Math.max(.0001,fit*zoom),dw=scale*w,dh=scale*h;
-      const capX=Math.max(0,(dw-vw)/2),capY=Math.max(0,(dh-vh)/2);
+      const capX=zoom>1?dw/2:0,capY=zoom>1?dh/2:0;
       panX=clamp(panX,-capX,capX);panY=clamp(panY,-capY,capY);unit=1/scale;
       Object.assign(surface.style,{width:dw+'px',height:dh+'px',left:((vw-dw)/2+panX)+'px',top:((vh-dh)/2+panY)+'px'});
       const ratio=Math.min(Math.max(1,scale),Math.max(1600,Math.max(dw,dh)*(window.devicePixelRatio||1))/Math.max(w,h),3600/Math.max(w,h));
@@ -214,6 +215,13 @@
         dirty=false;
       }
       front.setTransform(cv.width/w,0,0,cv.height/h,0,0);front.clearRect(0,0,w,h);
+      if(drag?.type==='zone'){
+        const a=drag.start,b=drag.end;
+        front.save();front.fillStyle='#be427833';front.strokeStyle='#fff';front.lineWidth=3*unit;
+        front.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);front.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);
+        front.strokeStyle='#a72a60';front.lineWidth=unit;front.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);
+        front.restore();return;
+      }
       if(compare)return;
       if(tool==='erase'){erase.draw(front,unit);return;}
       const crop=tool==='crop',r=crop?rect:selected>=0?bounds(state().layers[selected]):null;
@@ -244,7 +252,7 @@
       }
       front.restore();
     }
-    function resetView(){zoom=1;panX=panY=0;panning=compare=false;}
+    function resetView(){zone=false;zoom=1;panX=panY=0;panning=compare=false;}
     function refresh(){
       updateButtons();syncFields();layout();schedule(true);dimensions();
     }
@@ -268,10 +276,30 @@
       }
       q('[data-dim]').textContent=(compare?'原图 ':r?'选区 ':'')+(r?Math.round(r.w):c.width)+' × '+(r?Math.round(r.h):c.height)+' px';
     }
-    function viewZoom(v){if(locked()||!state())return;const next=clamp(v,1,6);panX*=next/zoom;panY*=next/zoom;zoom=next;layout();updateButtons();}
+    function viewZoom(v,anchor,center=false){
+      if(locked()||!state())return;
+      const next=clamp(v,1,12),factor=next/zoom,img=currentPhoto();
+      if(anchor){
+        const x=(img.width/2-anchor.x)/unit,y=(img.height/2-anchor.y)/unit;
+        panX=center?x*factor:panX+x*(factor-1);
+        panY=center?y*factor:panY+y*(factor-1);
+      }else{panX*=factor;panY*=factor;}
+      zoom=next;layout();updateButtons();schedule(true);
+    }
+    q('[data-zone]').onclick=()=>{
+      if(locked())return;
+      zone=!zone;panning=false;updateButtons();
+      status(zone?'拖框放大指定区域，或单击放大两倍。按 Esc 取消。':'已返回编辑。');
+    };
+    cv.addEventListener('wheel',e=>{
+      if(!state()||busy||!e.deltaY)return;
+      if(!host.classList.contains('photo-focus')&&!e.ctrlKey&&!e.metaKey&&!zone)return;
+      e.preventDefault();
+      if(!drag)viewZoom(zoom*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-200,200)*.002),point(e));
+    },{passive:false});
     q('[data-plus]').onclick=()=>viewZoom(zoom+.5);q('[data-minus]').onclick=()=>viewZoom(zoom-.5);
-    q('[data-fit]').onclick=()=>{if(!locked()){panX=panY=0;panning=false;viewZoom(1);}};
-    q('[data-pan]').onclick=()=>{if(locked())return;panning=!panning;if(panning&&zoom===1)viewZoom(1.5);updateButtons();status(panning?'拖动画布查看细节，再点「移动画布」继续编辑。':'已恢复编辑。');};
+    q('[data-fit]').onclick=()=>{if(!locked()){panX=panY=0;zone=panning=false;viewZoom(1);}};
+    q('[data-pan]').onclick=()=>{if(locked())return;zone=false;panning=!panning;if(panning&&zoom===1)viewZoom(1.5);updateButtons();status(panning?'拖动画布查看细节，再点「移动画布」继续编辑。':'已恢复编辑。');};
     q('[data-compare]').onclick=()=>{if(locked())return;compare=!compare;layout();updateButtons();dimensions();schedule(true);status(compare?'正在查看原图，再点「对比原图」返回编辑。':'已返回编辑效果。');};
     function stopCompare(){if(compare){compare=false;layout();schedule(true);updateButtons();dimensions();}}
     const observer=new ResizeObserver(layout);observer.observe(view);
@@ -377,7 +405,7 @@
     function choose(next,layer=-1){
       if(locked()||next!=='idle'&&!state())return;
       if(tool==='erase'&&next!==tool&&pending())return;
-      finishEdit();stopCompare();panning=false;rect=null;selected=layer;
+      finishEdit();stopCompare();zone=panning=false;rect=null;selected=layer;
       if(next!=='erase')erase?.clear();
       tool=next;
       for(const b of qa('[data-tool]'))b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
@@ -655,7 +683,8 @@
       if(locked()||!state()||e.isPrimary===false||e.button>0)return;
       e.preventDefault();finishEdit();
       const p=point(e);
-      if(panning){drag={type:'pan',x:panX-e.clientX,y:panY-e.clientY};}
+      if(zone){drag={type:'zone',start:p,end:p};schedule();}
+      else if(panning){drag={type:'pan',x:panX-e.clientX,y:panY-e.clientY};}
       else if(compare){status('请先退出原图对比。');return;}
       else if(tool==='erase'){drag={type:'erase'};erase.start(p);}
       else if(tool==='crop')drag={...cropDrag(p),old:rect&&{...rect}};
@@ -670,6 +699,7 @@
     function pointerMove(e){
       if(!state()||busy||e.isPrimary===false)return;
       if(!drag){
+        if(zone)return;
         if(tool==='crop'&&!compare&&!panning){
           const p=point(e),edge=edgeAt(p);
           cv.style.cursor=edge?edge+'-resize':rect&&inside(p,rect)?'move':'crosshair';
@@ -677,7 +707,8 @@
         if(tool==='erase'&&!compare&&!panning&&e.pointerType!=='touch')erase.move(point(e));return;}
       if(e.pointerId!==drag.id)return;
       e.preventDefault();const p=point(e);
-      if(drag.type==='erase')erase.move(p);
+      if(drag.type==='zone'){drag.end=p;schedule();}
+      else if(drag.type==='erase')erase.move(p);
       else if(drag.type==='pan'){panX=drag.x+e.clientX;panY=drag.y+e.clientY;layout();}
       else if(drag.type==='layer'){
         const l=state().layers[selected];l.x=drag.x+p.x-drag.start.x;l.y=drag.y+p.y-drag.start.y;fitLayer(l);schedule(true);
@@ -688,6 +719,13 @@
       const done=drag;
       if(done.type!=='erase')pointerMove(e);
       drag=null;
+      if(done.type==='zone'){
+        const a=done.start,b=done.end,w=Math.abs(a.x-b.x)/unit,h=Math.abs(a.y-b.y)/unit;
+        const vw=(view.clientWidth||640)-(tool==='crop'&&!compare?56:0),vh=view.clientHeight||450;
+        const scale=Math.max(w,h)<7?2:Math.min((vw-24)/Math.max(1,w),(vh-24)/Math.max(1,h));
+        zone=false;viewZoom(zoom*Math.max(1,scale),{x:(a.x+b.x)/2,y:(a.y+b.y)/2},true);
+        status('已定位到选区。移动画布可查看旁边，点击「适应」返回全图。');
+      }
       if(done.type==='erase')erase.finish(point(e));
       if(done.type==='layer'){
         const l=state().layers[selected];
@@ -709,7 +747,7 @@
       if(!state()||busy||e.defaultPrevented||e.target.closest?.('textarea,input,select,[contenteditable],dialog'))return;
       if(e.key==='Escape'){
         if(drag){cancelGesture();return;}
-        if(compare||panning){stopCompare();panning=false;updateButtons();return;}
+        if(compare||panning||zone){stopCompare();zone=panning=false;updateButtons();return;}
         if(erase?.pending()){erase.clear();updateButtons();return;}
         if(tool==='idle')focusEditor(false);else choose('idle');return;
       }

@@ -8,6 +8,14 @@
       <button data-method="smooth" aria-pressed="false">标准版</button>
       <button data-method="auto" aria-pressed="true">智能消除</button>
     </div>
+    <div data-lama-box>
+      <label class="photo-check"><input type="checkbox" data-lama>LaMa AI 精修 · 本地运行</label>
+      <small>首次需下载约 208 MB 模型，处理可能需数分钟。建议电脑使用，图片留在本机。</small>
+      <details><summary>模型下载与本地导入</summary>
+        <p><a href="https://huggingface.co/Carve/LaMa-ONNX" target="_blank" rel="noopener noreferrer">Carve / LaMa-ONNX</a> · Apache 2.0</p>
+        <label>可选用 lama_fp32.onnx<input type="file" accept=".onnx" data-model-file></label>
+      </details>
+    </div>
     <div class="photo-shapes" role="group" aria-label="选区工具">
       <button data-shape="brush" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12L3 14q-1 2 2 1l15-6q2 0 0 2L9 19q-1 1 1 1h9"/></svg>涂抹</button>
       <button data-shape="rect" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="2 3"/></svg>框选</button>
@@ -68,7 +76,7 @@
     const modes=host.querySelectorAll('[data-method]');
     for(const button of modes)button.onclick=()=>{
       if(job||stroke)return;
-      mode=button.dataset.method;
+      mode=button.dataset.method;q('[data-lama-box]').hidden=mode!=='auto';
       for(const b of modes)b.setAttribute('aria-pressed',String(b===button));
       q('[data-method-note]').textContent=notes[mode];
     };
@@ -121,9 +129,18 @@
       strokes.push(s);buttons();api.overlay();
       if(auto.checked)apply();else api.status('已选 '+strokes.length+' 笔，可继续选择或点击「补绘选区」。');
     }
-    function end(){
+    let warm=null,expiry;
+    const ai=q('[data-lama]');
+    const local=q('[data-model-file]');
+    function release(){clearTimeout(expiry);warm?.terminate();warm=null;}
+    local.onchange=()=>{release();ai.checked=!!local.files?.length;};
+    ai.onchange=()=>{if(!ai.checked)release();else api.status('AI 精修已开启，第一次补绘时加载模型。');};
+    function end(keep=false){
       if(!job)return;
-      job.worker.terminate();clearTimeout(job.timer);job=null;
+      if(keep&&job.useAI){
+        warm=job.worker;warm.onmessage=warm.onerror=null;expiry=setTimeout(release,180000);
+      }else job.worker.terminate();
+      clearTimeout(job.timer);job=null;
       bar.hidden=true;api.busy(false);
     }
     function fail(text){end();api.status(text);api.overlay();}
@@ -139,8 +156,11 @@
         const m=new Uint8Array(sw*sh);
         for(let i=0;i<m.length;i++)m[i]=rgba[4*i+3]>0?1:0;
         if(!m.some(Boolean)){api.status('选区为空，请扩大选区。');return;}
-        const worker=new Worker(workerURL);
-        job={worker,timer:setTimeout(()=>fail('补绘超时，请缩小选区后重试。'),90000)};
+        const useAI=mode==='auto'&&ai.checked;
+        if(useAI&&local.files?.[0]&&local.files[0].size!==208044816){api.status('请选择 208 MB 的 lama_fp32.onnx 文件。');return;}
+        const worker=useAI?(warm||new Worker(new URL('lama-worker.js?v=8',document.baseURI).href)):new Worker(workerURL);
+        if(useAI){warm=null;clearTimeout(expiry);}
+        job={worker,useAI,timer:setTimeout(()=>fail('补绘超时，请缩小选区后重试。'),useAI?420000:90000)};
         api.busy(true);bar.hidden=false;progress.value=0;message.textContent='分析背景…';
         let method='补绘';
         worker.onmessage=({data})=>{
@@ -158,11 +178,11 @@
             const result=make(src.width,src.height),rc=result.getContext('2d');
             rc.drawImage(src,0,0);rc.globalCompositeOperation='destination-out';rc.drawImage(stencil,x,y);
             rc.globalCompositeOperation='lighter';rc.drawImage(patch,x,y);rc.globalCompositeOperation='source-over';
-            api.save();s.base=result;clear();end();api.commit(method+'完成，可撤销。');
+            api.save();s.base=result;clear();end(true);api.commit(method+'完成，可撤销。');
           }catch(e){fail('补绘失败，'+e.message);}
         };
         worker.onerror=()=>{if(job?.worker===worker)fail('补绘暂时无法启动，请刷新后再试。');};
-        worker.postMessage({width:sw,height:sh,pixels:pixels.buffer,mask:m.buffer,mode},[pixels.buffer,m.buffer]);
+        worker.postMessage({width:sw,height:sh,pixels:pixels.buffer,mask:m.buffer,mode,file:useAI?local.files?.[0]:null},[pixels.buffer,m.buffer]);
       }catch(e){fail('补绘失败，'+e.message);}
     }
     applyBtn.onclick=apply;
@@ -170,7 +190,7 @@
     q('[data-erase-back]').onclick=()=>{undoStroke();api.updateButtons();};
     q('[data-erase-clear]').onclick=()=>{clear();api.updateButtons();api.status('选区已清空。');};
     buttons();
-    return {draw,start,move,finish,clear,cancelStroke,undoStroke,pending:()=>!!strokes.length,dispose:end};
+    return {draw,start,move,finish,clear,cancelStroke,undoStroke,pending:()=>!!strokes.length,dispose:()=>{end();release();}};
   }
   window.PhotoInpaint={markup,attach};
 })();
