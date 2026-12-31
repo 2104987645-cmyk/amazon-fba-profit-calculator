@@ -1,0 +1,77 @@
+/* Small screens and touch input. Desktop layouts remain unchanged. */
+@media (max-width: 760px) {
+  :root { --mobile-gutter: 12px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-width: 0; }
+  .workbench-content, .workbench-view, .route-page { min-width: 0; }
+  .workbench-topbar {
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+    gap: 10px;
+  }
+  .workbench-topbar .menu-button { width: 44px; height: 44px; min-width: 44px; flex: 0 0 44px; }
+  .workbench-topbar > div { min-width: 0; }
+  .workbench-topbar > div strong { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .workbench-sidebar { width: min(320px, 88vw); overscroll-behavior: contain; }
+  .workbench-brand { position: relative; padding: 16px 52px 16px 14px !important; }
+  .mobile-nav-close {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    display: grid; place-items: center; width: 40px; height: 40px;
+    border: 1px solid #638573; border-radius: 9px; background: transparent; color: #fff; font-size: 24px;
+  }
+  body.sidebar-open { overflow: hidden; }
+  .workbench-nav { padding: 10px 8px 24px; }
+  .workbench-nav a { min-height: 44px; font-size: 15px; }
+  .workbench-nav .nav-group { margin: 12px 0; }
+  .workbench-nav .nav-group-toggle { min-height: 42px; font-size: 13px; }
+  .workbench-nav a .available-dot, .workbench-nav a em { font-size: 11px; }
+  .dashboard-page, .ship-page, .label-tool, .placeholder-page,
+  .profit-route .app-shell { width: calc(100% - 24px); margin-left: auto; margin-right: auto; }
+  .dashboard-intro { padding: 16px; }
+  .dashboard-intro h1 { font-size: 25px; }
+  .dashboard-artwork { display: none; }
+  .workspace-quick-grid, .module-grid { grid-template-columns: 1fr !important; gap: 10px; }
+  .workspace-quick-card { min-height: 68px; }
+  .module-card { min-height: 0 !important; padding: 14px !important; }
+  .module-card h3 { margin-top: 10px; font-size: 17px; }
+  .module-card p, .workspace-quick-card small { font-size: 14px; line-height: 1.5; }
+  .module-card > a { min-height: 40px; display: inline-flex; align-items: center; }
+  .module-heading { gap: 8px; flex-wrap: wrap; }
+  .workspace-module-search { width: 100%; }
+  .workspace-filters { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  .workspace-filters button { flex: 0 0 auto; min-height: 36px; }
+  .ship-hero, .ship-panel, .inventory-section, .inventory-header, .pe-panel,
+  .ar-panel, .promo-panel, .pf-card, .profitability-hero { padding: 14px !important; }
+  .ship-hero, .ship-head, .inventory-header, .inventory-section-title,
+  .tool-header-main, .tool-header-title, .module-heading { flex-wrap: wrap; }
+  .ship-fields, .ship-quick .ship-fields, .upload-grid, .inventory-chart-grid,
+  .roi-detail-fields, .roi-grid, .calculator, .profitability-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .ship-fields label, .ship-fields input, .ship-fields select { min-width: 0; }
+  .ship-actions { gap: 8px; }
+  .ship-actions > button, .ship-actions > a { min-height: 42px; }
+  .workbench-view :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea) {
+    font-size: 16px !important; max-width: 100%; box-sizing: border-box;
+  }
+  .workbench-view :is(button, .button, .upload-card label) { touch-action: manipulation; }
+  .ship-table, .inventory-table-wrap, .ar-table-wrap, .table-wrap, .table-scroll {
+    max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  }
+  .ship-table table, .inventory-table-wrap table, .ar-table-wrap table { width: max-content; min-width: 100%; }
+  .ship-table td, .ship-table th, .inventory-table-wrap td, .inventory-table-wrap th { white-space: nowrap; }
+  .label-tool .lt-cards, .label-tool .lt-local-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .label-tool .lt-cards .lt-thumb, .label-tool .lt-local-cards .lt-thumb { height: 90px; }
+  .inventory-summary, .risk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dialog { max-width: calc(100vw - 24px); max-height: calc(100dvh - 32px); overflow: auto; }
+  .ship-official-frame iframe { min-height: 420px; }
+  .site-footer { padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 761px) { .mobile-nav-close { display: none; } }
+@media (max-width: 760px) {
+  .workbench-nav a small { display: none; }
+  .workbench-nav a .nav-name { min-width: 0; overflow-wrap: anywhere; }
+  .workbench-nav a .available-dot, .workbench-nav a em { flex-shrink: 0; }
+  .workspace-search-trigger { min-width: 44px; min-height: 44px; }
+  .ship-local .ship-fields:has([data-origin]) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .ship-local .ship-fields:has([data-origin]) > label:nth-child(-n+2) { grid-column: 1 / -1; }
+  .ship-quick .ship-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
