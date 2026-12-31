@@ -1,7 +1,9 @@
 'use strict';
 const dist='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
 const url='https://huggingface.co/BritishWerewolf/U-2-Netp/resolve/main/onnx/model.onnx?download=true';
+let session;
 async function segment(data){
+  if(!session){
   importScripts(dist+'ort.wasm.min.js');
   ort.env.wasm.numThreads=1;
   ort.env.wasm.wasmPaths=dist;
@@ -11,7 +13,8 @@ async function segment(data){
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   if(Array.from(hash,v=>v.toString(16).padStart(2,'0')).join('')!=='309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8')throw Error('version');
   postMessage({progress:45});
-  const session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['wasm']});
+  session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['wasm']});
+  }
   const n=320*320,input=new Float32Array(n*3);
   for(let c=0;c<3;c++){
     const mean=[.485,.456,.406][c],sd=[.229,.224,.225][c];
