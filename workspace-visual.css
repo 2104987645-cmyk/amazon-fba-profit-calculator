@@ -314,3 +314,8 @@ body,.workbench-view{background:var(--paper);color:var(--ink)}
 .module-card.is-available{border-top-color:#e6b3d0}.module-card:hover{border-color:#d598bf}
 .workspace-filters button[aria-pressed=true]{background:#b7356b;border-color:#b7356b;color:#fff}
 .workspace-flyout,.workspace-search-dialog{border-color:#e5ddea}
+
+/* Homepage character artwork */
+.dashboard-intro .dashboard-artwork:has(.homepage-mascot){width:clamp(112px,19vw,210px);height:auto;aspect-ratio:484/285;overflow:hidden;border-radius:10px;flex:0 0 auto;box-shadow:0 2px 8px #a5728b24}
+.dashboard-intro .homepage-mascot{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){.dashboard-intro .dashboard-artwork:has(.homepage-mascot){width:clamp(88px,26vw,130px);border-radius:8px}.dashboard-intro{gap:10px}}
