@@ -1,129 +1,149 @@
 (function(){
   'use strict';
-  function attach(host,api){
-    const q=s=>host.querySelector(s);
-    const tools=q('.photo-tools');
-    tools.insertAdjacentHTML('afterbegin',`<details open class="photo-erase"><summary>消除笔 · 背景补绘</summary>
-      <p>涂抹或框选要移除的区域，使用周围像素补绘。</p>
-      <button type="button" data-erase-start aria-pressed="false">开启消除笔</button>
-      <div data-erase-options hidden>
-        <label class="photo-field">选区工具<select data-erase-shape><option value="brush">涂抹</option><option value="rect">矩形</option><option value="ellipse">圆形</option><option value="lasso">套索</option></select></label>
-        <label class="photo-range">笔刷直径（原图 px）<output data-erase-size-value>48</output><input type="range" min="4" max="400" value="48" data-erase-size></label>
-        <label class="photo-field">补绘方式<select data-erase-mode><option value="auto">自动判断纹理</option><option value="smooth">平滑背景</option><option value="texture">纹理背景</option></select></label>
-        <label class="photo-check"><input type="checkbox" data-erase-auto checked>松手自动补绘</label>
-        <div class="photo-buttons"><button type="button" data-erase-apply>补绘选区</button><button type="button" data-erase-clear>清空选区</button></div>
-        <p>选区略盖住目标边缘。适合小污点、文字及简单纹理，复杂人物或结构无法保证还原。</p>
-      </div></details>`);
-    q('.photo-status').insertAdjacentHTML('afterend',`<div class="photo-erase-progress" data-erase-progress hidden><progress max="100" value="0"></progress><span data-erase-message></span><button type="button" data-erase-cancel>取消处理</button></div>`);
-    const cv=q('[data-canvas]');
-    let enabled=false,mask=null,owner=null,stroke=null,worker=null,timer=null;
-    const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
-    function clear(){mask=null;stroke=null;}
-    function stop(){enabled=false;clear();q('[data-erase-start]').setAttribute('aria-pressed','false');
-      q('[data-erase-start]').textContent='开启消除笔';q('[data-erase-options]').hidden=true;}
-    function ensure(){
-      const s=api.state();if(!s)return null;
-      if(owner!==s){clear();owner=s;}
-      if(!mask)mask=make(s.base.width,s.base.height);
-      return mask.getContext('2d');
+  const workerURL = new URL('inpaint-worker.js?v=3', document.baseURI).href;
+  const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+  const markup=`
+    <div class="photo-buttons photo-shapes" role="group" aria-label="选区工具">
+      <button data-shape="brush" aria-pressed="true">涂抹</button><button data-shape="rect" aria-pressed="false">矩形</button>
+      <button data-shape="ellipse" aria-pressed="false">椭圆</button><button data-shape="lasso" aria-pressed="false">套索</button>
+    </div>
+    <label class="photo-range">笔刷直径<output data-erase-size-value>48 px</output><input type="range" min="2" max="400" value="48" data-erase-size></label>
+    <label class="photo-field">背景补绘<select data-erase-mode><option value="auto">自动判断</option><option value="smooth">纯色与渐变</option><option value="texture">纹理背景</option></select></label>
+    <label class="photo-check"><input type="checkbox" data-erase-auto checked>松手自动补绘</label>
+    <div class="photo-buttons"><button data-erase-back>撤回一笔</button><button data-erase-clear>清空选区</button></div>
+    <button class="photo-primary" data-erase-apply>补绘选区</button>
+    <p>涂抹时略盖住目标边缘。关掉自动补绘，可分几笔选完再处理。适合清理小杂物，复杂图案可能留下痕迹。</p>`;
+  function path(ctx,stroke){
+    const {points,type,size}=stroke;
+    const a=points[0],b=points[points.length-1];
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+    if(type==='brush'){
+      ctx.lineWidth=size;
+      if(points.length===1){ctx.arc(a.x,a.y,size/2,0,2*Math.PI);ctx.fill();}
+      else{ctx.moveTo(a.x,a.y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.stroke();}
+    }else if(type==='lasso'){
+      ctx.moveTo(a.x,a.y);for(const p of points)ctx.lineTo(p.x,p.y);ctx.closePath();ctx.fill();
+    }else if(type==='rect')ctx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);
+    else {ctx.ellipse((a.x+b.x)/2,(a.y+b.y)/2,Math.abs(a.x-b.x)/2,Math.abs(a.y-b.y)/2,0,0,Math.PI*2);ctx.fill();}
+  }
+  // Limit resampling to large selections. Small marks on large photos stay at native resolution.
+  function region(strokes,w,h){
+    let x=w,y=h,right=0,bottom=0;
+    for(const stroke of strokes){
+      const r=stroke.type==='brush'?stroke.size/2:0;
+      for(const p of stroke.points){
+        x=Math.min(x,p.x-r);y=Math.min(y,p.y-r);right=Math.max(right,p.x+r);bottom=Math.max(bottom,p.y+r);
+      }
     }
-    function shape(ctx,points,type,size){
-      if(!points.length)return;
-      const a=points[0],b=points[points.length-1];
-      ctx.save();ctx.fillStyle='#36a8ff';ctx.strokeStyle='#36a8ff';ctx.lineCap='round';ctx.lineJoin='round';
-      if(type==='brush'){
-        ctx.lineWidth=size;ctx.beginPath();ctx.moveTo(a.x,a.y);
-        if(points.length===1){ctx.arc(a.x,a.y,size/2,0,Math.PI*2);ctx.fill();}
-        else{for(const p of points.slice(1))ctx.lineTo(p.x,p.y);ctx.stroke();}
-      }else if(type==='lasso'){
-        if(points.length>2){ctx.beginPath();ctx.moveTo(a.x,a.y);for(const p of points.slice(1))ctx.lineTo(p.x,p.y);ctx.closePath();ctx.fill();}
-      }else{
-        const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
-        if(type==='rect')ctx.fillRect(x,y,w,h);
-        else if(w&&h){ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);ctx.fill();}
+    const pad=Math.max(32,Math.ceil(Math.min(right-x,bottom-y)*.55));
+    x=Math.max(0,Math.floor(x)-pad);y=Math.max(0,Math.floor(y)-pad);
+    const width=Math.min(w,Math.ceil(right)+pad)-x,height=Math.min(h,Math.ceil(bottom)+pad)-y;
+    const ratio=Math.min(1,Math.sqrt(700000/(width*height)));
+    return {x,y,width,height,sw:Math.max(1,Math.floor(width*ratio)),sh:Math.max(1,Math.floor(height*ratio))};
+  }
+  function raster(strokes,r,w,h){
+    const mask=make(w,h),ctx=mask.getContext('2d',{willReadFrequently:true});
+    ctx.scale(w/r.width,h/r.height);ctx.translate(-r.x,-r.y);
+    strokes.forEach(stroke=>path(ctx,stroke));return mask;
+  }
+  function attach(host,api){
+    const q=sel=>host.querySelector(sel);
+    const size=q('[data-erase-size]'),auto=q('[data-erase-auto]'),applyBtn=q('[data-erase-apply]');
+    const bar=q('[data-erase-progress]'),progress=bar.querySelector('progress'),message=q('[data-erase-message]');
+    let strokes=[],stroke=null,hover=null,type='brush',job=null;
+    function buttons(){
+      applyBtn.disabled=q('[data-erase-back]').disabled=q('[data-erase-clear]').disabled=!strokes.length;
+    }
+    function clear(){strokes=[];stroke=hover=null;buttons();api.overlay();}
+    function undoStroke(){strokes.pop();buttons();api.overlay();}
+    function draw(ctx,unit){
+      ctx.save();ctx.globalAlpha=.48;ctx.fillStyle=ctx.strokeStyle='#168aed';
+      strokes.forEach(s=>path(ctx,s));if(stroke)path(ctx,stroke);
+      if(hover&&type==='brush'&&!job){
+        ctx.beginPath();ctx.arc(hover.x,hover.y,+size.value/2,0,Math.PI*2);ctx.globalAlpha=.95;
+        ctx.lineWidth=3*unit;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=1.3*unit;ctx.strokeStyle='#244a6e';ctx.stroke();
       }
       ctx.restore();
     }
-    function draw(ctx){
-      const s=api.state();if(owner!==s){clear();owner=s;if(!s)stop();}
-      if(!enabled||!s)return;
-      ctx.save();ctx.globalAlpha=.48;if(mask)ctx.drawImage(mask,0,0);
-      if(stroke)shape(ctx,stroke.points,stroke.type,stroke.size);ctx.restore();
-    }
-    q('[data-erase-start]').onclick=()=>{
-      if(!api.state()){api.status('请先添加图片。');return;}
-      if(enabled){stop();api.refresh();return;}
-      api.stopCrop();enabled=true;owner=api.state();clear();
-      q('[data-erase-start]').setAttribute('aria-pressed','true');q('[data-erase-start]').textContent='退出消除笔';
-      q('[data-erase-options]').hidden=false;api.refresh();api.status('消除笔已开启，请在图片上涂抹或框选。');
+    for(const button of host.querySelectorAll('[data-shape]'))button.onclick=()=>{
+      type=button.dataset.shape;
+      for(const b of host.querySelectorAll('[data-shape]'))b.setAttribute('aria-pressed',String(b===button));
+      size.disabled=type!=='brush';hover=null;api.overlay();
     };
-    q('[data-erase-size]').oninput=e=>q('[data-erase-size-value]').textContent=e.target.value;
-    q('[data-erase-clear]').onclick=()=>{clear();api.refresh();};
-    function consume(e){e.preventDefault();e.stopImmediatePropagation();}
-    cv.addEventListener('pointerdown',e=>{
-      if(!enabled||worker||!api.state())return;
-      consume(e);ensure();stroke={points:[api.point(e)],type:q('[data-erase-shape]').value,size:+q('[data-erase-size]').value,id:e.pointerId};
-      cv.setPointerCapture(e.pointerId);api.refresh();
-    },true);
-    cv.addEventListener('pointermove',e=>{
-      if(!enabled||!stroke||stroke.id!==e.pointerId)return;
-      consume(e);const p=api.point(e);
-      if(stroke.type==='rect'||stroke.type==='ellipse')stroke.points=[stroke.points[0],p];
-      else stroke.points.push(p);
-      api.refresh();
-    },true);
-    function finish(e){
-      if(!enabled||!stroke||stroke.id!==e.pointerId)return;
-      consume(e);const current=stroke;stroke=null;
-      const ctx=ensure();if(!ctx)return;
-      shape(ctx,current.points,current.type,current.size);api.refresh();
-      if(q('[data-erase-auto]').checked)apply();
+    size.oninput=()=>{q('[data-erase-size-value]').textContent=size.value+' px';api.overlay();};
+    function start(p){hover=p;stroke={type,size:+size.value,points:[p]};api.overlay();}
+    function move(p){
+      hover=p;
+      if(stroke){
+        const pts=stroke.points,last=pts[pts.length-1];
+        if(last.x!==p.x||last.y!==p.y){
+          if(type==='rect'||type==='ellipse')pts[1]=p;
+          else pts.push(p);
+        }
+      }
+      api.overlay();
     }
-    cv.addEventListener('pointerup',finish,true);
-    cv.addEventListener('pointercancel',e=>{if(stroke){consume(e);stroke=null;api.refresh();}},true);
-    function processing(on){
-      q('[data-erase-progress]').hidden=!on;
-      q('.photo-toolbar').inert=on;q('.photo-layout').inert=on;
+    function cancelStroke(){stroke=hover=null;api.overlay();}
+    function finish(p){
+      if(!stroke)return;
+      move(p);const s=stroke;stroke=hover=null;
+      const first=s.points[0];
+      if((type==='lasso'&&s.points.length<3)||((type==='rect'||type==='ellipse')&&(Math.abs(p.x-first.x)<1||Math.abs(p.y-first.y)<1))){
+        api.status('请拖动选出一个区域。');api.overlay();return;
+      }
+      strokes.push(s);buttons();api.overlay();
+      if(auto.checked)apply();else api.status('已选 '+strokes.length+' 笔，可继续选择或点击「补绘选区」。');
     }
     function end(){
-      if(worker){worker.terminate();worker=null;}clearTimeout(timer);processing(false);
+      if(!job)return;
+      job.worker.terminate();clearTimeout(job.timer);job=null;
+      bar.hidden=true;api.busy(false);
     }
-    function fail(message){end();api.status(message);api.refresh();}
+    function fail(text){end();api.status(text);api.overlay();}
     function apply(){
-      const s=api.state();if(!enabled||!s||!mask||worker){api.status('请先涂抹或框选区域。');return;}
+      const s=api.state();if(!s||!strokes.length||job||api.locked())return;
       try{
-        const w=s.base.width,h=s.base.height,scale=Math.min(1,1024/Math.max(w,h),Math.sqrt(700000/(w*h)));
-        const sw=Math.max(1,Math.round(w*scale)),sh=Math.max(1,Math.round(h*scale));
-        const small=make(sw,sh),sc=small.getContext('2d',{willReadFrequently:true});sc.drawImage(s.base,0,0,sw,sh);
+        const src=s.base,r=region(strokes,src.width,src.height);
+        const {x,y,width,height,sw,sh}=r;
+        const small=make(sw,sh),sc=small.getContext('2d',{willReadFrequently:true});
+        sc.drawImage(src,x,y,width,height,0,0,sw,sh);
         const pixels=sc.getImageData(0,0,sw,sh).data;
-        const ms=make(sw,sh),mc=ms.getContext('2d',{willReadFrequently:true});mc.drawImage(mask,0,0,sw,sh);
-        const rgba=mc.getImageData(0,0,sw,sh).data,m=new Uint8Array(sw*sh);
-        for(let i=0;i<m.length;i++)m[i]=rgba[i*4+3]>0?1:0;
-        if(!m.some(Boolean)){api.status('选区为空，请重新选择。');return;}
-        worker=new Worker(new URL('inpaint-worker.js',document.baseURI));
-        processing(true);q('[data-erase-progress] progress').value=0;q('[data-erase-message]').textContent='正在分析周围背景…';
+        const mask=raster(strokes,r,sw,sh),rgba=mask.getContext('2d').getImageData(0,0,sw,sh).data;
+        const m=new Uint8Array(sw*sh);
+        for(let i=0;i<m.length;i++)m[i]=rgba[4*i+3]>0?1:0;
+        if(!m.some(Boolean)){api.status('选区为空，请扩大选区。');return;}
+        const worker=new Worker(workerURL);
+        job={worker,timer:setTimeout(()=>fail('补绘超时，请缩小选区后重试。'),90000)};
+        api.busy(true);bar.hidden=false;progress.value=0;message.textContent='分析背景…';
+        let method='补绘';
         worker.onmessage=({data})=>{
-          if(data.error){fail('补绘失败：'+data.error);return;}
-          q('[data-erase-progress] progress').value=data.progress||0;
-          q('[data-erase-message]').textContent=(data.method||'背景补绘')+' '+(data.progress||0)+'%';
+          if(job?.worker!==worker)return;
+          if(data.error){fail('补绘失败，'+data.error);return;}
+          method=data.method||method;progress.value=data.progress||0;message.textContent=method+' '+progress.value+'%';
           if(!data.pixels)return;
           try{
-            if(api.state()!==s){fail('图片已切换，补绘已取消。');return;}
+            if(api.state()!==s||s.base!==src){fail('图片已改变，补绘已取消。');return;}
             sc.putImageData(new ImageData(new Uint8ClampedArray(data.pixels),sw,sh),0,0);
-            const patch=make(w,h),pc=patch.getContext('2d');pc.drawImage(small,0,0,w,h);
-            pc.globalCompositeOperation='destination-in';pc.drawImage(mask,0,0);pc.globalCompositeOperation='source-over';
-            const result=make(w,h),rc=result.getContext('2d');rc.drawImage(s.base,0,0);rc.drawImage(patch,0,0);
-            api.save();s.base=result;clear();end();api.refresh();api.status('背景补绘完成，可撤销或导出。');
-          }catch(e){fail('补绘失败：'+e.message);}
+            // Composite only through the original full-resolution mask, including transparent repairs.
+            const stencil=sw===width&&sh===height?mask:raster(strokes,r,width,height);
+            const patch=make(width,height),pc=patch.getContext('2d');
+            pc.drawImage(small,0,0,width,height);pc.globalCompositeOperation='destination-in';pc.drawImage(stencil,0,0);
+            const result=make(src.width,src.height),rc=result.getContext('2d');
+            rc.drawImage(src,0,0);rc.globalCompositeOperation='destination-out';rc.drawImage(stencil,x,y);
+            rc.globalCompositeOperation='lighter';rc.drawImage(patch,x,y);rc.globalCompositeOperation='source-over';
+            api.save();s.base=result;clear();end();api.commit(method+'完成，可撤销。');
+          }catch(e){fail('补绘失败，'+e.message);}
         };
-        worker.onerror=()=>fail('无法启动补绘，请刷新页面重试。');
-        timer=setTimeout(()=>fail('补绘超时，请缩小选区后重试。'),120000);
+        worker.onerror=()=>{if(job?.worker===worker)fail('补绘暂时无法启动，请刷新后再试。');};
         worker.postMessage({width:sw,height:sh,pixels:pixels.buffer,mask:m.buffer,mode:q('[data-erase-mode]').value},[pixels.buffer,m.buffer]);
-      }catch(e){fail('补绘失败：'+e.message);}
+      }catch(e){fail('补绘失败，'+e.message);}
     }
-    q('[data-erase-apply]').onclick=apply;
-    q('[data-erase-cancel]').onclick=()=>fail('已取消补绘，原图未修改。');
-    return {draw,stop};
+    applyBtn.onclick=apply;
+    q('[data-erase-cancel]').onclick=()=>fail('已取消，选区保留，可调整后重试。');
+    q('[data-erase-back]').onclick=()=>{undoStroke();api.updateButtons();};
+    q('[data-erase-clear]').onclick=()=>{clear();api.updateButtons();api.status('选区已清空。');};
+    buttons();
+    return {draw,start,move,finish,clear,cancelStroke,undoStroke,pending:()=>!!strokes.length,dispose:end};
   }
-  window.PhotoInpaint={attach};
+  window.PhotoInpaint={markup,attach};
 })();

@@ -1,116 +1,280 @@
-/* Local, mask-guided background completion. No network or model download. */
-self.onmessage=({data})=>{
-  try {
-    const {width:w,height:h,pixels,mask,mode}=data;
-    const src=new Uint8ClampedArray(pixels),m=new Uint8Array(mask);
-    const n=w*h,out=new Uint8ClampedArray(src),known=new Uint8Array(n);
-    // Exclude a narrow halo around the selection from source sampling.
-    const originalMask=new Uint8Array(m);
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(originalMask[y*w+x]){
-      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-        const xx=x+dx,yy=y+dy;if(xx>=0&&xx<w&&yy>=0&&yy<h)m[yy*w+xx]=1;
-      }
-    }
-    let missing=0;
-    for(let i=0;i<n;i++){known[i]=m[i]?0:1;if(!known[i])missing++;}
-    if(!missing)throw Error('没有选中区域。');
-    if(missing>n*.4||n-missing<100)throw Error('选区过大，请分几次处理。');
-    const neighbors=(i,fn)=>{const x=i%w,y=(i/w)|0;if(x>0)fn(i-1);if(x+1<w)fn(i+1);if(y>0)fn(i-w);if(y+1<h)fn(i+w);};
-    // Distance from the unmasked boundary determines the fill order.
-    const dist=new Int32Array(n);dist.fill(-1);
-    const queue=new Int32Array(n);let head=0,tail=0;
-    for(let i=0;i<n;i++)if(!known[i]){
-      let edge=false;neighbors(i,j=>{if(known[j])edge=true;});
-      if(edge){dist[i]=0;queue[tail++]=i;}
-    }
-    if(!tail)throw Error('选区没有可用的背景边界。');
-    while(head<tail){const i=queue[head++];neighbors(i,j=>{if(!known[j]&&dist[j]<0){dist[j]=dist[i]+1;queue[tail++]=j;}});}
-    const order=queue.subarray(0,tail);
-    let variation=0,samples=0;
-    for(let k=0;k<Math.min(tail,3000);k++){
-      const i=order[k];if(dist[i]!==0)break;
-      let v=0,count=0;neighbors(i,j=>{if(known[j]){v+=src[j*4]+src[j*4+1]+src[j*4+2];count++;}});
-      if(count){const t=v/count/3;variation+=Math.abs(t-(src[i*4]+src[i*4+1]+src[i*4+2])/3);samples++;}
-    }
-    // Estimate texture from known pixels on both sides of the mask boundary.
-    let texture=0,tc=0;
-    for(let k=0;k<Math.min(tail,5000);k++){
-      const i=order[k];if(dist[i]>0)break;
-      neighbors(i,j=>{if(known[j])neighbors(j,z=>{if(known[z]){for(let c=0;c<3;c++)texture+=Math.abs(src[j*4+c]-src[z*4+c]);tc+=3;}});});
-    }
-    const useTexture=mode==='texture'||(mode==='auto'&&tc&&texture/tc>7);
-    self.postMessage({progress:8,method:useTexture?'纹理补绘':'平滑补绘'});
-    if(useTexture){
-      const radius=3,side=radius*2+1,integral=new Int32Array((w+1)*(h+1)),stride=w+1;
-      for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=m[y*w+x]?1:0;integral[(y+1)*stride+x+1]=integral[y*stride+x+1]+row;}}
-      const candidates=[];
-      for(let y=radius;y<h-radius;y++)for(let x=radius;x<w-radius;x++){
-        const x0=x-radius,y0=y-radius,x1=x+radius+1,y1=y+radius+1;
-        if(integral[y1*stride+x1]-integral[y0*stride+x1]-integral[y1*stride+x0]+integral[y0*stride+x0]===0)candidates.push(y*w+x);
-      }
-      if(!candidates.length)throw Error('背景区域不足，请缩小选区。');
-      let seed=1234567;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-      const sourceKnown=new Uint8Array(known);
-      for(let k=0;k<order.length;k++){
-        const i=order[k];if(known[i])continue;
-        const x=i%w,y=(i/w)|0;let best=-1,score=Infinity;
-        const offsets=[];
-        for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
-          const xx=x+dx,yy=y+dy,j=yy*w+xx;
-          if(xx>=0&&xx<w&&yy>=0&&yy<h&&known[j])offsets.push([dx,dy,j]);
-        }
-        if(!offsets.length)continue;
-        const evaluate=p=>{
-          const px=p%w,py=(p/w)|0;let err=0;
-          for(const [dx,dy,j] of offsets){const z=((py+dy)*w+px+dx)*4,t=j*4;
-            for(let c=0;c<3;c++){const d=out[t+c]-src[z+c];err+=d*d;}
-            if(err>=score)break;
-          }
-          // Prefer nearby texture when the color matches equally well.
-          err+=Math.hypot(px-x,py-y)*0.08;
-          if(err<score){score=err;best=p;}
-        };
-        // Sample broadly, then refine around the best patch.
-        for(let t=0;t<48;t++)evaluate(candidates[(rand()*candidates.length)|0]);
-        if(best>=0){const bx=best%w,by=(best/w)|0;
-          for(let dy=-5;dy<=5;dy+=2)for(let dx=-5;dx<=5;dx+=2){
-            const xx=bx+dx,yy=by+dy;if(xx<radius||xx>=w-radius||yy<radius||yy>=h-radius)continue;
-            const p=yy*w+xx;if(!m[p]){
-              let valid=true;for(let v=-radius;v<=radius&&valid;v++)for(let u=-radius;u<=radius;u++)if(m[(yy+v)*w+xx+u]){valid=false;break;}
-              if(valid)evaluate(p);
+/* Local background repair. Only masked pixels are written, including at image edges. */
+'use strict';
+
+function colorDistance(rgba, i, j) {
+  const a = i * 4, b = j * 4;
+  return Math.abs(rgba[a] - rgba[b]) + Math.abs(rgba[a + 1] - rgba[b + 1]) +
+    Math.abs(rgba[a + 2] - rgba[b + 2]) + Math.abs(rgba[a + 3] - rgba[b + 3]);
+}
+
+// Measure variation in known background alone. One hard edge should not
+// switch a mostly smooth product background to texture synthesis.
+function isTextured(w, h, src, mask) {
+  let sum = 0, count = 0, varied = 0;
+  function sample(i, j) {
+    if (mask[j]) return;
+    const d = colorDistance(src, i, j);
+    sum += d;
+    count++;
+    if (d > 24) varied++;
+  }
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i]) continue;
+    const x = i % w, y = (i / w) | 0;
+    if (!(x && mask[i - 1] || x + 1 < w && mask[i + 1] ||
+          y && mask[i - w] || y + 1 < h && mask[i + w])) continue;
+    if (x) sample(i, i - 1);
+    if (x + 1 < w) sample(i, i + 1);
+    if (y) sample(i, i - w);
+    if (y + 1 < h) sample(i, i + w);
+  }
+  return count > 0 && sum > count * 9 && varied > count * .06;
+}
+
+function smoothFill(w, h, src, mask, out, marked) {
+  // Interpolate across each contiguous gap in four directions. Favor short
+  // paths with similar endpoint colors, and use one-sided samples only
+  // where the mask touches a corner and no full path is available.
+  const values = new Float32Array(src.length), weight = new Float32Array(mask.length);
+  const slope = new Float32Array(4);
+  function scan(start, step, length) {
+    let k = 0;
+    while (k < length) {
+      if (!mask[start + k * step]) { k++; continue; }
+      const first = k;
+      while (k < length && mask[start + k * step]) k++;
+      if (!first && k === length) continue;
+      const paired = first > 0 && k < length;
+      const a = start + (first > 0 ? first - 1 : k) * step;
+      const b = k < length ? start + k * step : a;
+      const span = k - first + 1;
+      const contrast = colorDistance(src, a, b) / 48;
+      const confidence = 1 / (span * (1 + contrast ** 4));
+      if (!paired) {
+        // Continue a stable color ramp into a corner. With too few samples,
+        // a hard edge or noisy input, fall back to the nearest known color.
+        slope.fill(0);
+        const dir = first ? -step : step;
+        let depth = 0;
+        const limit = Math.min(8, first ? first - 1 : length - k - 1);
+        while (depth < limit && !mask[a + (depth + 1) * dir]) depth++;
+        if (depth >= 4) {
+          for (let c = 0; c < 3; c++) {
+            const edge = src[a * 4 + c];
+            const rate = (edge - src[(a + depth * dir) * 4 + c]) / depth;
+            if (Math.abs(rate) > 3) continue;
+            let stable = true;
+            for (let d = 1; d < depth; d++) {
+              if (Math.abs(src[(a + d * dir) * 4 + c] - edge + d * rate) > 1) {
+                stable = false;
+                break;
+              }
             }
+            if (stable) slope[c] = rate;
           }
         }
-        if(best<0)continue;
-        const bx=best%w,by=(best/w)|0;
-        for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
-          const xx=x+dx,yy=y+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;
-          const j=yy*w+xx;if(known[j])continue;
-          const z=((by+dy)*w+bx+dx)*4;
-          for(let c=0;c<4;c++)out[j*4+c]=src[z+c];known[j]=1;
+      }
+      for (let t = first; t < k; t++) {
+        const i = start + t * step, offset = i * 4;
+        if (!paired && weight[i] > 0) continue;
+        if (paired && weight[i] < 0) {
+          weight[i] = 0;
+          values.fill(0, offset, offset + 4);
         }
-        if(k%1000===0)self.postMessage({progress:Math.min(92,8+Math.round(k/order.length*84))});
-      }
-    }else{
-      // Initialize from the nearest known boundary, then solve a harmonic fill.
-      for(let k=0;k<order.length;k++){
-        const i=order[k];let count=0;const sum=[0,0,0,0];
-        neighbors(i,j=>{if(known[j]){count++;for(let c=0;c<4;c++)sum[c]+=out[j*4+c];}});
-        if(count){for(let c=0;c<4;c++)out[i*4+c]=sum[c]/count;known[i]=1;}
-      }
-      let a=new Float32Array(out),b=new Float32Array(out);
-      for(let iter=0;iter<180;iter++){
-        for(const i of order){
-          const x=i%w,y=(i/w)|0,t=i*4;
-          const left=x>0?t-4:-1,right=x+1<w?t+4:-1,up=y>0?t-w*4:-1,down=y+1<h?t+w*4:-1;
-          const count=(left>=0)+(right>=0)+(up>=0)+(down>=0);
-          for(let c=0;c<4;c++)b[t+c]=((left>=0?a[left+c]:0)+(right>=0?a[right+c]:0)+(up>=0?a[up+c]:0)+(down>=0?a[down+c]:0))/count;
+        const mix = (t - first + 1) / span;
+        const distance = first ? t - first + 1 : k - t;
+        const amount = paired ? confidence : 1 / distance;
+        weight[i] += paired ? amount : -amount;
+        for (let c = 0; c < 4; c++) {
+          const color = paired ? src[a * 4 + c] * (1 - mix) + src[b * 4 + c] * mix :
+            src[a * 4 + c] + Math.max(-32, Math.min(32, distance * slope[c]));
+          values[offset + c] += amount * color;
         }
-        const t=a;a=b;b=t;
-        if(iter%30===0)self.postMessage({progress:10+Math.round(iter/180*80)});
       }
-      for(const i of order)for(let c=0;c<4;c++)out[i*4+c]=a[i*4+c];
     }
-    self.postMessage({progress:100,pixels:out.buffer,method:useTexture?'纹理补绘':'平滑补绘'},[out.buffer]);
-  }catch(e){self.postMessage({error:e.message||'补绘失败'});}
+  }
+  for (let y = 0; y < h; y++) scan(y * w, 1, w);
+  for (let x = 0; x < w; x++) {
+    scan(x, w, h);
+    scan(x, w + 1, Math.min(w - x, h));
+    scan(x, w - 1, Math.min(x + 1, h));
+  }
+  for (let y = 1; y < h; y++) {
+    scan(y * w, w + 1, Math.min(w, h - y));
+    scan(y * w + w - 1, w - 1, Math.min(w, h - y));
+  }
+  // Disconnected selections can mask a whole scan line in every direction.
+  // Initialize such pixels from known neighbors using a boundary-first pass.
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) {
+      for (let c = 0; c < 4; c++) values[i * 4 + c] = src[i * 4 + c];
+    } else if (weight[i]) {
+      for (let c = 0; c < 4; c++) values[i * 4 + c] /= Math.abs(weight[i]);
+    }
+  }
+  for (const i of marked) {
+    if (weight[i]) continue;
+    const x = i % w;
+    const j = x && (!mask[i - 1] || weight[i - 1]) ? i - 1 :
+      x + 1 < w && (!mask[i + 1] || weight[i + 1]) ? i + 1 :
+      i >= w && (!mask[i - w] || weight[i - w]) ? i - w : i + w;
+    for (let c = 0; c < 4; c++) values[i * 4 + c] = values[j * 4 + c];
+    weight[i] = 1;
+  }
+  self.postMessage({progress: 40});
+  // A few relaxation passes remove seams between neighboring scan lines.
+  // Keep the initial prediction across strong edges to avoid color bleeding.
+  const steps = 12;
+  for (let pass = 0; pass < steps; pass++) {
+    let maxDelta = 0;
+    for (const i of marked) {
+      const x = i % w, t = i * 4;
+      const a = x ? t - 4 : t, b = x + 1 < w ? t + 4 : t;
+      const u = i >= w ? t - 4 * w : t, d = i + w < mask.length ? t + 4 * w : t;
+      for (let c = 0; c < 4; c++) {
+        const avg = (values[a + c] + values[b + c] + values[u + c] + values[d + c]) * .25;
+        const delta = avg - values[t + c];
+        if (Math.abs(delta) > 18) continue;
+        values[t + c] = avg;
+        maxDelta = Math.max(maxDelta, Math.abs(delta));
+      }
+    }
+    if (maxDelta < .08) break;
+    if (pass % 4 === 3) self.postMessage({progress: 40 + 4 * (pass + 1)});
+  }
+  for (const i of marked) for (let c = 0; c < 4; c++) out[i * 4 + c] = values[i * 4 + c];
+}
+
+// Only source patches entirely outside the mask are eligible. The integral
+// mask makes a rectangle test constant-time even for fine brush strokes.
+function textureFill(w, h, src, mask, out, marked) {
+  const r = 3, side = 2 * r + 1;
+  if (w < side || h < side) return false;
+  const stride = w + 1, integral = new Int32Array(stride * (h + 1));
+  const valid = new Uint8Array(mask.length), pool = new Int32Array(mask.length);
+  let count = 0;
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) {
+      row += mask[y * w + x] ? 1 : 0;
+      const j = (y + 1) * stride + x + 1;
+      integral[j] = integral[j - stride] + row;
+      if (y < 2 * r || x < 2 * r) continue;
+      if (integral[j] - integral[j - side] - integral[j - stride * side] + integral[j - stride * side - side]) continue;
+      const p = (y - r) * w + x - r;
+      valid[p] = 1;
+      pool[count++] = p;
+    }
+  }
+  if (!count) return false;
+  const unknown = Uint8Array.from(mask), shift = new Int32Array(mask.length);
+  const overlap = new Int32Array(side * side), holes = new Int32Array(side * side);
+  let seed = 1234567, nextProgress = 0;
+  for (let k = 0; k < marked.length; k++) {
+    if (k >= nextProgress) {
+      self.postMessage({progress: 12 + Math.floor(k * 80 / marked.length)});
+      nextProgress = k + Math.ceil(marked.length / 16);
+    }
+    const i = marked[k];
+    if (!unknown[i]) continue;
+    const x = i % w, y = (i / w) | 0;
+    let samples = 0, missing = 0, best = -1, score = Infinity;
+    for (let yy = Math.max(0, y - r); yy <= Math.min(h - 1, y + r); yy++) {
+      for (let xx = Math.max(0, x - r); xx <= Math.min(w - 1, x + r); xx++) {
+        const j = yy * w + xx;
+        if (unknown[j]) holes[missing++] = j;
+        else overlap[samples++] = j;
+      }
+    }
+    function evaluate(p) {
+      if (!valid[p]) return;
+      const dx = p % w - x, dy = ((p / w) | 0) - y;
+      let error = (dx * dx + dy * dy) * .00008 * samples;
+      const delta = (p - i) * 4;
+      for (let j = 0; j < samples; j++) {
+        const a = overlap[j] * 4, b = a + delta;
+        for (let c = 0; c < 4; c++) {
+          const d = out[a + c] - src[b + c];
+          error += d * d;
+        }
+        if (error >= score) return;
+      }
+      if (error < score) { score = error; best = p; }
+    }
+    // Propagate matching offsets from adjacent patches before random search.
+    // Axial candidates help continue lines and repeating patterns.
+    let previous = 0;
+    for (let j = 0; j < samples; j++) {
+      const delta = shift[overlap[j]];
+      if (delta && delta !== previous) { evaluate(i + delta); previous = delta; }
+    }
+    for (let d = r + 1; d <= 36; d++) {
+      if (x >= d) evaluate(i - d);
+      if (x + d < w) evaluate(i + d);
+      evaluate(i - d * w);
+      evaluate(i + d * w);
+    }
+    for (let j = 0; j < 32; j++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      evaluate(pool[Math.floor(seed * count / 4294967296)]);
+    }
+    const center = best;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) evaluate(center + dy * w + dx);
+    const delta = best - i;
+    for (let j = 0; j < missing; j++) {
+      const t = holes[j];
+      for (let c = 0; c < 4; c++) out[t * 4 + c] = src[(t + delta) * 4 + c];
+      shift[t] = delta;
+      unknown[t] = 0;
+    }
+  }
+  return true;
+}
+
+function fillOrder(w, mask, size) {
+  const order = new Int32Array(size), queued = new Uint8Array(mask.length);
+  let tail = 0;
+  function enqueue(i) {
+    if (mask[i] && !queued[i]) {
+      queued[i] = 1;
+      order[tail++] = i;
+    }
+  }
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    const x = i % w;
+    if (x && !mask[i - 1] || x + 1 < w && !mask[i + 1] ||
+        i >= w && !mask[i - w] || i + w < mask.length && !mask[i + w]) enqueue(i);
+  }
+  for (let k = 0; k < tail; k++) {
+    const i = order[k], x = i % w;
+    if (x) enqueue(i - 1);
+    if (x + 1 < w) enqueue(i + 1);
+    if (i >= w) enqueue(i - w);
+    if (i + w < mask.length) enqueue(i + w);
+  }
+  return order;
+}
+
+self.onmessage = ({data}) => {
+  try {
+    const {width:w, height:h, mode} = data;
+    const src = new Uint8ClampedArray(data.pixels), mask = new Uint8Array(data.mask);
+    const n = w * h;
+    if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 ||
+        n > 1048576 || mask.length !== n || src.length !== n * 4) throw Error('补绘区域尺寸无效。');
+    let size = 0;
+    for (const v of mask) if (v) size++;
+    if (!size) throw Error('没有选中区域。');
+    if (size > n * .85) throw Error('选区过大，请分几次处理。');
+    const out = new Uint8ClampedArray(src);
+    const marked = fillOrder(w, mask, size);
+    let texture = mode === 'texture' || mode === 'auto' && isTextured(w, h, src, mask);
+    self.postMessage({progress: 8, method: texture ? '纹理补绘' : '平滑补绘'});
+    if (texture) texture = textureFill(w, h, src, mask, out, marked);
+    if (!texture) smoothFill(w, h, src, mask, out, marked);
+    self.postMessage({progress: 100, pixels: out.buffer, method: texture ? '纹理补绘' : '平滑补绘'}, [out.buffer]);
+  } catch (error) {
+    self.postMessage({error: error.message || '补绘失败'});
+  }
 };
