@@ -44,3 +44,7 @@
 .ship-local-badge{font-size:13px;font-weight:650;color:#20543a;background:#e7f1e8;border-radius:20px;padding:6px 12px}
 .ship-page details>summary{cursor:pointer;color:#194b35;font-size:18px;font-weight:700}
 .ship-page details[open]>summary{margin-bottom:16px}
+
+.ship-quick{margin-top:18px;padding:15px;background:#eff5ef;border:1px solid #d4e3d7;border-radius:12px}
+.ship-quick-enable{display:flex;align-items:center;gap:8px;color:#194b35;font-size:15px;font-weight:700}
+.ship-quick p,.ship-quick small{font-size:13px;color:#526b59;line-height:1.5}
