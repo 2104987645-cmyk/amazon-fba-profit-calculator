@@ -1207,7 +1207,7 @@
           save();mattes.set(out,{source:info.source,fg:out,bg:''});state().base=out;
           resetOcc();q('[data-format]').value='png';finish('已生成推测表面，可撤销。请核对商品结构。');commit('补全完成，请核对生成区域。');
         };
-        occWorker.postMessage({width:W,height:H,pixels:raw.data.buffer,mask:mask.buffer},[raw.data.buffer,mask.buffer]);
+        occWorker.postMessage({width:W,height:H,pixels:raw.data.buffer,mask:mask.slice().buffer},[raw.data.buffer]);
       }catch{finish('无法启动补全模型。');}
     };
 
