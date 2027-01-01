@@ -1173,9 +1173,9 @@
         for(let x=l;x<r;x++)if(alpha[4*(y*W+x)+3]>=128){left=Math.min(left,x);right=x;}
         if(right<left){
           let above=null,below=null;
-          for(let k=1;k<Math.min(160,d-t);k++){
+          for(let k=1;k<Math.min(320,H);k++){
             for(const [yy,side] of [[y-k,0],[y+k,1]]){
-              if(yy<t||yy>=d||(side?below:above))continue;
+              if(yy<0||yy>=H||(side?below:above))continue;
               let a=W,z=-1;
               for(let x=l;x<r;x++)if(alpha[4*(yy*W+x)+3]>=128){a=Math.min(a,x);z=x;}
               if(z>=a){if(side)below=[a,z];else above=[a,z];}
