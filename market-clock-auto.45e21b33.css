@@ -1,0 +1,97 @@
+/* World clock colour layers */
+.market-calendar .mc-clocks .mc-clock {
+  --sky-a:#f9d9e9;
+  --sky-b:#e5d9fb;
+  --sky-c:#d4eafb;
+  --sky-glow:#fff1c9;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:linear-gradient(125deg,var(--sky-a),var(--sky-b) 52%,var(--sky-c)) !important;
+}
+.market-calendar .mc-clocks .mc-clock:nth-child(2) {--sky-a:#e0d5fa;--sky-b:#cbdaf8;--sky-c:#c8ebf2;--sky-glow:#f8d8ed;--sky-delay:-4s}
+.market-calendar .mc-clocks .mc-clock:nth-child(3) {--sky-a:#d0e9fa;--sky-b:#d6d5f8;--sky-c:#efd5ea;--sky-glow:#fff0d0;--sky-delay:-8s}
+.market-calendar .mc-clocks .mc-clock:nth-child(4) {--sky-a:#ead7f7;--sky-b:#d8d8fb;--sky-c:#d2e9fa;--sky-glow:#ffe2de;--sky-delay:-12s}
+.market-calendar .mc-clocks .mc-clock:nth-child(5) {--sky-a:#d3e4fb;--sky-b:#c8d9f5;--sky-c:#e3d6f8;--sky-glow:#e4f7ff;--sky-delay:-6s}
+.market-calendar .mc-clocks .mc-clock:nth-child(6) {--sky-a:#f8d5df;--sky-b:#f6dbec;--sky-c:#e4d7fa;--sky-glow:#ffefc9;--sky-delay:-10s}
+.market-calendar .mc-clocks .mc-clock[data-phase="night"] {--sky-glow:#d8d0ff}
+.market-calendar .mc-clocks .mc-clock::before {
+  content:"";
+  position:absolute;
+  inset:-55%;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 26% 35%,var(--sky-glow) 0%,transparent 38%),
+    radial-gradient(ellipse at 72% 62%,var(--sky-c) 0%,transparent 43%),
+    radial-gradient(ellipse at 46% 80%,var(--sky-a) 0%,transparent 40%);
+  opacity:.9;
+  animation:clock-colour-drift 18s ease-in-out var(--sky-delay,0s) infinite alternate;
+}
+.market-calendar .mc-clocks .mc-clock::after {
+  content:"";
+  position:absolute;
+  left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,transparent,#ad76bf90,#72a8dc90,transparent);
+  pointer-events:none;
+}
+.market-calendar .mc-clocks .mc-clock > * {position:relative;z-index:1}
+.market-calendar .mc-clocks .mc-clock time {color:#30203f;text-shadow:0 1px 0 #ffffff80}
+@keyframes clock-colour-drift {
+  0% {transform:translate(-13%,-8%) rotate(-8deg)}
+  50% {transform:translate(10%,8%) rotate(5deg)}
+  100% {transform:translate(-2%,15%) rotate(12deg)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .market-calendar .mc-clocks .mc-clock::before {animation:none;transform:none}
+}
+
+
+/* Automatic colour and text motion */
+.market-calendar .mc-clocks .mc-clock::before{
+  inset:0;
+  background:linear-gradient(115deg,var(--sky-a) 0%,var(--sky-glow) 24%,var(--sky-c) 50%,var(--sky-b) 74%,var(--sky-a) 100%);
+  background-size:260% 100%;
+  opacity:1;
+  transform:none;
+  animation:clock-sky-flow 6s ease-in-out var(--sky-delay,0s) infinite alternate;
+}
+.market-calendar .mc-clocks .mc-clock:nth-child(1){--clock-enter:0s}
+.market-calendar .mc-clocks .mc-clock:nth-child(2){--clock-enter:.07s}
+.market-calendar .mc-clocks .mc-clock:nth-child(3){--clock-enter:.14s}
+.market-calendar .mc-clocks .mc-clock:nth-child(4){--clock-enter:.21s}
+.market-calendar .mc-clocks .mc-clock:nth-child(5){--clock-enter:.28s}
+.market-calendar .mc-clocks .mc-clock:nth-child(6){--clock-enter:.35s}
+.market-calendar .mc-clock .mc-clock-label{
+  animation:clock-label-in .65s ease-out var(--clock-enter,0s) both;
+}
+.market-calendar .mc-clocks .mc-clock time{
+  color:#3e2852;
+  text-shadow:none;
+  background:linear-gradient(110deg,#462353 0%,#85355f 25%,#175b79 50%,#60327c 75%,#462353 100%);
+  background-size:250% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:clock-label-in .7s ease-out calc(var(--clock-enter,0s) + .08s) both,clock-ink-flow 5s ease-in-out var(--sky-delay,0s) infinite alternate;
+}
+@keyframes clock-sky-flow{
+  from{background-position:0% 50%}
+  to{background-position:100% 50%}
+}
+@keyframes clock-ink-flow{
+  from{background-position:0% 50%}
+  to{background-position:100% 50%}
+}
+@keyframes clock-label-in{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media (prefers-reduced-motion:reduce){
+  .market-calendar .mc-clocks .mc-clock::before,
+  .market-calendar .mc-clock .mc-clock-label,
+  .market-calendar .mc-clocks .mc-clock time{animation:none!important;transform:none!important}
+}
+@media (forced-colors:active){
+  .market-calendar .mc-clocks .mc-clock time{-webkit-text-fill-color:CanvasText;background:none}
+}
