@@ -11,31 +11,31 @@
   <meta name="description" content="原子果 · 跨境电商工作台，提供亚马逊选品、利润测算、库存与跨境运营工具。">
   <title>原子果 · 跨境电商工作台</title>
   <link rel="stylesheet" href="styles.css?v=20260918-4-pink1">
-  <link rel="stylesheet" href="cross-border-resources.css?v=20261229-3-pink1">
-  <link rel="stylesheet" href="seller-tools.css?v=20261229-2-pink1">
+  <meta data-style-slot="cross-border-resources">
+  <meta data-style-slot="seller-tools">
   <link rel="stylesheet" href="workbench.css?v=20261231-life1">
   <link rel="stylesheet" href="site-legal.css?v=1-pink1">
-  <link rel="stylesheet" href="pdf-editor.css?v=8-pink1">
-  <link rel="stylesheet" href="pdf-watermark.css?v=2-pink1">
-  <link rel="stylesheet" href="inventory.css?v=20260917-1-pink1">
-  <link rel="stylesheet" href="warehouse-board.css?v=20261230-6-pink1">
-  <link rel="stylesheet" href="profitability.css?v=20260917-1-pink1">
-  <link rel="stylesheet" href="profitability-amazon.css?v=20260918-1-pink1">
-  <link rel="stylesheet" href="profit-export.css?v=20261229-4-pink1">
+  <meta data-style-slot="pdf-editor">
+  <meta data-style-slot="pdf-watermark">
+  <meta data-style-slot="inventory">
+  <meta data-style-slot="warehouse-board">
+  <meta data-style-slot="profitability">
+  <meta data-style-slot="profitability-amazon">
+  <meta data-style-slot="profit-export">
   <link rel="stylesheet" href="dashboard-intelligence.css?v=20260918-2-pink1">
-  <link rel="stylesheet" href="knowledge-reader.css?v=20261229-8-pink1">
-  <link rel="stylesheet" href="operations-library.css?v=20261229-14-pink1">
-  <link rel="stylesheet" href="fba-flow.css?v=20261229-3-pink1">
+  <meta data-style-slot="knowledge-reader">
+  <meta data-style-slot="operations-library">
+  <meta data-style-slot="fba-flow">
   <link rel="stylesheet" href="visual-theme.css?v=20261229-7-pink1">
   <link rel="stylesheet" href="market-calendar.css?v=4-pink1">
   <link rel="stylesheet" href="market-clock-auto.45e21b33.css">
-  <link rel="stylesheet" href="label-tool.css?v=28-pink1">
-  <link rel="stylesheet" href="promotion.css?v=1-pink1">
-  <link rel="stylesheet" href="ad-report.css?v=1-pink1">
-  <link rel="stylesheet" href="shipping.css?v=7-jtl">
+  <meta data-style-slot="label-tool">
+  <meta data-style-slot="promotion">
+  <meta data-style-slot="ad-report">
+  <meta data-style-slot="shipping">
   <link rel="stylesheet" href="workspace-visual.css?v=8-order">
   <link rel="stylesheet" href="mobile-workspace.css?v=2-pink1">
-  <link rel="stylesheet" href="image-editor.css?v=44-widget">
+  <meta data-style-slot="image-editor">
 </head>
 <body>
   <main class="app-shell">
@@ -228,9 +228,6 @@
     </section>
   </main>
   <footer>亚马逊真实利润与风险模拟器 V2 · 仅供经营测算参考</footer>
-  <script src="vendor/papaparse-5.5.3.min.js"></script>
-  <script src="vendor/chart-4.4.7.umd.min.js"></script>
-  <script src="xlsx.bundle.js?v=1.2.0"></script>
   <script src="marketplace-config.js?v=20260917-1"></script>
   <script src="exchange-rate-service.js?v=20260917-2"></script>
   <script src="product-record.js?v=20260918-4"></script>
@@ -242,62 +239,20 @@
   <script src="bid-decision-engine.js?v=20261229-1"></script>
   <script src="bid-decision-ui.js?v=20261229-1"></script>
   <script src="script.js?v=20261229-2"></script>
-  <script src="inventory-engine.js?v=20260917-1"></script>
-  <script src="warehouse-board.js?v=20261230-6"></script>
-  <script src="inventory.js?v=20261230-sec1"></script>
-  <script src="profitability-engine.js?v=20260917-1"></script>
-  <script src="profitability.js?v=20260917-1"></script>
-  <script src="amazon-report-engine.js?v=20260918-1"></script>
-  <script src="profitability-amazon.js?v=20261230-sec1"></script>
   <script src="seller-profile.js?v=20260923-1"></script>
   <script src="dashboard-intelligence.js?v=20261229-7"></script>
-  <script src="operations-tutorials.js?v=20261229-1"></script>
-  <script src="operations-library-data.js?v=20261229-6"></script>
-  <script src="fba-flow.js?v=20261229-3"></script>
-  <script src="operations-library-ui.js?v=20261229-17"></script>
-  <script src="cross-border-resources.js?v=20261229-4"></script>
-  <script src="cross-border-resources-ui.js?v=20261229-3"></script>
-  <script src="seller-tools-engine.js?v=20261229-1"></script>
-  <script src="seller-translation.js?v=20261229-1"></script>
-  <script src="seller-tools-ui.js?v=20261229-2"></script>
-  <script src="knowledge-reader.js?v=20261229-8"></script>
-  <script src="operations-experience.js?v=4"></script>
-  <script src="label-qr.js?v=1"></script>
-  <script src="label-workflow.js?v=1"></script>
-  <script src="label-industry.js?v=1"></script>
-  <script src="label-tool.js?v=37"></script>
-  <script src="pdf-smart.js?v=5"></script>
-  <script src="pdf-direct.js?v=2"></script>
-  <script src="pdf-editor.js?v=18-word"></script>
-  <script src="pdf-image-repair-ui.js?v=1"></script>
-  <script src="pdf-watermark-ui.js?v=3"></script>
-  <script src="promotion-engine.js?v=1"></script>
-  <script src="promotion-ui.js?v=1"></script>
-  <script src="ad-report-engine.js?v=1"></script>
-  <script src="ad-report-ui.js?v=1"></script>
-  <script src="shipping-engine.js?v=1"></script>
-  <script src="shipping-rate-import.js?v=1"></script>
-  <script src="shipping-config.js?v=2"></script>
-  <script src="shipping-adapter.js?v=2"></script>
-  <script src="shipping-history.js?v=1"></script>
-  <script src="shipping-ui.js?v=14-jtl"></script>
-  <script src="image-inpaint-ui.js?v=9-fast"></script>
-  <script src="material-handoff.js?v=1"></script>
-  <script src="material-extract-ui.js?v=7-tool-cards"></script>
-  <script src="ai-image-pilot-ui.js?v=2"></script>
-  <script src="image-editor.js?v=45-video-shortcut"></script>
-  <script src="workbench.js?v=43-material"></script>
+  <script src="workbench-assets.js?v=20270101-1"></script>
+  <script src="workbench.js?v=20270101-lazy1"></script>
   <script src="site-legal.js?v=2"></script>
   <script src="workspace-navigation.js?v=3"></script>
   <script src="market-clock-ambient.js?v=20270101-1"></script>
-  <script src="profit-export.js?v=20261229-4"></script>
-  <script src="cinnamon-decor.js?v=5" defer></script>
   <script src="home-welcome.js?v=5" defer></script>
   <script src="workspace-discovery.js?v=20270101-no-personal" defer></script>
   <script src="workspace-motion-v3.js" defer></script>
   <script src="workspace-dashboard-polish.js" defer></script>
 </body>
 </html>
+
 
 
 
