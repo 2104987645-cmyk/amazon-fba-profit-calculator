@@ -305,7 +305,7 @@
           <button data-block-text>匹配字体并编辑</button>
           <label class="photo-range">等比缩放<output data-block-out></output><input type="range" min="5" max="400" value="100" data-block-scale></label>
           <div class="photo-buttons"><button data-center-block>画布居中</button><button data-delete-block>删除图层</button></div>
-          <p>直接拖动识别框，双击改字。方向键移动 1 像素，按住 Shift 移动 10 像素。拖四角缩放。移动文字时自动补绘背景。字体为近似匹配，复杂纹理建议放大检查。</p>
+          <p>点击识别框后拖动移动，拖四角或使用画面上的百分比等比缩放，双击文字改字。方向键移动 1 像素，按住 Shift 移动 10 像素。拖四角缩放。移动文字时自动补绘背景。字体为近似匹配，复杂纹理建议放大检查。</p>
         </div>
         <div data-panel="idle"><h2>编辑工具</h2><p>选好图片后，点选工具开始编辑。拖动文字或水印可调整位置。</p><button data-sample>用示例图试试消除笔</button></div>
         <div data-panel="erase" hidden>${window.PhotoInpaint?.markup||''}</div>
@@ -356,6 +356,10 @@
     </div>`;
     const q=sel=>host.querySelector(sel),qa=sel=>Array.from(host.querySelectorAll(sel));
     const cv=q('[data-canvas]'),overlay=q('[data-overlay]'),view=q('[data-viewport]'),surface=q('.photo-surface');
+    const quickSize=document.createElement('div');
+    quickSize.style.cssText='position:absolute;z-index:4;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #bd4380;border-radius:8px;padding:4px;color:#76204b;box-shadow:0 2px 8px #24152b33;white-space:nowrap;font:13px sans-serif';
+    quickSize.innerHTML='<button type="button" data-qminus aria-label="缩小图层">−</button><input aria-label="图层大小百分比" type="number" min="5" max="400" style="width:55px"><span>%</span><button type="button" data-qplus aria-label="放大图层">＋</button>';
+    quickSize.hidden=true;quickSize.style.display='none';surface.append(quickSize);
     const ctx=cv.getContext('2d'),front=overlay.getContext('2d');
     const items=[],current=()=>items[active],state=()=>current()?.state;
     let active=-1,selected=-1,tool='idle',rect=null,drag=null,panning=false,compare=false,busy=false,disposed=false;
@@ -437,6 +441,15 @@
         dirty=false;
       }
       front.setTransform(cv.width/w,0,0,cv.height/h,0,0);front.clearRect(0,0,w,h);
+      const active=state().layers[selected];
+      const showQuick=!!active&&!compare&&!panning&&!zone&&['blocks','text','watermark'].includes(tool);
+      quickSize.style.display=showQuick?'flex':'none';
+      if(showQuick){
+        const b=bounds(active),field=quickSize.querySelector('input');
+        quickSize.style.left=clamp(b.x/w*100,0,Math.max(0,100-135*unit/w*100))+'%';
+        quickSize.style.top=clamp((b.y-34*unit)/h*100,0,95)+'%';
+        if(document.activeElement!==field)field.value=Math.round(Math.hypot(active.matrix[0],active.matrix[1])*100);
+      }
       if(drag?.type==='zone'){
         const a=drag.start,b=drag.end;
         front.save();front.fillStyle='#be427833';front.strokeStyle='#fff';front.lineWidth=3*unit;
@@ -466,6 +479,10 @@
       }
       front.lineWidth=3*unit;front.strokeStyle='white';front.strokeRect(r.x,r.y,r.w,r.h);
       front.lineWidth=1.5*unit;front.strokeStyle='#b12169';front.strokeRect(r.x,r.y,r.w,r.h);
+      if(!crop&&['text','watermark'].includes(tool)){
+        front.fillStyle='white';front.strokeStyle='#b12169';front.lineWidth=2*unit;
+        for(const c of corners(r)){front.fillRect(c.x-5*unit,c.y-5*unit,10*unit,10*unit);front.strokeRect(c.x-5*unit,c.y-5*unit,10*unit,10*unit);}
+      }
       if(crop){
         front.fillStyle='white';front.shadowColor='#352437aa';front.shadowBlur=3;
         const len=Math.min(20*unit,r.w/4,r.h/4),d=4*unit;
@@ -674,6 +691,16 @@
       const end=bounds(l);l.x+=r.x+r.w/2-end.x-end.w/2;l.y+=r.y+r.h/2-end.y-end.h/2;
       fitLayer(l);blockFields();schedule(true);
     }
+    function quickScale(percent){
+      if(locked()||selected<0||!Number.isFinite(percent))return;
+      const l=state().layers[selected],old=Math.hypot(l.matrix[0],l.matrix[1]);
+      if(!old)return;
+      save();scalePiece(l,l.matrix,clamp(percent,5,400)/100/old);
+      thumbnail(current());schedule(true);status('图层已等比缩放，可撤销。');
+    }
+    quickSize.querySelector('[data-qminus]').onclick=()=>quickScale(Math.hypot(...state().layers[selected].matrix.slice(0,2))*100/1.1);
+    quickSize.querySelector('[data-qplus]').onclick=()=>quickScale(Math.hypot(...state().layers[selected].matrix.slice(0,2))*110);
+    quickSize.querySelector('input').onchange=e=>quickScale(+e.target.value);
     q('[data-center-block]').onclick=()=>{
       if(locked()||selected<0)return;
       stopCompare();finishEdit();save();
@@ -1313,6 +1340,14 @@
       else if(tool==='blocks'){blockDown(p);}
       else if(tool==='crop')drag={...cropDrag(p),old:rect&&{...rect}};
       else{
+        const currentLayer=state().layers[selected];
+        if(currentLayer&&['text','watermark'].includes(tool)){
+          const r=bounds(currentLayer),cx=r.x+r.w/2,cy=r.y+r.h/2;
+          if(corners(r).some(c=>Math.hypot(p.x-c.x,p.y-c.y)<14*unit)){
+            drag={type:'scale',cx,cy,radius:Math.max(1,Math.hypot(p.x-cx,p.y-cy)),before:snapshot(state()),matrix:currentLayer.matrix};
+            drag.id=e.pointerId;cv.setPointerCapture(e.pointerId);return;
+          }
+        }
         const ls=state().layers,i=ls.findLastIndex(l=>inside(p,bounds(l)));
         if(i<0){if(selected>=0){selected=-1;textFields();schedule();}return;}
         const l=ls[i];choose(l.piece?'blocks':l.water?'watermark':'text',i);
