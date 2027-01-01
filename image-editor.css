@@ -222,3 +222,8 @@ html:has(.photo-editor.photo-focus),body:has(.photo-editor.photo-focus){overflow
 .photo-editor [data-context]{margin:0;gap:2px}
 .photo-editor [data-context] button{padding:4px;font-size:12px}
 }
+.photo-editor [data-target-panel]{display:grid;gap:8px}
+.photo-editor [data-target-panel] small{line-height:1.6}
+.photo-editor [data-target],[data-target-panel] button{min-height:36px}
+.photo-editor [data-target-plus][aria-pressed=true]{background:#007365;color:white}
+.photo-editor [data-target-minus][aria-pressed=true]{background:#b42150;color:white}

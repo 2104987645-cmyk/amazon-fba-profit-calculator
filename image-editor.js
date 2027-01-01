@@ -255,7 +255,14 @@
       <div class="photo-buttons" style="flex:none"><button data-tool="blocks" class="block-open" aria-pressed="false">图层编辑</button><button data-tool="cutout" class="block-open" aria-pressed="false">AI 抠图</button></div>
       <div class="photo-panels">
         <div data-panel="cutout" hidden>
-          <b>提取商品主体</b>
+          <button data-target aria-pressed="false">点选商品 · 多件分离</button>
+          <div data-target-panel hidden>
+            <small>点商品内部，避开标志。漏选就点“补选”，多选就点“排除”后再点画面。亮区将保留。遮挡部分不会自动生成。</small>
+            <div class="photo-buttons"><button data-target-plus>＋ 补选</button><button data-target-minus>− 排除</button>
+            <button data-target-back>撤回一点</button><button data-target-clear>重新选</button></div>
+            <button data-target-next>换选区</button>
+            <button data-target-apply class="photo-primary">应用选区</button>
+          </div>
           <p>默认透明底，保留原图尺寸和附加图层。首次使用需下载模型，图片在本机处理。</p>
           <label class="photo-check"><input type="checkbox" data-white> 换成纯白背景</label>
           <label class="photo-check"><input type="checkbox" data-fine checked> 精修轮廓（600 万像素以内）</label><button class="photo-primary" data-cut>一键抠图</button>
@@ -357,10 +364,10 @@
     }
     function updateButtons(){
       const it=current();
-      q('[data-cut-tools]').hidden=!mattes.has(state()?.base);
+      q('[data-cut-tools]').hidden=!!pointJob||!mattes.has(state()?.base);
       for(const b of qa('[data-tool],[data-remove],[data-reset],[data-export],[data-zip],[data-compare],[data-zone],[data-pan],[data-fit],[data-minus],[data-plus]'))b.disabled=!it;
-      q('[data-undo]').disabled=!(it?.undo.length||erase?.pending());
-      q('[data-redo]').disabled=!it?.redo.length||!!erase?.pending();
+      q('[data-undo]').disabled=!(it?.undo.length||erase?.pending()||pointJob?.points.length);
+      q('[data-redo]').disabled=!it?.redo.length||!!erase?.pending()||!!pointJob?.points.length;
       q('[data-apply-crop]').disabled=!rect||rect.w<2||rect.h<2;
       q('[data-count]').textContent=items.length+' / 12';
       q('[data-empty]').hidden=!!it;surface.hidden=!it;
@@ -419,6 +426,7 @@
         front.restore();return;
       }
       if(compare)return;
+      if(tool==='cutout'&&pointJob){drawPoint();return;}
       if(tool==='blocks'){drawBlocks();return;}
       if(tool==='erase'){erase.draw(front,unit);return;}
       const crop=tool==='crop',r=crop?rect:selected>=0?bounds(state().layers[selected]):null;
@@ -734,6 +742,7 @@
       items.push(it);analyze(base);q('[data-thumbs]').append(btn);thumbnail(it);
     }
     function pending(){
+      if(pointJob?.alpha){status('请先应用选区，或点击重新选。');return true;}
       if(erase?.pending()){status('选区尚未处理，请先补绘或清空选区。');return true;}
       return false;
     }
@@ -822,6 +831,7 @@
     function choose(next,layer=-1){
       if(locked()||next!=='idle'&&!state())return;
       if(tool==='erase'&&next!==tool&&pending())return;
+      if(pointJob){pointJob=null;pointUI();}
       finishEdit();stopCompare();zone=panning=false;rect=null;selected=layer;
       if(next!=='erase')erase?.clear();
       pick=null;manual=false;tool=next;q('[data-context]').hidden=true;if(tool==='blocks')blockFields();
@@ -836,11 +846,12 @@
       q('[data-ruler]').hidden=tool!=='crop';
       layout();schedule(true);
       q('.photo-panels').scrollTop=0;
-      const hints={cutout:'选择背景后点击一键抠图。',blocks:'直接拖动识别框，双击改字。方向键微调，Shift 加速。',idle:'选择工具开始。',erase:'在图片上涂抹或框选，自动补绘会在松手后开始。',crop:'拖动边角调整选区，点击应用保存本次裁剪。',resize:'输入宽高或选择长边尺寸。',color:'拖动滑块预览调色效果。',text:'输入文字并添加，或点选画布上的文字。',watermark:'输入水印文字，默认放在右下角。'};
+      const hints={cutout:'单件可一键抠图，多件请使用点选商品。',blocks:'直接拖动识别框，双击改字。方向键微调，Shift 加速。',idle:'选择工具开始。',erase:'在图片上涂抹或框选，自动补绘会在松手后开始。',crop:'拖动边角调整选区，点击应用保存本次裁剪。',resize:'输入宽高或选择长边尺寸。',color:'拖动滑块预览调色效果。',text:'输入文字并添加，或点选画布上的文字。',watermark:'输入水印文字，默认放在右下角。'};
       status(hints[tool]);updateButtons();dimensions();schedule();
     }
     for(const b of qa('[data-tool]'))b.onclick=()=>choose(b.dataset.tool===tool?'idle':b.dataset.tool);
     function historyStep(redo){
+      if(!locked()&&pointJob){if(pointJob.points.length&&!redo){q('[data-target-back]').click();return;}pointJob=null;pointUI();}
       if(locked()||!state())return;
       if(erase?.pending()){
         if(!redo){erase.undoStroke();updateButtons();status('已撤回一笔选区。');}
@@ -1122,6 +1133,10 @@
       else if(compare){status('请先退出原图对比。');return;}
       else if(tool==='erase'){drag={type:'erase'};erase.start(p);}
       else if(tool==='cutout'){
+        if(pointJob){
+          const job=pointJob;
+          requestPoint([...job.points,{x:p.x/job.base.width,y:p.y/job.base.height,label:(job.plus&&!e.altKey)||!job.points.length?1:0}]);return;
+        }
         const base=state().base,info=mattes.get(base);
         if(!info)return;
         const copy=canvas(base.width,base.height);copy.getContext('2d').drawImage(base,0,0);
@@ -1142,6 +1157,7 @@
       if(!state()||busy||e.isPrimary===false)return;
       if(!drag){
         if(zone)return;
+        if(tool==='cutout')cv.style.cursor=pointJob?'crosshair':'default';
         if(tool==='blocks'&&!compare&&!panning){
           const p=point(e);cv.style.cursor=!manual&&(state().layers.some(l=>inside(p,bounds(l)))||analyze(state().base).boxes.some(b=>inside(p,b)))?'move':'crosshair';
         }
@@ -1300,11 +1316,128 @@ function refine(mask,rgba,w,h){
   return result;
 }
 
+    let pointJob=null,pointWorker=null,encoded=null,pointIdle,stopPoint;
+    function releasePoint(){
+      clearTimeout(pointIdle);pointWorker?.terminate();pointWorker=encoded=null;
+    }
+    function pointUI(){
+      const p=pointJob;updateButtons();
+      q('[data-target-panel]').hidden=!p;
+      q('[data-target]').setAttribute('aria-pressed',String(!!p));
+      q('[data-cut]').hidden=!!p;
+      q('[data-cut-tools]').hidden=!!p||!mattes.has(state()?.base);
+      if(p){
+        q('[data-target-apply]').disabled=!p.alpha;
+        q('[data-target-minus]').disabled=q('[data-target-back]').disabled=!p.points.length;
+        q('[data-target-next]').disabled=!p.masks?.length;
+        q('[data-target-next]').textContent=p.masks?'换选区 '+(p.index+1)+' / '+p.masks.length:'换选区';
+        q('[data-target-minus]').setAttribute('aria-pressed',String(!p.plus));
+        q('[data-target-plus]').setAttribute('aria-pressed',String(p.plus));
+      }
+      schedule();
+    }
+    function previewPoint(){
+      const p=pointJob,{W,H}=p,mask=p.masks[p.index];
+      const alpha=canvas(W,H),x=alpha.getContext('2d'),img=x.createImageData(W,H);
+      for(let i=0;i<mask.length;i++)img.data[i*4+3]=mask[i];
+      x.putImageData(img,0,0);p.alpha=alpha;pointUI();
+    }
+    function drawPoint(){
+      const p=pointJob,{width:w,height:h}=p.base;
+      front.save();
+      if(p.alpha){
+        front.fillStyle='rgba(22,14,39,.68)';front.fillRect(0,0,w,h);
+        front.globalCompositeOperation='destination-out';front.drawImage(p.alpha,0,0,w,h);
+        front.globalCompositeOperation='source-over';
+      }
+      front.lineWidth=2*unit;front.strokeStyle='white';
+      for(const pt of p.points){
+        const x=pt.x*w,y=pt.y*h;
+        front.fillStyle=pt.label?'#008876':'#c42455';
+        front.beginPath();front.arc(x,y,8*unit,0,Math.PI*2);front.fill();front.stroke();
+        front.beginPath();front.moveTo(x-4*unit,y);front.lineTo(x+4*unit,y);
+        if(pt.label){front.moveTo(x,y-4*unit);front.lineTo(x,y+4*unit);}front.stroke();
+      }
+      front.restore();
+    }
+    function resetPoints(){
+      Object.assign(pointJob,{points:[],plus:true,masks:null,alpha:null});pointUI();
+      status('点一下要保留的商品，避开重叠处。');
+    }
+    q('[data-target]').onclick=()=>{
+      if(locked()||!state())return;
+      stopCompare();zone=panning=false;
+      if(pointJob){pointJob=null;pointUI();status('已退出点选。');return;}
+      releaseCut();pointJob={base:state().base};resetPoints();
+    };
+    q('[data-target-clear]').onclick=resetPoints;
+    q('[data-target-plus]').onclick=()=>{pointJob.plus=true;pointUI();};
+    q('[data-target-minus]').onclick=()=>{pointJob.plus=false;pointUI();};
+    q('[data-target-next]').onclick=()=>{const p=pointJob;p.index=(p.index+1)%p.masks.length;previewPoint();};
+    q('[data-target-back]').onclick=()=>requestPoint(pointJob.points.slice(0,-1));
+    q('[data-target-apply]').onclick=()=>{
+      const p=pointJob;if(!p?.alpha||p.base!==state().base||locked())return;
+      stopCompare();
+      const out=makeCut(p.base,p.alpha,q('[data-white]').checked);
+      save();state().base=out;pointJob=null;pointUI();q('[data-format]').value='png';
+      commit('已提取选中商品，可用修边笔调整。');
+    };
+    function requestPoint(points){
+      if(!points.length){resetPoints();return;}
+      if(points.length>24){status('最多 24 个点，请撤回或重新选择。');return;}
+      stopCompare();const p=pointJob,base=p.base,k=1024/Math.max(base.width,base.height);
+      const w=Math.max(1,Math.round(base.width*k)),h=Math.max(1,Math.round(base.height*k));
+      const bar=q('[data-erase-progress]'),cancel=q('[data-erase-cancel]'),prev=cancel.onclick;
+      clearTimeout(pointIdle);setBusy(true);bar.hidden=false;
+      const progress=bar.querySelector('progress');progress.value=5;
+      q('[data-erase-message]').textContent=!pointWorker?'加载点选模型…':encoded===base?'更新选区…':'分析图片…';
+      const timer=setTimeout(()=>finish('点选超时，已保留原图。',true),180000);
+      function finish(msg,abort=false){
+        clearTimeout(timer);stopPoint=null;bar.hidden=true;cancel.onclick=prev;setBusy(false);
+        if(abort)releasePoint();
+        else{pointWorker.onmessage=pointWorker.onerror=null;pointIdle=setTimeout(releasePoint,90000);}
+        status(msg);pointUI();
+      }
+      cancel.onclick=stopPoint=()=>finish('已取消，未修改图片。',true);
+      try{
+        pointWorker??=new Worker(new URL('point-worker.js?v=17',document.baseURI));
+        pointWorker.onerror=()=>finish('模型启动失败，请重试或使用一键抠图。',true);
+        pointWorker.onmessage=({data})=>{
+          if(data.progress){progress.value=data.progress;q('[data-erase-message]').textContent=data.progress<88?'分析商品轮廓…':'生成选区…';return;}
+          if(data.error){finish('点选模型不可用，请检查网络或使用一键抠图。',true);return;}
+          encoded=base;
+          if(!data.masks){finish('未找到商品，请点在商品内部。');return;}
+          Object.assign(p,{points,index:0,masks:data.masks,W:data.W,H:data.H});previewPoint();
+          finish(data.uncertain?'部分点不匹配，请换选区或重新选点。':'亮区为保留范围，可补选、排除或应用。');
+        };
+        let rgba;
+        if(encoded!==base){
+          const x=canvas(w,h).getContext('2d');x.fillStyle='white';x.fillRect(0,0,w,h);x.drawImage(base,0,0,w,h);
+          rgba=x.getImageData(0,0,w,h).data;
+        }
+        pointWorker.postMessage({points,w,h,rgba},rgba?[rgba.buffer]:[]);
+      }catch{finish('无法启动点选，原图已保留。',true);}
+    }
+    function makeCut(base,sample,white){
+            const {width:w,height:h}=base,out=canvas(w,h),x=out.getContext('2d');
+            const fine=w*h<=6000000&&q('[data-fine]').checked;
+            x.imageSmoothingQuality='high';x.drawImage(sample,0,0,w,h);
+            if(fine){
+              const matte=x.getImageData(0,0,w,h),alpha=new Uint8ClampedArray(w*h);
+              for(let i=0;i<alpha.length;i++)alpha[i]=matte.data[i*4+3];
+              const fixed=refine(alpha,base.getContext('2d').getImageData(0,0,w,h).data,w,h);
+              for(let i=0;i<alpha.length;i++)matte.data[i*4+3]=fixed[i];
+              x.putImageData(matte,0,0);
+            }
+            x.globalCompositeOperation='source-in';x.drawImage(base,0,0);
+            if(white){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,w,h);}
+            mattes.set(out,{source:base,white});return out;
+    }
     let cancelCut=null,cachedCut,cutIdle;
     function releaseCut(){clearTimeout(cutIdle);cachedCut?.terminate();cachedCut=null;}
     q('[data-cut]').onclick=()=>{
       if(locked()||!state())return;
-      const base=state().base,white=q('[data-white]').checked;
+      releasePoint();const base=state().base,white=q('[data-white]').checked;
       const sample=canvas(320,320),ctx=sample.getContext('2d');
       ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320);ctx.drawImage(base,0,0,320,320);
       const pixels=ctx.getImageData(0,0,320,320);
@@ -1335,19 +1468,7 @@ function refine(mask,rgba,w,h){
           try{
             for(let i=0;i<data.mask.length;i++)pixels.data[4*i+3]=data.mask[i];
             ctx.putImageData(pixels,0,0);
-            const {width:w,height:h}=base,out=canvas(w,h),x=out.getContext('2d');
-            const fine=w*h<=6000000&&q('[data-fine]').checked;
-            x.imageSmoothingQuality='high';x.drawImage(sample,0,0,w,h);
-            if(fine){
-              const matte=x.getImageData(0,0,w,h),alpha=new Uint8ClampedArray(w*h);
-              for(let i=0;i<alpha.length;i++)alpha[i]=matte.data[i*4+3];
-              const fixed=refine(alpha,base.getContext('2d').getImageData(0,0,w,h).data,w,h);
-              for(let i=0;i<alpha.length;i++)matte.data[i*4+3]=fixed[i];
-              x.putImageData(matte,0,0);
-            }
-            x.globalCompositeOperation='source-in';x.drawImage(base,0,0);
-            if(white){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,w,h);}
-            mattes.set(out,{source:base,white});save();state().base=out;q('[data-format]').value='png';
+            const out=makeCut(base,sample,white);save();state().base=out;q('[data-format]').value='png';
             finish('');commit((white?'白底':'透明底')+'已生成，可撤销或导出 PNG。');
           }catch{fail();}
         };
@@ -1355,7 +1476,7 @@ function refine(mask,rgba,w,h){
       }catch{fail();}
     };
     function dispose(){
-      if(disposed)return;cancelCut?.();releaseCut();host.classList.remove("photo-focus");disposed=true;clearTimeout(ocrTimer);ocr?.terminate();observer.disconnect();erase?.dispose();
+      if(disposed)return;stopPoint?.();releasePoint();cancelCut?.();releaseCut();host.classList.remove("photo-focus");disposed=true;clearTimeout(ocrTimer);ocr?.terminate();observer.disconnect();erase?.dispose();
       document.removeEventListener('keydown',keydown);document.removeEventListener('paste',paste);
       window.removeEventListener('hashchange',dispose);cancelAnimationFrame(frame);
     }
