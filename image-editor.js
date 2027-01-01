@@ -249,6 +249,7 @@
       <button data-export class="photo-primary">导出当前图</button><button data-zip>全部导出 ZIP</button>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0" aria-label="第三方图片工具">
+      <a href="https://www.photopea.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Photopea 图层编辑 ↗</a>
       <a href="https://www.remove.bg/zh/upload" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">remove.bg 抠图 ↗</a>
       <a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a>
       <a href="https://www.canva.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 图层编辑 ↗</a>
