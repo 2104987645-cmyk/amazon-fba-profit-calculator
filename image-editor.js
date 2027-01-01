@@ -1125,6 +1125,7 @@
       b.setAttribute('aria-pressed',String(on));
       if(on)host.scrollTop=0;
       layout();
+      requestAnimationFrame(()=>{if(!disposed)layout();});
     }
     q('[data-focus]').onclick=()=>focusEditor(!host.classList.contains('photo-focus'));
     function switchImage(index){
