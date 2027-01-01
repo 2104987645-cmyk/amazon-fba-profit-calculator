@@ -2196,6 +2196,7 @@ function refine(mask,rgba,w,h){
     }
     if(!navigator.connection?.saveData&&!matchMedia('(pointer: coarse)').matches){try{startPointWorker();}catch{releasePoint();}}
     window.addEventListener('hashchange',dispose);updateButtons();
+    if(window.MaterialHandoff)MaterialHandoff.take().then(file=>{if(file&&!disposed)addFiles([file]);}).catch(()=>{});
     return dispose;
   }
   window.PhotoEditor={mount};

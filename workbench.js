@@ -31,6 +31,7 @@
     '/tools/restock': { type: 'seller-tools', tool: 'restock', title: '补货模拟', context: 'Restock Simulator' },
     '/resources': { type: 'resources', title: '跨境资源导航', topbar: '跨境资源导航', context: 'Cross-Border Resources' },
     '/photo-editor': { type: 'photo-editor', title: '图片编辑', topbar: '图片编辑', context: '图片与设计' },
+    '/material': { type: 'material', title: '素材提取', topbar: '素材提取', context: '图片与设计' },
     '/ai-image': { type: 'ai-image', title: 'AI 商品作图', topbar: 'AI 商品作图', context: '图片与设计' },
     '/life-guide': { type: 'life-guide', title: '高性价比人生指南', topbar: '高性价比人生指南', context: '生活指南' },
     '/decision': { title: '决策中心', description: '未来汇总市场、竞争、VOC、利润和风险信息，形成统一选品决策。' },
@@ -47,7 +48,7 @@
     '选品与市场':['/research/batch','/research/market','/products','/products/competitors','/products/voc','/products/lifecycle'],
     '数据与决策':['/data/import','/decision'],
     '生活指南':['/life-guide'],
-    '图片与设计':['/photo-editor','/ai-image']
+    '图片与设计':['/photo-editor','/ai-image','/material']
   };
   for(const [category,paths] of Object.entries(navigationCategories)){
     for(const path of paths)if(routes[path]){routes[path].topbar=routes[path].title;routes[path].category=category;}
@@ -77,6 +78,7 @@
     ['12','竞品 / ASIN 分析','Competitor & ASIN Analysis','计划整理竞品价格、评论和产品表现。','/products/competitors',false,4],
     ['13','VOC 评论分析','Voice of Customer','计划分析评论中的痛点与购买动机。','/products/voc',false,2],
     ['14','生命周期分析','Lifecycle Analysis','计划结合销量、BSR和趋势观察产品生命周期。','/products/lifecycle',false,5],
+    ['28','素材提取','Media Extractor','识别分享链接，预览授权素材，处理本地图片和视频。','/material',true,13],
     ['27','AI 商品作图','AI Product Studio','通过已配置的 AI 接口生成商品场景图。','/ai-image',true,13],
     ['26','图片编辑','Photo Studio','本地裁剪、调色、添加文字水印及批量导出商品图。','/photo-editor',true,13],
     ['25','高性价比人生指南','Life Guide','浏览生活、健康、时间与金钱相关的指南，按成本和证据等级筛选。','/life-guide',true,10],
@@ -84,7 +86,7 @@
   ];
 
   const categoryOrder=Object.values(navigationCategories);
-  const categoryRank=path=>{if(path==='/photo-editor')return -2;if(path==='/ai-image')return -1;if(path==='/life-guide')return Number.MAX_SAFE_INTEGER;const i=categoryOrder.findIndex(paths=>paths.includes(path));return i<0?categoryOrder.length:i;};
+  const categoryRank=path=>{if(path==='/photo-editor')return -2;if(path==='/ai-image')return -1;if(path==='/material')return -0.5;if(path==='/life-guide')return Number.MAX_SAFE_INTEGER;const i=categoryOrder.findIndex(paths=>paths.includes(path));return i<0?categoryOrder.length:i;};
   modules.sort((a,b)=>categoryRank(a[4])-categoryRank(b[4]));
 
   function brandMark() {
@@ -120,7 +122,7 @@
         <div class="nav-group" data-planned="true"><p>选品与市场</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>待上线</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>待上线</em></a><a href="#/products" data-route="/products">候选产品库<em>待上线</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>待上线</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>待上线</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>待上线</em></a></div>
         <div class="nav-group" data-planned="true"><p>数据与决策</p><a href="#/data/import" data-route="/data/import">数据导入<em>待上线</em></a><a href="#/decision" data-route="/decision"><b>05</b><span>决策中心</span><em>待上线</em></a></div>
         <div class="nav-group"><p>生活指南</p><a href="#/life-guide" data-route="/life-guide">高性价比人生指南<span class="available-dot">可用</span></a></div>
-        <div class="nav-group"><p>图片与设计</p><a href="#/photo-editor" data-route="/photo-editor">图片编辑<span class="available-dot">可用</span></a><a href="#/ai-image" data-route="/ai-image">AI 商品作图<span class="available-dot">试验</span></a></div>
+        <div class="nav-group"><p>图片与设计</p><a href="#/photo-editor" data-route="/photo-editor">图片编辑<span class="available-dot">可用</span></a><a href="#/ai-image" data-route="/ai-image">AI 商品作图<span class="available-dot">试验</span></a><a href="#/material" data-route="/material">素材提取<span class="available-dot">可用</span></a></div>
       </nav>
     </aside>
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
@@ -434,6 +436,9 @@
       view.prepend(toolsHost);
       window.SellerToolsUI.mount(toolsHost, route.tool);
     }
+    else if (route.type === 'material') {
+      const host=document.createElement('section');host.className='route-page';view.prepend(host);window.MaterialExtractUI.mount(host);
+    }
     else if (route.type === 'ai-image') {
       const host=document.createElement('section');host.className='route-page ai-image-page';view.prepend(host);
       host.innerHTML='<header class="ai-image-heading"><span>图片与设计 · AI</span><h1>AI 商品作图</h1><p>选择供应商，描述商品画面，生成商品场景图。</p></header>';
@@ -508,6 +513,7 @@
     '/tools/labels':'M3 7l9-4 9 4v10l-9 4-9-4zM7 9v6m3-7v8m4-8v8m3-7v6',
     '/tools':'M14 5a5 5 0 0 0-6 7l-5 6 3 3 6-6a5 5 0 0 0 7-6l-4 3-3-3z',
     '/inventory':'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',
+    '/material':'M4 4h16v12H4zM8 20h8M12 16v4M8 10l3 3 5-6',
     '/ai-image':'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
     '/photo-editor':'M3 5h18v14H3zM5 16l5-5 4 4 3-3 4 4M15 8h2',
     '/life-guide':'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14',
