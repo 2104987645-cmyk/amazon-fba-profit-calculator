@@ -248,7 +248,12 @@
       <span class="photo-spacer"></span><select data-format aria-label="导出格式"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select>
       <button data-export class="photo-primary">导出当前图</button><button data-zip>全部导出 ZIP</button>
     </div>
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0"><a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a><a href="https://www.canva.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 编辑入口 ↗</a><small>在 Canva 首页选择 Magic Layers → Select Media。需要登录，功能以账号权限为准。</small></div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0" aria-label="第三方图片工具">
+      <a href="https://www.remove.bg/zh/upload" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">remove.bg 抠图 ↗</a>
+      <a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a>
+      <a href="https://www.canva.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 图层编辑 ↗</a>
+      <small>第三方工具在新窗口打开，请自行上传。Canva 图层编辑可在首页选择 Magic Layers。</small>
+    </div>
     <div class="photo-layout">
       <aside class="photo-tools"><div class="photo-tabs" role="group" aria-label="编辑工具">
         ${tools.map(([k,name,d])=>`<button data-tool="${k}" ${k==='erase'?'data-erase-start':''} aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${name}</button>`).join('')}
@@ -284,7 +289,7 @@
             <small>在图上涂抹，每笔可撤销。放大后可精修细节。</small>
           </div><small>细线、透明材质可能漏选，请放大检查。</small>
           <hr>
-          <a href="https://www.remove.bg/zh/upload" target="_blank" rel="noopener noreferrer">打开 remove.bg ↗</a>
+          
           <small>需自行上传到第三方。使用条件以第三方页面为准。</small>
         </div>
         <div data-panel="blocks" hidden>
