@@ -583,7 +583,7 @@
       menuButton.title=collapsed?'展开导航':'收起为快捷栏';
     }else{menuButton.setAttribute('aria-label','打开导航');menuButton.title='导航';menuButton.setAttribute('aria-expanded',String(document.body.classList.contains('sidebar-open')));}
   }
-  try{if(localStorage.getItem('workbench-nav-collapsed-v2')==='true')document.body.classList.add('sidebar-collapsed');}catch(_){}
+  try{document.body.classList.toggle('sidebar-collapsed',localStorage.getItem('workbench-nav-collapsed-v2')!=='false');}catch(_){document.body.classList.add('sidebar-collapsed');}
   syncDesktopMenu();window.addEventListener('resize',syncDesktopMenu);
   menuButton.addEventListener('click', () => {
     if(desktopNav()){
