@@ -1240,7 +1240,7 @@
       else if(compare){status('请先退出原图对比。');return;}
       else if(tool==='erase'){drag={type:'erase'};erase.start(p);}
       else if(tool==='cutout'){
-        if(occlusion){drag={type:'occ',start:p};occBox={x:p.x,y:p.y,w:0,h:0};return;}
+        if(occlusion){drag={type:'occ',start:p,id:e.pointerId};occBox={x:p.x,y:p.y,w:0,h:0};return;}
         if(pointJob){
           const job=pointJob;
           requestPoint([...job.points,{x:p.x/job.base.width,y:p.y/job.base.height,label:(job.plus&&!e.altKey)||!job.points.length?1:0}]);return;
