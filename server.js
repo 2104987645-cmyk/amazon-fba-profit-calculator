@@ -3,6 +3,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createAiImageHandler } = require('./ai-image-pilot-server');
 
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PRODUCTION_HOST = '0.0.0.0';
@@ -48,6 +49,7 @@ function frontendAssetPaths(rootDir) {
 function createAppServer(options = {}) {
   const root = path.resolve(options.rootDir || __dirname);
   const allowed = frontendAssetPaths(root);
+  const aiImageHandler = createAiImageHandler(options.env || process.env, options.fetcher || fetch);
   const host = options.host || DEFAULT_HOST;
   const port = options.port === undefined ? DEFAULT_PORT : options.port;
   const server = http.createServer(async (request, response) => {
@@ -55,6 +57,7 @@ function createAppServer(options = {}) {
     response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     response.setHeader('X-Frame-Options', 'DENY');
     function finish(status, message) { response.writeHead(status, { 'Content-Type':'text/plain; charset=utf-8' }); response.end(request.method === 'HEAD' ? undefined : message); }
+    if (await aiImageHandler(request, response, String(request.url || '').split('?')[0])) return;
     if (!['GET', 'HEAD'].includes(request.method)) {
       response.setHeader('Allow', 'GET, HEAD'); finish(405, 'Method not allowed'); return;
     }
