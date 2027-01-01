@@ -1,0 +1,47 @@
+/* World clock colour layers */
+.market-calendar .mc-clocks .mc-clock {
+  --sky-a:#f9d9e9;
+  --sky-b:#e5d9fb;
+  --sky-c:#d4eafb;
+  --sky-glow:#fff1c9;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:linear-gradient(125deg,var(--sky-a),var(--sky-b) 52%,var(--sky-c)) !important;
+}
+.market-calendar .mc-clocks .mc-clock:nth-child(2) {--sky-a:#e0d5fa;--sky-b:#cbdaf8;--sky-c:#c8ebf2;--sky-glow:#f8d8ed;--sky-delay:-4s}
+.market-calendar .mc-clocks .mc-clock:nth-child(3) {--sky-a:#d0e9fa;--sky-b:#d6d5f8;--sky-c:#efd5ea;--sky-glow:#fff0d0;--sky-delay:-8s}
+.market-calendar .mc-clocks .mc-clock:nth-child(4) {--sky-a:#ead7f7;--sky-b:#d8d8fb;--sky-c:#d2e9fa;--sky-glow:#ffe2de;--sky-delay:-12s}
+.market-calendar .mc-clocks .mc-clock:nth-child(5) {--sky-a:#d3e4fb;--sky-b:#c8d9f5;--sky-c:#e3d6f8;--sky-glow:#e4f7ff;--sky-delay:-6s}
+.market-calendar .mc-clocks .mc-clock:nth-child(6) {--sky-a:#f8d5df;--sky-b:#f6dbec;--sky-c:#e4d7fa;--sky-glow:#ffefc9;--sky-delay:-10s}
+.market-calendar .mc-clocks .mc-clock[data-phase="night"] {--sky-glow:#d8d0ff}
+.market-calendar .mc-clocks .mc-clock::before {
+  content:"";
+  position:absolute;
+  inset:-55%;
+  z-index:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 26% 35%,var(--sky-glow) 0%,transparent 38%),
+    radial-gradient(ellipse at 72% 62%,var(--sky-c) 0%,transparent 43%),
+    radial-gradient(ellipse at 46% 80%,var(--sky-a) 0%,transparent 40%);
+  opacity:.9;
+  animation:clock-colour-drift 18s ease-in-out var(--sky-delay,0s) infinite alternate;
+}
+.market-calendar .mc-clocks .mc-clock::after {
+  content:"";
+  position:absolute;
+  left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,transparent,#ad76bf90,#72a8dc90,transparent);
+  pointer-events:none;
+}
+.market-calendar .mc-clocks .mc-clock > * {position:relative;z-index:1}
+.market-calendar .mc-clocks .mc-clock time {color:#30203f;text-shadow:0 1px 0 #ffffff80}
+@keyframes clock-colour-drift {
+  0% {transform:translate(-13%,-8%) rotate(-8deg)}
+  50% {transform:translate(10%,8%) rotate(5deg)}
+  100% {transform:translate(-2%,15%) rotate(12deg)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .market-calendar .mc-clocks .mc-clock::before {animation:none;transform:none}
+}
