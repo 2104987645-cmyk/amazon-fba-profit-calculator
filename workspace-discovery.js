@@ -92,5 +92,6 @@ const css=make('style');css.textContent=
 css.textContent+=' .photo-external:has(.yzg-tool-groups){display:block}.yzg-link-grid{display:flex;flex-wrap:wrap;gap:8px}.yzg-label-hint{font-size:13px;color:#725c69}';
 document.head.append(css);
 window.addEventListener('hashchange',navigate);
+window.addEventListener('workbench:route-ready',refresh);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',navigate,{once:true});else navigate();
 })();
