@@ -49,7 +49,7 @@ body{background:var(--paper);color:var(--ink)}
 .dashboard-intro .dashboard-artwork{display:block;width:47px;height:47px;opacity:1;flex:none}
 .dashboard-intro .dashboard-artwork svg{width:100%;height:100%}
 .workspace-quick{margin-top:20px}
-.workspace-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.workspace-quick-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .workspace-quick-card{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:13px;border:1px solid var(--edge);border-radius:11px;background:#fff;color:var(--ink);text-decoration:none}
 .workspace-quick-card:hover,.module-card.is-available:hover{border-color:#b492a2;background:#fbf8fa}
 .workspace-quick-card .module-art{width:36px;height:36px}

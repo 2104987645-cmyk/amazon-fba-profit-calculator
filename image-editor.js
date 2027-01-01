@@ -151,7 +151,7 @@
   }
   function mount(host){
     host.className='route-page photo-editor';
-    host.innerHTML=`<header class="photo-header"><div><h1>跨境图片工作台</h1><p>本地编辑 · 图片不会上传到本站服务器</p></div><a href="https://www.yiketu.com/photo.html" target="_blank" rel="noopener noreferrer">易可图高级工具 ↗</a></header>
+    host.innerHTML=`<header class="photo-header"><div><h1>图片编辑</h1><p>本地编辑 · 图片不会上传到本站服务器</p></div><a href="https://www.yiketu.com/photo.html" target="_blank" rel="noopener noreferrer">易可图高级工具 ↗</a></header>
     <div class="photo-toolbar">
       <button data-focus aria-pressed="false">⛶ 大图编辑</button><button data-pick class="photo-primary">＋ 添加图片</button><input type="file" data-files accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
       <button data-undo title="Ctrl / ⌘ Z">撤销</button><button data-redo title="Ctrl / ⌘ Shift Z">重做</button><button data-reset>恢复原图</button>

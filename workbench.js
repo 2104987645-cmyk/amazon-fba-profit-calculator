@@ -30,7 +30,7 @@
     '/tools/translate': { type: 'seller-tools', tool: 'translate', title: '跨境翻译工具', context: 'Translation Tool' },
     '/tools/restock': { type: 'seller-tools', tool: 'restock', title: '补货模拟', context: 'Restock Simulator' },
     '/resources': { type: 'resources', title: '跨境资源导航', topbar: '跨境资源导航', context: 'Cross-Border Resources' },
-    '/photo-editor': { type: 'photo-editor', title: '跨境图片工作台', topbar: '跨境图片工作台', context: '图片与设计' },
+    '/photo-editor': { type: 'photo-editor', title: '图片编辑', topbar: '图片编辑', context: '图片与设计' },
     '/life-guide': { type: 'life-guide', title: '高性价比人生指南', topbar: '高性价比人生指南', context: '生活指南' },
     '/decision': { title: '决策中心', description: '未来汇总市场、竞争、VOC、利润和风险信息，形成统一选品决策。' },
     '/data/import': { title: '数据导入', description: '未来用于导入产品、市场和经营数据，并映射到统一 ProductRecord。' }
@@ -76,13 +76,13 @@
     ['12','竞品 / ASIN 分析','Competitor & ASIN Analysis','计划整理竞品价格、评论和产品表现。','/products/competitors',false,4],
     ['13','VOC 评论分析','Voice of Customer','计划分析评论中的痛点与购买动机。','/products/voc',false,2],
     ['14','生命周期分析','Lifecycle Analysis','计划结合销量、BSR和趋势观察产品生命周期。','/products/lifecycle',false,5],
-    ['26','跨境图片工作台','Photo Studio','本地裁剪、调色、添加文字水印及批量导出商品图。','/photo-editor',true,13],
+    ['26','图片编辑','Photo Studio','本地裁剪、调色、添加文字水印及批量导出商品图。','/photo-editor',true,13],
     ['25','高性价比人生指南','Life Guide','浏览生活、健康、时间与金钱相关的指南，按成本和证据等级筛选。','/life-guide',true,10],
     ['15','决策中心','Decision Center','计划汇总市场、竞争、利润和风险信息。','/decision',false,8]
   ];
 
   const categoryOrder=Object.values(navigationCategories);
-  const categoryRank=path=>{const i=categoryOrder.findIndex(paths=>paths.includes(path));return i<0?categoryOrder.length:i;};
+  const categoryRank=path=>{if(path==='/photo-editor')return -1;if(path==='/life-guide')return Number.MAX_SAFE_INTEGER;const i=categoryOrder.findIndex(paths=>paths.includes(path));return i<0?categoryOrder.length:i;};
   modules.sort((a,b)=>categoryRank(a[4])-categoryRank(b[4]));
 
   function brandMark() {
@@ -118,7 +118,7 @@
         <div class="nav-group" data-planned="true"><p>选品与市场</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>待上线</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>待上线</em></a><a href="#/products" data-route="/products">候选产品库<em>待上线</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>待上线</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>待上线</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>待上线</em></a></div>
         <div class="nav-group" data-planned="true"><p>数据与决策</p><a href="#/data/import" data-route="/data/import">数据导入<em>待上线</em></a><a href="#/decision" data-route="/decision"><b>05</b><span>决策中心</span><em>待上线</em></a></div>
         <div class="nav-group"><p>生活指南</p><a href="#/life-guide" data-route="/life-guide">高性价比人生指南<span class="available-dot">可用</span></a></div>
-        <div class="nav-group"><p>图片与设计</p><a href="#/photo-editor" data-route="/photo-editor">跨境图片工作台<span class="available-dot">可用</span></a></div>
+        <div class="nav-group"><p>图片与设计</p><a href="#/photo-editor" data-route="/photo-editor">图片编辑<span class="available-dot">可用</span></a></div>
       </nav>
     </aside>
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
@@ -126,6 +126,9 @@
       <header class="workbench-topbar"><button id="menuButton" class="menu-button" aria-label="打开导航" aria-expanded="false"><svg class="menu-panel-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="panel-chevron" d="m15 9-3 3 3 3"/></svg></button><div><strong id="routeTitle">工作台</strong><span id="routeContext">原子果 · 跨境电商工作台</span></div></header>
       <main id="workbenchView" class="workbench-view"></main><footer class="site-footer"><span>创作者 · 原子果</span><span aria-hidden="true">·</span><button type="button" data-legal="notice">免责声明</button><button type="button" data-legal="privacy">隐私说明</button><button type="button" data-legal="terms">使用条款</button></footer>
     </section>`;
+  const mainNav=shell.querySelector('.workbench-nav');
+  const rankGroup=group=>categoryRank(group.querySelector('a[data-route]')?.dataset.route);
+  [...mainNav.querySelectorAll('.nav-group')].sort((a,b)=>rankGroup(a)-rankGroup(b)).forEach(group=>mainNav.append(group));
   document.body.prepend(shell);
 
   function createToolHeader({ title, subtitle, description, status, version, actions = [] }) {
@@ -175,7 +178,7 @@
   }
 
   function dashboardMarkup() {
-    const favorites=['/profit','/roi','/inventory','/shipping'].map(path=>modules.find(m=>m[4]===path)).filter(Boolean);
+    const favorites=['/photo-editor','/profit','/roi','/inventory','/shipping'].map(path=>modules.find(m=>m[4]===path)).filter(Boolean);
     return `<section class="dashboard-page route-page">
       <header class="dashboard-intro"><div class="home-welcome"><p>原子果 · 跨境电商工作台</p><h1 id="homeGreeting">欢迎使用原子果</h1><div class="home-welcome-meta"><time id="homeDate"></time><div class="home-weather" aria-label="深圳天气预报"><span id="homeWeatherIcon" aria-hidden="true">☁️</span><span id="homeWeatherValue" aria-live="polite">正在获取深圳天气…</span><button id="homeWeatherRetry" type="button" hidden>重试</button><a href="https://www.yr.no/" target="_blank" rel="noopener noreferrer" title="天气预报数据来自 MET Norway">MET Norway</a></div></div></div><div class="dashboard-artwork"><img class="homepage-mascot" src="assets/cinnamoroll-banner.svg" alt="玉桂狗插画" width="484" height="285"></div></header>
       <section class="workspace-quick"><div class="module-heading"><h2>常用工具</h2><span>快速进入</span></div><div class="workspace-quick-grid">${favorites.map(m=>`<a class="workspace-quick-card" href="#${m[4]}"><span class="module-icon">${moduleIcon(m[6])}</span><span><strong>${m[1]}</strong><small>${m[3]}</small></span><b aria-hidden="true">→</b></a>`).join('')}</div></section>
