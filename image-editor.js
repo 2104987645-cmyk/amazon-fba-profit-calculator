@@ -415,6 +415,7 @@
       <a href="https://www.remove.bg/zh/upload" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">remove.bg 抠图 ↗</a>
       <a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a>
       <a href="https://www.canva.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 图层编辑 ↗</a>
+      <a href="https://www.tpqxb.com/imageenlarge" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">图片清晰吧 · AI 高清 ↗</a>
       <small>第三方工具在新窗口打开，请自行上传。Canva 图层编辑可在首页选择 Magic Layers。</small>
     </div>
     <div class="photo-layout">
