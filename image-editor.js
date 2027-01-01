@@ -276,6 +276,7 @@
           </div>
           <p>默认透明底，保留原图尺寸和附加图层。首次使用需下载模型，图片在本机处理。</p>
           <label class="photo-check"><input type="checkbox" data-white> 换成纯白背景</label>
+          <label class="photo-field">抠图模式<select data-cut-kind><option value="auto">自动识别</option><option value="graphic">白底商品海报 · 保留文字</option><option value="photo">照片主体 · AI 抠图</option></select></label>
           <label class="photo-check"><input type="checkbox" data-fine checked> 精修轮廓（600 万像素以内）</label><button class="photo-primary" data-cut>一键抠图</button>
           <div data-cut-tools hidden>
             <button data-occ aria-pressed="false">遮挡补全</button>
@@ -1697,9 +1698,45 @@ function refine(mask,rgba,w,h){
     }
     let cancelCut=null,cachedCut,cutIdle;
     function releaseCut(){clearTimeout(cutIdle);cachedCut?.terminate();cachedCut=null;}
+    // Preserve typography and product artwork in light-background catalogue images.
+    function graphicBackground(base,force=false){
+      const w=base.width,h=base.height,n=w*h;
+      if(n>16000000||n<100)return null;
+      const out=canvas(w,h),ctx=out.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(base,0,0);
+      const im=ctx.getImageData(0,0,w,h),p=im.data;
+      const near=i=>{const k=i*4,r=p[k],g=p[k+1],b=p[k+2];return p[k+3]===255&&Math.min(r,g,b)>=248&&Math.max(r,g,b)-Math.min(r,g,b)<=5;};
+      let edge=0,white=0,contrast=0;
+      function check(i){edge++;if(near(i))white++;}
+      for(let x=0;x<w;x++){check(x);check((h-1)*w+x);}
+      for(let y=1;y<h-1;y++){check(y*w);check(y*w+w-1);}
+      for(let y=1;y<h;y+=Math.max(1,Math.floor(h/100)))for(let x=1;x<w;x+=Math.max(1,Math.floor(w/100))){
+        const k=4*(y*w+x),j=k-4;
+        if(Math.abs(p[k]-p[j])+Math.abs(p[k+1]-p[j+1])+Math.abs(p[k+2]-p[j+2])>90)contrast++;
+      }
+      if(!force&&(white/edge<.72||contrast<35))return null;
+      const seen=new Uint8Array(n),queue=new Int32Array(n);let head=0,tail=0;
+      function add(i){if(i>=0&&i<n&&!seen[i]&&near(i)){seen[i]=1;queue[tail++]=i;}}
+      for(let x=0;x<w;x++){add(x);add((h-1)*w+x);}
+      for(let y=1;y<h-1;y++){add(y*w);add(y*w+w-1);}
+      while(head<tail){const i=queue[head++],x=i%w;if(x)add(i-1);if(x<w-1)add(i+1);add(i-w);add(i+w);}
+      if(tail<n*.03)return null;
+      for(let j=0;j<tail;j++)p[4*queue[j]+3]=0;
+      ctx.putImageData(im,0,0);return out;
+    }
+    function applyGraphic(base,white,force){
+      const fg=graphicBackground(base,force);if(!fg)return false;
+      const bg=white?'#ffffff':'',out=composeCut(fg,bg);
+      save();mattes.set(out,{source:base,fg,bg});state().base=out;
+      q('[data-format]').value='png';commit('已保留文字和商品细节，清除连通的浅色背景。请检查边缘。');return true;
+    }
     q('[data-cut]').onclick=()=>{
       if(locked()||!state())return;
-      releasePoint();const base=state().base,white=q('[data-white]').checked;
+      releasePoint();const base=state().base,white=q('[data-white]').checked,kind=q('[data-cut-kind]').value;
+      if(kind!=='photo'){
+        try{if(applyGraphic(base,white,kind==='graphic'))return;}catch{status('海报处理失败，原图已保留。');return;}
+        if(kind==='graphic'){status('未检测到连通的浅色背景，请调整模式。');return;}
+      }
       const sample=canvas(320,320),ctx=sample.getContext('2d');
       ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320);ctx.drawImage(base,0,0,320,320);
       const pixels=ctx.getImageData(0,0,320,320);
