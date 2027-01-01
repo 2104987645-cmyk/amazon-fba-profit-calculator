@@ -20,7 +20,7 @@ document.head.append(style);
 const dateFormat=new Intl.DateTimeFormat('zh-CN',{timeZone:zone,year:'numeric',month:'long',day:'numeric',weekday:'long'});
 function greetingAt(date){
  const hour=new Date(date.getTime()+8*3600000).getUTCHours();
- return hour<5?'夜深了':hour<11?'早上好':hour<13?'中午好':hour<18?'下午好':'晚上好';
+ return hour<5?'晚上好':hour<11?'早上好':hour<13?'中午好':hour<18?'下午好':'晚上好';
 }
 const timeFormat=new Intl.DateTimeFormat('zh-CN',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function setText(e,s){if(e&&e.textContent!==s)e.textContent=s;}
