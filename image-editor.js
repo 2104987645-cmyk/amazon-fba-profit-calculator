@@ -1192,35 +1192,32 @@
       // Reject ambiguous silhouettes and leave those to the model.
       function textureExtension(){
         const rows=[];
-        for(let y=t;y<d;y++){
+        for(let y=Math.max(0,t-80);y<Math.min(H,d+80);y++){
           let a=r,z=-1;
-          for(let x=l;x<r;x++)if(alpha[4*(y*W+x)+3]>=220){a=Math.min(a,x);z=x;}
+          for(let x=l;x<r;x++)if(alpha[4*(y*W+x)+3]>=220){a=Math.min(a,x);z=Math.max(z,x);}
           if(z>=a)rows.push([y,a,z]);
         }
-        if(rows.length<8)return null;
         let best=null;
         for(let j=1;j<rows.length;j++){
-          const a=rows[j-1],z=rows[j],gap=z[0]-a[0]-1;
-          if(gap<4)continue;
-          const wa=a[2]-a[1]+1,wz=z[2]-z[1]+1;
-          const overlap=Math.min(a[2],z[2])-Math.max(a[1],z[1])+1;
-          if(overlap<Math.min(wa,wz)*.55||gap>Math.min(wa,wz)*3||Math.max(wa,wz)>Math.min(wa,wz)*2.2)continue;
-          if(!best||gap>best.gap)best={a,z,gap,wa,wz};
+          const top=rows[j-1],first=rows[j],gap=first[0]-top[0]-1;
+          if(gap<5||top[0]<t-60||first[0]>d+60)continue;
+          const lower=rows.slice(j,j+35).filter(v=>v[0]-first[0]<35);
+          if(lower.length<8)continue;
+          const bottom=lower[Math.floor(lower.length*.7)],width=bottom[2]-bottom[1]+1;
+          const center=(bottom[1]+bottom[2])/2,tc=(top[1]+top[2])/2;
+          if(width<8||gap>width*3.5||Math.abs(center-tc)>width*1.4||top[2]-top[1]+1<width*.5)continue;
+          if(!best||gap>best.gap)best={top,bottom,gap,width,center,tc,lower};
         }
         if(!best)return null;
-        const {a,z,gap,wa,wz}=best,patch=canvas(W,H),pc=patch.getContext('2d'),out=pc.createImageData(W,H);
-        for(let y=a[0]+1;y<z[0];y++){
-          const f=(y-a[0])/(gap+1),left=a[1]*(1-f)+z[1]*f,right=a[2]*(1-f)+z[2]*f;
-          // Reflect a short strip of the lower surface to retain its texture.
-          const step=Math.abs(((y-a[0])%16)-8);
-          const sy=Math.min(H-1,z[0]+step);
-          for(let x=Math.ceil(left);x<=Math.floor(right);x++){
-            if(x<l||x>=r||alpha[4*(y*W+x)+3]>=128)continue;
-            const u=(x-left)/Math.max(1,right-left),sx=Math.min(r-1,Math.max(l,Math.round(z[1]+u*(wz-1))));
-            let j=4*(sy*W+sx);
-            if(alpha[j+3]<220)j=4*(z[0]*W+sx);
-            if(alpha[j+3]<220)continue;
-            const k=4*(y*W+x);
+        const {top,bottom,gap,width,center,tc,lower}=best,patch=canvas(W,H),pc=patch.getContext('2d'),out=pc.createImageData(W,H);
+        const start=Math.max(t,top[0]+1),end=Math.min(d,top[0]+gap+1);
+        for(let y=start;y<end;y++){
+          const f=(y-top[0])/(gap+1),cx=tc*(1-f)+center*f;
+          const syrow=lower[Math.min(lower.length-1,Math.abs((y-start)%20-10))];
+          for(let x=Math.max(l,Math.ceil(cx-width/2));x<Math.min(r,cx+width/2);x++){
+            const k=4*(y*W+x);if(alpha[k+3]>=128)continue;
+            const u=(x-cx)/width+.5,sx=Math.round(syrow[1]+u*(syrow[2]-syrow[1]));
+            const j=4*(syrow[0]*W+sx);if(alpha[j+3]<220)continue;
             for(let c=0;c<3;c++)out.data[k+c]=alpha[j+c];
             out.data[k+3]=alpha[j+3];
           }
