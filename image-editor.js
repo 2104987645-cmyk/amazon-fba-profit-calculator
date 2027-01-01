@@ -121,6 +121,53 @@
     return [...objects.sort((a,b)=>(b.r-b.x)*(b.b-b.y)-(a.r-a.x)*(a.b-a.y)).slice(0,10).map(o=>box(o,'商品')),
       ...rows.filter(l=>l.count>=2&&l.r-l.x>l.b-l.y).slice(0,40).map(o=>box(o,'文字'))];
   }
+  // Group separated, centred strokes of small wireless-signal symbols.
+  function scanSignalIcons(src){
+    const k=Math.min(1,1200/Math.max(src.width,src.height)),w=Math.max(1,Math.round(src.width*k)),h=Math.max(1,Math.round(src.height*k));
+    const ctx=canvas(w,h).getContext('2d');ctx.drawImage(src,0,0,w,h);
+    const p=ctx.getImageData(0,0,w,h).data,m=new Uint8Array(w*h),q=new Int32Array(w*h),parts=[];
+    for(let j=0;j<m.length;j++){
+      const a=4*j,hi=Math.max(p[a],p[a+1],p[a+2]),lo=Math.min(p[a],p[a+1],p[a+2]);
+      m[j]=p[a+3]>100&&hi-lo>48&&lo<175?1:0;
+    }
+    for(let j=0;j<m.length;j++)if(m[j]){
+      let n=1,x=w,y=h,r=0,b=0,red=0,green=0,blue=0;q[0]=j;m[j]=0;
+      for(let z=0;z<n;z++){
+        const t=q[z],u=t%w,v=(t/w)|0,a=t*4;
+        x=Math.min(x,u);r=Math.max(r,u+1);y=Math.min(y,v);b=Math.max(b,v+1);
+        red+=p[a];green+=p[a+1];blue+=p[a+2];
+        for(let yy=Math.max(0,v-1);yy<=Math.min(h-1,v+1);yy++)
+          for(let t2=yy*w+Math.max(0,u-1);t2<=yy*w+Math.min(w-1,u+1);t2++)if(m[t2]){m[t2]=0;q[n++]=t2;}
+      }
+      const pw=r-x,ph=b-y;
+      if(n>=3&&pw<=Math.max(15,w*.13)&&ph<=Math.max(12,h*.08)&&n/(pw*ph)>.12)
+        parts.push({x,y,r,b,w:pw,h:ph,cx:(x+r)/2,rgb:[red/n,green/n,blue/n]});
+    }
+    const found=[],used=new Set();
+    const similar=(a,b)=>Math.max(...a.rgb.map((v,i)=>Math.abs(v-b.rgb[i])))<60;
+    for(const top of parts.filter(a=>a.w>=10&&a.w/a.h>=1.5&&a.h/a.w<.65).sort((a,b)=>b.w-a.w)){
+      if(used.has(top))continue;
+      const group=[top];let prev=top;
+      for(let level=0;level<4;level++){
+        const next=parts.filter(a=>!used.has(a)&&!group.includes(a)&&a.y>=prev.b-1&&
+          a.y-prev.b<=top.w*.32&&a.w<prev.w*.88&&a.w>=top.w*.08&&
+          Math.abs(a.cx-top.cx)<=top.w*.19&&similar(a,top))
+          .sort((a,b)=>a.y-b.y||b.w-a.w)[0];
+        if(!next)break;group.push(next);prev=next;
+      }
+      if(group.length<3)continue;
+      const bottom=group[group.length-1],height=bottom.b-top.y;
+      if(height<top.w*.43||height>top.w*1.25||bottom.w>top.w*.46)continue;
+      group.forEach(a=>used.add(a));
+      const x=Math.max(0,Math.floor(top.x/k)-2),y=Math.max(0,Math.floor(top.y/k)-2);
+      found.push({x,y,w:Math.min(src.width,Math.ceil(top.r/k)+2)-x,h:Math.min(src.height,Math.ceil(bottom.b/k)+2)-y,type:'图标'});
+    }
+    return found.slice(0,24);
+  }
+  function overlapsRegion(a,b){
+    const area=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+    return area/Math.max(1,Math.min(a.w*a.h,b.w*b.h))>.35;
+  }
   // Detect solid, saturated label backgrounds independently of OCR.
   function scanBadges(src){
     const k=Math.min(1,1100/Math.max(src.width,src.height)),w=Math.round(src.width*k)||1,h=Math.round(src.height*k)||1;
@@ -273,8 +320,8 @@
     const piece=canvas(w,h),pc=piece.getContext('2d'),pixels=ctx.getImageData(x,y,w,h),p=pixels.data,fill=pc.createImageData(w,h);
     const pad=canvas(w+2,h+2).getContext('2d');pad.drawImage(base,1-x,1-y);
     const src=pad.getImageData(0,0,w+2,h+2).data;
-    const ink=!opaque&&box.type!=='标签'&&(box.type==='文字'||box.label)&&box.type!=='商品';
-    const exterior=!opaque&&box.type==='商品'?new Uint8Array(w*h):null;
+    const ink=!opaque&&box.type!=='标签'&&box.type!=='图标'&&(box.type==='文字'||box.label)&&box.type!=='商品';
+    const exterior=!opaque&&(box.type==='商品'||box.type==='图标')?new Uint8Array(w*h):null;
     for(let v=0;v<h;v++)for(let u=0;u<w;u++){
       const i=(v*w+u)*4,a=(v+1)*(w+2)*4,b=(u+1)*4;
       const weights=[x?1/(1+u):0,x+w<base.width?1/(w-u):0,y?1/(1+v):0,y+h<base.height?1/(h-v):0];
@@ -366,7 +413,7 @@
           <small>需自行上传到第三方。使用条件以第三方页面为准。</small>
         </div>
         <div data-panel="blocks" hidden>
-          <p><b style="color:#007cb8">蓝框 · 文字</b>　<b style="color:#b92971">粉框 · 商品候选</b></p>
+          <p><b style="color:#007cb8">蓝框 · 文字</b>　<b style="color:#b92971">粉框 · 商品候选</b>　<b style="color:#7855bc">紫框 · 图标候选</b></p>
           <small data-block-note></small><label class="photo-check"><input type="checkbox" data-show-boxes> 显示全部识别框</label><small>双击文字编辑，点击空白处保存并取消选中。</small>
           <label class="photo-field">选择模块<select data-block-list></select></label>
           <div class="photo-buttons"><button data-block-manual>手动框选</button><button data-inline>原图改字</button></div>
@@ -629,8 +676,9 @@
     let pick=null,manual=false,ocr,ocrReady,ocrQueue=Promise.resolve(),ocrTimer;
     function analyze(base){
       if(analyses.has(base))return analyses.get(base);
-      const badges=scanBadges(base);
-      const info={boxes:[...badges,...scanBlocks(base).filter(b=>!badges.some(t=>inside({x:b.x+b.w/2,y:b.y+b.h/2},t)&&b.w*b.h<t.w*t.h*1.5))],note:'已定位 '+badges.length+' 个彩色标签，正在识别中英文…'};
+      const icons=scanSignalIcons(base);
+      const badges=scanBadges(base).filter(b=>!icons.some(i=>overlapsRegion(i,b)));
+      const info={boxes:[...icons,...badges,...scanBlocks(base).filter(b=>!icons.some(i=>overlapsRegion(i,b))).filter(b=>!badges.some(t=>inside({x:b.x+b.w/2,y:b.y+b.h/2},t)&&b.w*b.h<t.w*t.h*1.5))],note:'已定位 '+badges.length+' 个彩色标签、'+icons.length+' 个图标，正在识别中英文…'};
       analyses.set(base,info);
       if(document.head&&window.Worker){
         ocrQueue=ocrQueue.then(async()=>{
@@ -717,8 +765,9 @@
               const match=lines.find(l=>inside({x:pick.x+pick.w/2,y:pick.y+pick.h/2},l)&&pick.h<l.h*1.5);
               if(match)pick.label=match.label;
             }
-            const keep=info.boxes.filter(b=>b.type==='标签'?true:b===pick||!lines.some(l=>inside({x:b.x+b.w/2,y:b.y+b.h/2},l)&&b.h<l.h*1.5));
-            info.boxes=keep.concat(lines);info.note='识别到 '+lines.length+' 行文字、'+badgesRead.length+' 个彩色标签，转换前请校对。';
+            for(let i=lines.length-1;i>=0;i--)if(icons.some(icon=>overlapsRegion(icon,lines[i])))lines.splice(i,1);
+            const keep=info.boxes.filter(b=>b.type==='图标'||b.type==='标签'?true:b===pick||!lines.some(l=>inside({x:b.x+b.w/2,y:b.y+b.h/2},l)&&b.h<l.h*1.5));
+            info.boxes=keep.concat(lines);info.note='识别到 '+lines.length+' 行文字、'+badgesRead.length+' 个彩色标签、'+icons.length+' 个图标，转换前请校对。';
           }catch{info.note='文字识别暂不可用，可按原样缩放或手动框选。';ocrReady=null;}
           finally{
             if(!disposed&&state()?.base===base&&tool==='blocks'){blockFields();schedule();}
@@ -869,7 +918,7 @@
     q('[data-style]').onclick=()=>choose('text',selected);
     q('[data-quick-center]').onclick=()=>q('[data-center-block]').click();
     q('[data-quick-delete]').onclick=()=>q('[data-delete-block]').click();
-    cv.ondblclick=inlineEdit;
+    cv.ondblclick=()=>{if(tool==='blocks'&&pick?.type==='图标'){extract(false);return;}inlineEdit();};
     q('[data-inline]').onclick=inlineEdit;
     function blockDown(p){
       const s=state(),l=s.layers[selected];
@@ -892,7 +941,7 @@
       const s=state(),l=s.layers[selected];
       front.save();front.lineWidth=1.6*unit;
       for(const b of q('[data-show-boxes]').checked?analyze(s.base).boxes:[]){
-        front.strokeStyle=b.type==='文字'?'#007cb8':b.type==='标签'?'#00877f':'#b92971';front.strokeRect(b.x,b.y,b.w,b.h);
+        front.strokeStyle=b.type==='文字'?'#007cb8':b.type==='标签'?'#00877f':b.type==='图标'?'#7855bc':'#b92971';front.strokeRect(b.x,b.y,b.w,b.h);
       }
       const r=l?bounds(l):pick;
       if(r){
