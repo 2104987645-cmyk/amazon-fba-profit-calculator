@@ -296,7 +296,7 @@
         </div>
         <div data-panel="blocks" hidden>
           <p><b style="color:#007cb8">蓝框 · 文字</b>　<b style="color:#b92971">粉框 · 商品候选</b></p>
-          <small data-block-note></small>
+          <small data-block-note></small><label class="photo-check"><input type="checkbox" data-show-boxes> 显示全部识别框</label><small>双击文字编辑，点击空白处保存并取消选中。</small>
           <label class="photo-field">选择模块<select data-block-list></select></label>
           <div class="photo-buttons"><button data-block-manual>手动框选</button><button data-inline>原图改字</button></div>
           <input data-block-label aria-label="校对识别文字" placeholder="校对文字或输入图层名称" hidden>
@@ -724,6 +724,7 @@
       matchInk(l,piece,b.label,color);state().base=copy;state().layers.push(l);selected=state().layers.length-1;pick=null;
       return l;
     }
+    q('[data-show-boxes]').onchange=()=>schedule();
     function inlineEdit(){
       if(locked()||tool!=='blocks'||compare||zone||panning)return;
       const s=state(),l=s.layers[selected],b=l?bounds(l):pick;
@@ -733,12 +734,24 @@
       const left=Math.min(75,b.x/s.base.width*100),top=b.y/s.base.height*100;
       input.style.cssText='position:absolute;z-index:5;box-sizing:border-box;background:white;color:#281c30;border:2px solid #bb3576;left:'+left+'%;top:'+top+'%;width:'+Math.min(100-left,Math.max(25,b.w/s.base.width*100+3))+'%;font-size:'+clamp(b.h/unit*.8,14,48)+'px;padding:2px;user-select:text';
       surface.append(input);
+      function outside(e){
+        if(input.contains(e.target))return;
+        input.blur();
+        if(e.target===cv){
+          const p=point(e),s=state();
+          if(s&&!s.layers.some(l=>inside(p,bounds(l)))&&!analyze(s.base).boxes.some(b=>inside(p,b))){
+            selected=-1;pick=null;quickSize.style.display='none';blockFields();schedule(true);
+          }
+        }
+      }
+      document.addEventListener('pointerdown',outside,true);
       input.onkeydown=e=>{
-        if(e.key==='Escape'){e.stopPropagation();input.onblur=null;input.remove();}
+        if(e.key==='Escape'){e.stopPropagation();document.removeEventListener('pointerdown',outside,true);input.onblur=null;input.remove();schedule();}
         if(e.key==='Enter'&&!e.isComposing){e.preventDefault();input.blur();}
       };
       input.onblur=()=>{
-        input.remove();const value=input.value.trim();
+        document.removeEventListener('pointerdown',outside,true);
+        input.remove();schedule(true);const value=input.value.trim();
         if(!value||value===(initial||'')||s!==state()||locked())return;
         if(!l){q('[data-block-label]').value=value;extract(true);choose('blocks',selected);return;}
         save();
@@ -773,7 +786,7 @@
     function drawBlocks(){
       const s=state(),l=s.layers[selected];
       front.save();front.lineWidth=1.6*unit;
-      for(const b of analyze(s.base).boxes){
+      for(const b of q('[data-show-boxes]').checked?analyze(s.base).boxes:[]){
         front.strokeStyle=b.type==='文字'?'#007cb8':'#b92971';front.strokeRect(b.x,b.y,b.w,b.h);
       }
       const r=l?bounds(l):pick;
