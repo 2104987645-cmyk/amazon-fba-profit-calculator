@@ -248,6 +248,7 @@
       <span class="photo-spacer"></span><select data-format aria-label="导出格式"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select>
       <button data-export class="photo-primary">导出当前图</button><button data-zip>全部导出 ZIP</button>
     </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0"><a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a><small>第三方工具，在新窗口打开并自行上传。</small></div>
     <div class="photo-layout">
       <aside class="photo-tools"><div class="photo-tabs" role="group" aria-label="编辑工具">
         ${tools.map(([k,name,d])=>`<button data-tool="${k}" ${k==='erase'?'data-erase-start':''} aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${name}</button>`).join('')}
@@ -255,7 +256,7 @@
       <div class="photo-buttons" style="flex:none"><button data-tool="blocks" class="block-open" aria-pressed="false">图层编辑</button><button data-tool="cutout" class="block-open" aria-pressed="false">AI 抠图</button></div>
       <div class="photo-panels">
         <div data-panel="cutout" hidden>
-          <a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:block;padding:9px;text-align:center;border:1px solid #dfb8ce;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a>
+          
           <small>在新窗口登录并上传。本站不会自动发送图片。</small>
           <button data-target aria-pressed="false">点选商品 · 多件分离</button>
           <div data-target-panel hidden>
@@ -271,6 +272,9 @@
           <label class="photo-check"><input type="checkbox" data-white> 换成纯白背景</label>
           <label class="photo-check"><input type="checkbox" data-fine checked> 精修轮廓（600 万像素以内）</label><button class="photo-primary" data-cut>一键抠图</button>
           <div data-cut-tools hidden>
+            <button data-occ aria-pressed="false">AI 遮挡补全</button>
+            <div data-occ-panel hidden><small>透明底抠图后，拖框选缺口。生成内容为推测，请核对商品细节。首次加载约 208 MB。</small>
+            <button data-occ-run>生成补全</button><button data-occ-cancel>退出补全</button></div>
             <strong>更换背景</strong>
             <div class="photo-buttons"><button data-bg="">透明</button><button data-bg="#ffffff">白底</button><button data-bg="#171923">深色</button><label>自选 <input type="color" aria-label="自选背景色" data-tint value="#ffe3ee"></label></div>
             <small>底色随图片导出，透明底请选 PNG。</small>
@@ -435,6 +439,7 @@
       }
       if(compare)return;
       if(tool==='cutout'&&pointJob){drawPoint();return;}
+      if(tool==='cutout'&&occlusion&&occBox){front.save();front.strokeStyle='#ed3777';front.lineWidth=2*unit;front.strokeRect(occBox.x,occBox.y,occBox.w,occBox.h);front.restore();}
       if(tool==='cutout'&&mattes.has(state().base)&&q('[data-ghost]').checked){
         front.save();front.globalAlpha=.28;front.drawImage(mattes.get(state().base).source,0,0);front.restore();
       }
@@ -1141,6 +1146,71 @@
     for(const b of qa('[data-bg]'))b.onclick=()=>tint(b.dataset.bg);
     q('[data-tint]').onchange=e=>tint(e.target.value);
     q('[data-ghost]').onchange=()=>schedule(true);
+    let occlusion=false,occBox=null,occWorker=null;
+    function resetOcc(){
+      occlusion=false;occBox=null;occWorker?.terminate();occWorker=null;
+      q('[data-occ-panel]').hidden=true;q('[data-occ]').setAttribute('aria-pressed','false');
+    }
+    q('[data-occ]').onclick=()=>{
+      if(locked()||!state()||!mattes.has(state().base))return;
+      if(occlusion){resetOcc();schedule(true);return;}
+      occlusion=true;occBox=null;q('[data-occ-panel]').hidden=false;
+      q('[data-occ]').setAttribute('aria-pressed','true');status('拖动框选需要补全的缺口，范围应包含少量可见商品。');schedule(true);
+    };
+    q('[data-occ-cancel]').onclick=()=>{resetOcc();schedule(true);};
+    q('[data-occ-run]').onclick=()=>{
+      if(locked()||!occBox||!state())return;
+      const base=state().base,info=mattes.get(base);if(!info)return;
+      const {width:w,height:h}=base,b=occBox;
+      const scale=Math.min(1,1000/Math.max(w,h)),W=Math.max(1,Math.round(w*scale)),H=Math.max(1,Math.round(h*scale));
+      const input=canvas(W,H),ctx=input.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.drawImage(base,0,0,W,H);
+      const raw=ctx.getImageData(0,0,W,H),fg=canvas(W,H),fx=fg.getContext('2d');fx.drawImage(base,0,0,W,H);
+      const alpha=fx.getImageData(0,0,W,H).data,mask=new Uint8Array(W*H);
+      const l=Math.max(0,Math.floor(b.x*W/w)),r=Math.min(W,Math.ceil((b.x+b.w)*W/w)),t=Math.max(0,Math.floor(b.y*H/h)),d=Math.min(H,Math.ceil((b.y+b.h)*H/h));
+      let count=0;
+      for(let y=t;y<d;y++){
+        let left=W,right=-1;
+        for(let x=l;x<r;x++)if(alpha[4*(y*W+x)+3]>=128){left=Math.min(left,x);right=x;}
+        if(right<left){
+          let above=null,below=null;
+          for(let k=1;k<Math.min(160,d-t);k++){
+            for(const [yy,side] of [[y-k,0],[y+k,1]]){
+              if(yy<t||yy>=d||(side?below:above))continue;
+              let a=W,z=-1;
+              for(let x=l;x<r;x++)if(alpha[4*(yy*W+x)+3]>=128){a=Math.min(a,x);z=x;}
+              if(z>=a){if(side)below=[a,z];else above=[a,z];}
+            }
+            if(above&&below)break;
+          }
+          if(!above||!below)continue;
+          left=Math.max(l,Math.round((above[0]+below[0])/2));right=Math.min(r-1,Math.round((above[1]+below[1])/2));
+        }
+        for(let x=left;x<=right;x++){const i=y*W+x;if(alpha[4*i+3]<128){mask[i]=1;count++;}}
+      }
+      if(!count){status('选区没有透明缺口，请先使用透明底并框选缺口。');return;}
+      const bar=q('[data-erase-progress]'),cancel=q('[data-erase-cancel]'),old=cancel.onclick;
+      setBusy(true);bar.hidden=false;bar.querySelector('progress').value=1;
+      q('[data-erase-message]').textContent='加载 AI 补全模型…';
+      function finish(msg){occWorker?.terminate();occWorker=null;bar.hidden=true;cancel.onclick=old;setBusy(false);status(msg);}
+      cancel.onclick=()=>finish('已取消补全。');
+      try{
+        occWorker=new Worker(new URL('lama-worker.js?v=9',document.baseURI));
+        occWorker.onerror=()=>finish('补全失败，原图已保留。');
+        occWorker.onmessage=({data})=>{
+          if(data.error){finish(data.error);return;}
+          if(data.progress!=null){bar.querySelector('progress').value=data.progress;q('[data-erase-message]').textContent=data.method||'AI 补全中…';}
+          if(!data.pixels)return;
+          const result=new Uint8ClampedArray(data.pixels),patch=canvas(W,H),pc=patch.getContext('2d'),im=pc.createImageData(W,H);
+          for(let i=0;i<mask.length;i++)if(mask[i]){for(let c=0;c<3;c++)im.data[4*i+c]=result[4*i+c];im.data[4*i+3]=255;}
+          pc.putImageData(im,0,0);
+          const out=canvas(w,h),ox=out.getContext('2d');ox.drawImage(info.fg,0,0);ox.drawImage(patch,0,0,w,h);
+          save();mattes.set(out,{source:info.source,fg:out,bg:''});state().base=out;
+          resetOcc();q('[data-format]').value='png';finish('已生成推测表面，可撤销。请核对商品结构。');commit('补全完成，请核对生成区域。');
+        };
+        occWorker.postMessage({width:W,height:H,pixels:raw.data.buffer,mask:mask.buffer},[raw.data.buffer,mask.buffer]);
+      }catch{finish('无法启动补全模型。');}
+    };
+
     function strokeCut(p){
       const {base}=state(),{source,fg,bg}=mattes.get(base),ctx=fg.getContext('2d');
       const a=drag.last,r=+q('[data-cut-size]').value*unit/2;
@@ -1170,6 +1240,7 @@
       else if(compare){status('请先退出原图对比。');return;}
       else if(tool==='erase'){drag={type:'erase'};erase.start(p);}
       else if(tool==='cutout'){
+        if(occlusion){drag={type:'occ',start:p};occBox={x:p.x,y:p.y,w:0,h:0};return;}
         if(pointJob){
           const job=pointJob;
           requestPoint([...job.points,{x:p.x/job.base.width,y:p.y/job.base.height,label:(job.plus&&!e.altKey)||!job.points.length?1:0}]);return;
@@ -1215,6 +1286,7 @@
         blockFields();
       }
       if(drag.type==='zone'){drag.end=p;schedule();}
+      else if(drag.type==='occ'){const a=drag.start;occBox={x:Math.min(a.x,p.x),y:Math.min(a.y,p.y),w:Math.abs(a.x-p.x),h:Math.abs(a.y-p.y)};schedule(true);}
       else if(drag.type==='trim')strokeCut(p);
       else if(drag.type==='erase')erase.move(p);
       else if(drag.type==='pan'){panX=drag.x+e.clientX;panY=drag.y+e.clientY;layout();}
