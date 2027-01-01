@@ -370,7 +370,32 @@
     update();
   }
 
-  function renderRoute() {
+  let routeRequest=0, routeStatus=null;
+  function statusMessage(message,retry){
+    routeStatus?.remove();routeStatus=null;
+    if(!message)return;
+    const box=document.createElement('div');box.setAttribute('role','status');
+    box.style.cssText='position:fixed;top:12px;right:12px;z-index:10000;background:#fff8fc;color:#483047;border:1px solid #dec8d8;border-radius:10px;padding:10px 14px;box-shadow:0 4px 18px #30203722;font-size:14px';
+    box.append(document.createTextNode(message));
+    if(retry){const b=document.createElement('button');b.type='button';b.textContent='重试';b.style.marginLeft='10px';b.onclick=renderRoute;box.append(b);}
+    document.body.append(box);routeStatus=box;
+  }
+  async function renderRoute(){
+    const request=++routeRequest,path=currentPath(),type=routes[path].type;
+    const assets=window.WorkbenchAssets;
+    if(!assets){renderLoadedRoute();window.dispatchEvent(new Event('workbench:route-ready'));return;}
+    try{
+      if(!assets.ready(type))statusMessage('正在加载工具…');
+      await assets.ensure(type);
+      if(request!==routeRequest||path!==currentPath())return;
+      statusMessage();renderLoadedRoute();
+      window.dispatchEvent(new Event('workbench:route-ready'));
+    }catch(error){
+      if(request===routeRequest)statusMessage('工具加载失败，请检查网络。',true);
+      console.error(error);
+    }
+  }
+  function renderLoadedRoute() {
     if(disposePdfEditor){disposePdfEditor();disposePdfEditor=null;}
     const path = currentPath();
     const route = routes[path];
@@ -578,6 +603,7 @@
   if (!location.hash) history.replaceState(null, '', '#/');
   renderRoute();
 })();
+
 
 
 
