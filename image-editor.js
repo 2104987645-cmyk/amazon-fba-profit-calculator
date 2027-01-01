@@ -887,6 +887,7 @@
     }
     function extract(convert){
       if(!pick||locked())return;
+      if(pick.type==='商品'){status('请拖动商品内部，先确认商品轮廓。');return;}
       const s=state(),b=pick,label=q('[data-block-label]').value.trim();
       if(convert&&!label){status('请先输入或校对文字。');return;}
       if(b.w*b.h>6000000){status('范围过大，请缩小选区。');return;}
@@ -940,6 +941,7 @@
     };
     blockScale.onchange=blockScale.onblur=finishEdit;
     function movable(b){
+      if(b.type==='商品')return null;
       const {piece,copy,color}=liftRegion(state().base,b,q('[data-block-solid]').checked);
       const l={piece,x:b.x,y:b.y,matrix:[1,0,0,1],text:b.label||b.type,sourceText:b.label||'',opacity:100,size:b.h*.85,font:'sans-serif',color:'#20202b',bold:false};
       matchInk(l,piece,b.label,color);state().base=copy;state().layers.push(l);selected=state().layers.length-1;pick=null;
@@ -970,7 +972,8 @@
       const l=s.layers[selected],b=l?bounds(l):pick;
       if(!b||b.w*b.h>6000000)return;
       const initial=l?(l.piece?l.sourceText:l.text):b.label;
-      if(usableText(initial)){inlineEdit();return;}
+      if(!l&&b.type==='商品'&&event?.type==='dblclick'){startProductLayer(b,point(event));return;}
+      if(usableText(initial)&&b.type!=='商品'){inlineEdit();return;}
       if((l&&!l.piece)||(!l&&b.type!=='文字'&&b.type!=='标签')||
           (l?.piece&&b.w/b.h<1.2)){
         status('选中的是图形。请双击文字框改字，或拖动图形。');return;
@@ -1688,6 +1691,7 @@
         const b=drag.box;
         if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<4*unit)return;
         if(b.w*b.h>6000000){status('请手动框选更小区域。');return;}
+        if(b.type==='商品'){const start=drag.start;drag=null;startProductLayer(b,start);return;}
         const before=snapshot(state()),l=movable(b);
         Object.assign(drag,{type:'layer',lifted:true,x:l.x,y:l.y,before});
         blockFields();
@@ -1753,12 +1757,13 @@
       if(e.shiftKey&&e.key.toLowerCase()==='e'){e.preventDefault();choose('erase');return;}
       if(compare)return;
       if(tool==='blocks'&&e.target.tagName!=='BUTTON'){
-        if(e.key==='Enter'&&(pick||selected>=0)){e.preventDefault();inlineEdit();return;}
+        if(e.key==='Enter'&&(pick||selected>=0)){e.preventDefault();requestInlineEdit();return;}
         if(e.key==='Delete'&&selected>=0){e.preventDefault();q('[data-delete-block]').click();return;}
       }
       const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
       if(d){
         if(selected<0&&(tool!=='blocks'||!pick||pick.w*pick.h>6000000))return;
+        if(selected<0&&pick?.type==='商品'){status('请拖动商品内部，先确认商品轮廓。');return;}
         e.preventDefault();save();
         if(selected<0){movable(pick);blockFields();}
         const l=state().layers[selected],step=e.shiftKey?10:1;l.x+=d[0]*step;l.y+=d[1]*step;fitLayer(l);updateButtons();thumbnail(current());schedule(true);}
@@ -1938,6 +1943,13 @@ function refine(mask,rgba,w,h){
       const p=pointJob,{W,H}=p,mask=q('[data-separate]').checked?separate(p,p.masks[p.index]):p.masks[p.index];
       const alpha=canvas(W,H),x=alpha.getContext('2d'),img=x.createImageData(W,H);
       for(let i=0;i<mask.length;i++)img.data[i*4+3]=mask[i];
+      if(p.layerRegion){
+        const r=p.layerRegion,b=p.base;
+        for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+          const u=(x+.5)/W*b.width,v=(y+.5)/H*b.height;
+          if(u<r.x||u>=r.x+r.w||v<r.y||v>=r.y+r.h)img.data[(y*W+x)*4+3]=0;
+        }
+      }
       x.putImageData(img,0,0);p.alpha=alpha;pointUI();
     }
     function drawPoint(){
@@ -1973,9 +1985,61 @@ function refine(mask,rgba,w,h){
     q('[data-target-minus]').onclick=()=>{pointJob.plus=false;pointUI();};
     q('[data-target-next]').onclick=()=>{const p=pointJob;p.index=(p.index+1)%p.masks.length;previewPoint();};
     q('[data-target-back]').onclick=()=>requestPoint(pointJob.points.slice(0,-1));
+    // Build a movable layer from the reviewed matte, keeping pixels outside it in place.
+    function applyProductLayer(p){
+      const s=state(),base=p.base,W=base.width,H=base.height,roi=p.layerRegion;
+      const mx=canvas(W,H).getContext('2d',{willReadFrequently:true});
+      mx.drawImage(p.alpha,0,0,W,H);
+      const mask=mx.getImageData(0,0,W,H),m=mask.data;
+      const x0=Math.max(0,Math.floor(roi.x)),y0=Math.max(0,Math.floor(roi.y));
+      const x1=Math.min(W,Math.ceil(roi.x+roi.w)),y1=Math.min(H,Math.ceil(roi.y+roi.h));
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<x0||y<y0||x>=x1||y>=y1)m[(y*W+x)*4+3]=0;
+      // Protect OCR text that the model only partially covers.
+      const boxes=analyze(base).boxes;
+      for(const t of boxes.filter(t=>t.type==='文字'||t.type==='标签')){
+        const x=Math.max(0,Math.floor(t.x)),y=Math.max(0,Math.floor(t.y));
+        const r=Math.min(W,Math.ceil(t.x+t.w)),b=Math.min(H,Math.ceil(t.y+t.h));
+        let covered=0,total=0;
+        for(let v=y;v<b;v++)for(let u=x;u<r;u++){total++;if(m[(v*W+u)*4+3]>128)covered++;}
+        if(total&&covered/total<.75)for(let v=y;v<b;v++)for(let u=x;u<r;u++)m[(v*W+u)*4+3]=0;
+      }
+      let x=W,y=H,r=0,b=0,count=0;
+      for(let v=y0;v<y1;v++)for(let u=x0;u<x1;u++)if(m[(v*W+u)*4+3]>24){
+        x=Math.min(x,u);y=Math.min(y,v);r=Math.max(r,u+1);b=Math.max(b,v+1);count++;
+      }
+      if(!count||count>W*H*.85){status('轮廓范围异常，请调整选点后重试。');return false;}
+      x=Math.max(0,x-2);y=Math.max(0,y-2);r=Math.min(W,r+2);b=Math.min(H,b+2);
+      const w=r-x,h=b-y;
+      if(w*h>6000000){status('选区过大，请缩小图片后重试。');return false;}
+      mx.putImageData(mask,0,0);
+      const matte=canvas(w,h),mc=matte.getContext('2d');mc.drawImage(mx.canvas,x,y,w,h,0,0,w,h);
+      const piece=canvas(w,h),pc=piece.getContext('2d');pc.drawImage(base,x,y,w,h,0,0,w,h);
+      pc.globalCompositeOperation='destination-in';pc.drawImage(matte,0,0);pc.globalCompositeOperation='source-over';
+      const {copy}=liftRegion(base,{x,y,w,h,type:'商品'},false);
+      const cc=copy.getContext('2d'),patch=canvas(w,h),px=patch.getContext('2d');
+      px.drawImage(copy,x,y,w,h,0,0,w,h);px.globalCompositeOperation='destination-in';px.drawImage(matte,0,0);
+      cc.clearRect(x,y,w,h);cc.drawImage(base,x,y,w,h,x,y,w,h);
+      cc.globalCompositeOperation='destination-out';cc.drawImage(matte,x,y);
+      cc.globalCompositeOperation='source-over';cc.drawImage(patch,x,y);
+      save();s.base=copy;s.layers.push({piece,x,y,matrix:[1,0,0,1],text:'商品',sourceText:'',opacity:100,size:Math.max(1,h*.85),font:'sans-serif',color:'#20202b',bold:false});
+      return true;
+    }
+    function startProductLayer(region,p){
+      if(locked()||!state())return;
+      const base=state().base;
+      choose('cutout');q('[data-target]').click();
+      if(!pointJob)return;
+      pointJob.layerRegion={x:region.x,y:region.y,w:region.w,h:region.h};
+      requestPoint([{x:clamp(p.x/base.width,0,.9999),y:clamp(p.y/base.height,0,.9999),label:1}]);
+    }
     q('[data-target-apply]').onclick=()=>{
       const p=pointJob;if(!p?.alpha||p.base!==state().base||locked())return;
       stopCompare();
+      if(p.layerRegion){
+        if(!applyProductLayer(p))return;
+        pointJob=null;pointUI();choose('blocks',state().layers.length-1);
+        commit('商品轮廓已拆分为图层，拖动即可移动。');return;
+      }
       const out=makeCut(p.base,p.alpha,q('[data-white]').checked);
       save();state().base=out;pointJob=null;pointUI();q('[data-format]').value='png';
       commit('已提取选中商品，可用修边笔调整。');
