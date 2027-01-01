@@ -262,6 +262,8 @@
             <small>点商品内部，避开标志。漏选就点“补选”，多选就点“排除”后再点画面。亮区将保留。遮挡部分不会自动生成。</small>
             <div class="photo-buttons"><button data-target-plus>＋ 补选</button><button data-target-minus>− 排除</button>
             <button data-target-back>撤回一点</button><button data-target-clear>重新选</button></div>
+            <label class="photo-check"><input type="checkbox" data-separate checked> 沿轮廓排除相邻物体</label>
+            <small>在手指、脚踝等误选区域点「排除」。若商品也被擦掉，取消勾选或补选商品。</small>
             <button data-target-next>换选区</button>
             <button data-target-apply class="photo-primary">应用选区</button>
           </div>
@@ -1397,8 +1399,64 @@ function refine(mask,rgba,w,h){
       }
       schedule();
     }
+    // Grow exclusion strokes over continuous colour, stopping at texture and object boundaries.
+    function separate(p,mask){
+      const {W,H,points}=p;
+      if(!points.some(t=>!t.label))return mask;
+      const w=W*3,h=H*3,n=w*h,r=Math.max(w,h)*.19;
+      const rgb=p.guide??=pointPixels(p.base,w,h);
+      const seen=new Uint8Array(n),queue=new Int32Array(n),hits=new Uint8Array(W*H);
+      const index=t=>Math.min(h-1,Math.floor(t.y*h))*w+Math.min(w-1,Math.floor(t.x*w));
+      const keep=points.filter(t=>t.label);
+      for(const t of points){
+        if(t.label)continue;
+        const start=index(t),cx=start%w,cy=Math.floor(start/w);
+        const radius=Math.min(r,...keep.map(k=>Math.hypot((k.x-t.x)*w,(k.y-t.y)*h)*.76));
+        let count=1;queue[0]=start;
+        if(seen[start])continue;
+        seen[start]=1;
+        for(let a=0;a<count;a++){
+          const i=queue[a],x=i%w,y=Math.floor(i/w);
+          hits[Math.floor(y/3)*W+Math.floor(x/3)]++;
+          for(const j of [i-w,i+w,x?i-1:-1,x<w-1?i+1:-1]){
+            if(j<0||j>=n||seen[j]||(j%w-cx)**2+(Math.floor(j/w)-cy)**2>radius*radius)continue;
+            let d=0,lo=255,hi=-255;
+            for(let c=0;c<3;c++){
+              const v=rgb[j*4+c],delta=v-rgb[start*4+c];
+              d=Math.max(d,Math.abs(v-rgb[i*4+c]));
+              lo=Math.min(lo,delta);hi=Math.max(hi,delta);
+            }
+            if(j>w&&j<n-w-1&&Math.abs(rgb[4*j-4]-rgb[4*j+4])+Math.abs(rgb[4*(j-w)]-rgb[4*(j+w)])>32)continue;
+            if(d>13||hi-lo>39||hi>105||lo< -86)continue;
+            seen[j]=1;queue[count++]=j;
+          }
+        }
+      }
+      const result=mask.map((v,i)=>v*Math.max(0,1-hits[i]/5));
+      const marked=new Uint8Array(mask.length);
+      for(const k of keep)marked[Math.min(H-1,Math.floor(k.y*H))*W+Math.min(W-1,Math.floor(k.x*W))]=1;
+      seen.fill(0);
+      // Only remove small fragments adjacent to an exclusion. Keep every positively marked part.
+      for(let i=0;i<result.length;i++){
+        if(seen[i]||result[i]<8)continue;
+        let count=1,protectedPart=false,touched=false;
+        seen[i]=1;queue[0]=i;
+        for(let a=0;a<count;a++){
+          const j=queue[a];
+          if(marked[j])protectedPart=true;
+          for(const k of [j-W,j+W,j%W?j-1:-1,j%W<W-1?j+1:-1]){
+            if(hits[k])touched=true;
+            if(result[k]>=8&&!seen[k]){seen[k]=1;queue[count++]=k;}
+          }
+        }
+        if(touched&&!protectedPart&&count<result.length*.012)for(let a=0;a<count;a++)result[queue[a]]=0;
+      }
+      return result;
+    }
+
+    q('[data-separate]').onchange=()=>{if(pointJob?.masks)previewPoint();};
     function previewPoint(){
-      const p=pointJob,{W,H}=p,mask=p.masks[p.index];
+      const p=pointJob,{W,H}=p,mask=q('[data-separate]').checked?separate(p,p.masks[p.index]):p.masks[p.index];
       const alpha=canvas(W,H),x=alpha.getContext('2d'),img=x.createImageData(W,H);
       for(let i=0;i<mask.length;i++)img.data[i*4+3]=mask[i];
       x.putImageData(img,0,0);p.alpha=alpha;pointUI();
