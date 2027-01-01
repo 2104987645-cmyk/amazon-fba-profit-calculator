@@ -66,7 +66,8 @@
       btn.setAttribute('aria-expanded',String(expanded));btn.textContent=expanded?'收起详情':'节日详情';
       el.querySelector('.mc-details').hidden=!expanded;
     });
-    (root.document.querySelector('.dashboard-page .workspace-quick')||intro).insertAdjacentElement('afterend',el);lastDay='';tick();
+    const tasks=root.document.querySelector('.dashboard-page .yzg-tasks');
+    if(tasks)tasks.before(el);else intro.after(el);lastDay='';tick();
   }
   function tick() {
     const el=root.document.getElementById('marketCalendar'); if(!el)return;
