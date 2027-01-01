@@ -274,7 +274,7 @@
           <div data-cut-tools hidden>
             <button data-occ aria-pressed="false">遮挡补全</button>
             <div data-occ-panel hidden><small>透明底抠图后，拖框选缺口。生成内容为推测，请核对商品细节。规则缺口优先延伸可见纹理，其他情况使用 AI，首次加载约 208 MB。</small>
-            <button data-occ-run>生成补全</button><button data-occ-cancel>退出补全</button></div>
+            <label class="photo-check"><input type="checkbox" data-occ-ai> 纹理无法延伸时使用 AI（实验功能）</label><button data-occ-run>生成补全</button><button data-occ-cancel>退出补全</button></div>
             <strong>更换背景</strong>
             <div class="photo-buttons"><button data-bg="">透明</button><button data-bg="#ffffff">白底</button><button data-bg="#171923">深色</button><label>自选 <input type="color" aria-label="自选背景色" data-tint value="#ffe3ee"></label></div>
             <small>底色随图片导出，透明底请选 PNG。</small>
@@ -1201,23 +1201,31 @@
         for(let j=1;j<rows.length;j++){
           const top=rows[j-1],first=rows[j],gap=first[0]-top[0]-1;
           if(gap<5||top[0]<t-60||first[0]>d+60)continue;
-          const lower=rows.slice(j,j+35).filter(v=>v[0]-first[0]<35);
+          const lower=rows.slice(j,j+75).filter(v=>v[0]-first[0]<75);
           if(lower.length<8)continue;
           const bottom=lower[Math.floor(lower.length*.7)],width=bottom[2]-bottom[1]+1;
           const center=(bottom[1]+bottom[2])/2,tc=(top[1]+top[2])/2;
-          if(width<8||gap>width*3.5||Math.abs(center-tc)>width*1.4||top[2]-top[1]+1<width*.5)continue;
+          if(width<8||gap>width*3.5||Math.abs(center-tc)>width*2)continue;
           if(!best||gap>best.gap)best={top,bottom,gap,width,center,tc,lower};
         }
         if(!best)return null;
         const {top,bottom,gap,width,center,tc,lower}=best,patch=canvas(W,H),pc=patch.getContext('2d'),out=pc.createImageData(W,H);
-        const start=Math.max(t,top[0]+1),end=Math.min(d,top[0]+gap+1);
+        let tile=null;
+        const size=Math.min(16,Math.floor(width/3));
+        for(let yy=bottom[0];yy+size<H&&!tile;yy++)for(let xx=Math.max(l,Math.round(center-size/2)-8);xx+size<Math.min(r,W)&&!tile;xx++){
+          let valid=true;
+          for(let dy=0;dy<size&&valid;dy++)for(let dx=0;dx<size;dx++)if(alpha[4*((yy+dy)*W+xx+dx)+3]<250){valid=false;break;}
+          if(valid)tile=[xx,yy];
+        }
+        if(!tile||size<4)return null;
+        const mirror=v=>{const n=((v%(2*size))+2*size)%(2*size);return n<size?n:2*size-1-n;};
+        const start=Math.max(t,top[0]+1),end=Math.min(d,bottom[0]+1);
         for(let y=start;y<end;y++){
-          const f=(y-top[0])/(gap+1),cx=tc*(1-f)+center*f;
-          const syrow=lower[Math.min(lower.length-1,Math.abs((y-start)%20-10))];
+          const f=(y-top[0])/(bottom[0]-top[0]),cx=(tc+Math.max(-width/2,Math.min(width/2,center-tc)))*(1-f)+center*f;
           for(let x=Math.max(l,Math.ceil(cx-width/2));x<Math.min(r,cx+width/2);x++){
             const k=4*(y*W+x);if(alpha[k+3]>=128)continue;
-            const u=(x-cx)/width+.5,sx=Math.round(syrow[1]+u*(syrow[2]-syrow[1]));
-            const j=4*(syrow[0]*W+sx);if(alpha[j+3]<220)continue;
+            const sx=tile[0]+mirror(Math.round(x-cx)+size),sy=tile[1]+mirror(y-start);
+            const j=4*(sy*W+sx);
             for(let c=0;c<3;c++)out.data[k+c]=alpha[j+c];
             out.data[k+3]=alpha[j+3];
           }
@@ -1230,6 +1238,7 @@
         save();mattes.set(out,{source:info.source,fg:out,bg:''});state().base=out;
         resetOcc();q('[data-format]').value='png';commit('已沿可见纹理延伸缺口，请检查边缘，可撤销。');return;
       }
+      if(!q('[data-occ-ai]').checked){status('未找到可靠的纹理锚点，请调整框选范围。');return;}
       const bar=q('[data-erase-progress]'),cancel=q('[data-erase-cancel]'),old=cancel.onclick;
       setBusy(true);bar.hidden=false;bar.querySelector('progress').value=1;
       q('[data-erase-message]').textContent='加载 AI 补全模型…';
