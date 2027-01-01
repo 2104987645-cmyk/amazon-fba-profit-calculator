@@ -946,6 +946,86 @@
       return l;
     }
     q('[data-show-boxes]').onchange=()=>schedule();
+    let textRequest=0;
+    function usableText(value){
+      return typeof value==='string'&&/[\p{L}\p{N}]/u.test(value.trim())&&!['文字','商品','图标','标签','自选区域'].includes(value.trim());
+    }
+    async function requestInlineEdit(event){
+      if(locked()||tool!=='blocks'||compare||zone||panning)return;
+      const s=state();if(!s)return;
+      if(event?.type==='dblclick'){
+        const p=point(event),layer=s.layers.findLastIndex(l=>inside(p,bounds(l)));
+        const candidates=analyze(s.base).boxes.filter(b=>inside(p,b)).sort((a,b)=>{
+          const rank=t=>t.type==='文字'?0:t.type==='标签'?1:2;
+          return rank(a)-rank(b)||a.w*a.h-b.w*b.h;
+        });
+        const candidate=candidates[0],l=layer>=0?s.layers[layer]:null;
+        if(l&&!l.piece)selectBlock(layer);
+        else if(candidate&&(!l||candidate.w*candidate.h<bounds(l).w*bounds(l).h*.6)){
+          selectBlock(-1,candidate);
+        }else if(l)selectBlock(layer);
+        else selectBlock(-1,candidate);
+        if(pick?.type==='图标'){extract(false);return;}
+      }
+      const l=s.layers[selected],b=l?bounds(l):pick;
+      if(!b||b.w*b.h>6000000)return;
+      const initial=l?(l.piece?l.sourceText:l.text):b.label;
+      if(usableText(initial)){inlineEdit();return;}
+      if((l&&!l.piece)||(!l&&b.type!=='文字'&&b.type!=='标签')||
+          (l?.piece&&b.w/b.h<1.2)){
+        status('选中的是图形。请双击文字框改字，或拖动图形。');return;
+      }
+      const id=++textRequest,target=l||pick;
+      status('正在读取选区文字…');
+      const currentTarget=()=>!disposed&&id===textRequest&&state()===s&&tool==='blocks'&&
+        (l?s.layers[selected]===target:pick===target);
+      const task=ocrQueue.then(async()=>{
+        if(!currentTarget())return '';
+        clearTimeout(ocrTimer);
+        if(!window.Tesseract){
+          if(!ocrReady)ocrReady=new Promise((ok,fail)=>{
+            const el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+            el.onload=ok;el.onerror=fail;document.head.appendChild(el);
+          });
+          await ocrReady;
+        }
+        if(!ocr)ocr=await window.Tesseract.createWorker('eng+chi_sim',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1'});
+        if(!currentTarget())return '';
+        const source=l?.piece||s.base,region=l?.piece?{x:0,y:0,w:source.width,h:source.height}:b;
+        const raw=(!l&&b.type==='标签')?badgeImages(s.base,b).read:null;
+        const scale=Math.min(4,Math.max(1,64/region.h),1600/Math.max(region.w,region.h));
+        const w=Math.max(1,Math.round(region.w*scale)),h=Math.max(1,Math.round(region.h*scale)),pad=12;
+        const crop=canvas(w+pad*2,h+pad*2),ctx=crop.getContext('2d');
+        ctx.fillStyle='white';ctx.fillRect(0,0,crop.width,crop.height);
+        if(raw)ctx.drawImage(raw,pad,pad,w,h);
+        else ctx.drawImage(source,region.x,region.y,region.w,region.h,pad,pad,w,h);
+        await ocr.setParameters({tessedit_pageseg_mode:'7'});
+        try{
+          let result=await ocr.recognize(crop);
+          if(!usableText(result.data.text)&&region.h>40){
+            await ocr.setParameters({tessedit_pageseg_mode:'6'});result=await ocr.recognize(crop);
+          }
+          return result.data.confidence>=35?result.data.text.trim().replace(/\s+/g,' '):'';
+        }finally{
+          await ocr.setParameters({tessedit_pageseg_mode:'11'});
+          if(ocr)ocrTimer=setTimeout(()=>{ocr?.terminate();ocr=null;},45000);
+        }
+      });
+      ocrQueue=task.catch(()=>{ocrReady=null;});
+      try{
+        const value=await task;
+        if(!currentTarget())return;
+        if(!usableText(value)){
+          status('未读出可靠文字。可在左侧文字框手动填写，再点击原图改字。');
+          if(pick){const field=q('[data-block-label]');field.focus({preventScroll:true});}
+          return;
+        }
+        if(l)l.sourceText=value;else{pick.label=value;blockFields();}
+        inlineEdit();
+      }catch{
+        if(currentTarget()){status('文字识别暂不可用，请在左侧填写原文字后编辑。');if(pick)q('[data-block-label]').focus({preventScroll:true});}
+      }
+    }
     function inlineEdit(){
       if(locked()||tool!=='blocks'||compare||zone||panning)return;
       const s=state(),l=s.layers[selected],b=l?bounds(l):pick;
@@ -981,12 +1061,12 @@
       };
       input.focus({preventScroll:true});input.select();
     }
-    q('[data-quick-edit]').onclick=inlineEdit;
+    q('[data-quick-edit]').onclick=()=>requestInlineEdit();
     q('[data-style]').onclick=()=>choose('text',selected);
     q('[data-quick-center]').onclick=()=>q('[data-center-block]').click();
     q('[data-quick-delete]').onclick=()=>q('[data-delete-block]').click();
-    cv.ondblclick=()=>{if(tool==='blocks'&&pick?.type==='图标'){extract(false);return;}inlineEdit();};
-    q('[data-inline]').onclick=inlineEdit;
+    cv.ondblclick=e=>requestInlineEdit(e);
+    q('[data-inline]').onclick=()=>requestInlineEdit();
     function blockDown(p){
       const s=state(),l=s.layers[selected];
       if(manual){drag={type:'box',start:p};return;}
