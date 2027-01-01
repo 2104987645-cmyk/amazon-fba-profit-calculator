@@ -25,6 +25,11 @@
         ['Download Video','多平台视频下载','https://downloadvideo.cc/','#e9e5ff','#6854bc','<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>'],
         ['SnapTik','TikTok 视频下载','https://snaptik.app/en3','#dff8f3','#087e72','<path d="M14 3v12a4 4 0 1 1-4-4m4-8c0 4 3 6 6 6"/>'],
         ['HitPaw','视频画面水印消除','https://online.hitpaw.com/watermark-remover-online.html','#ffecd9','#b35c19','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/>'],
+        ['Yoink','多平台音视频下载','https://yoink.tools/','#e1f1ff','#226ab3','<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>'],
+        ['Wink AI','视频水印消除','https://wink.ai/video-watermark-remover','#fce2f0','#ad3475','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z M18 3v4m-2-2h4"/>'],
+        ['Vmake','视频消除与画质增强','https://vmake.ai/video-watermark-remover','#e7e5ff','#6451bc','<path d="m3 6 6 13 6-13M16 4v6m-3-3h6M16 14l4 4"/>'],
+        ['EXPERTE','图片局部修复','https://www.experte.com/image-cleaner/watermark-remover','#e3f6e9','#28794c','<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m4 17 5-5 4 4 4-6 4 6M16 4v5m-2-2h5"/>'],
+        ['ClearPix','图片水印消除','https://clearpix.org/remove-watermark/','#dff5f5','#217b82','<path d="m4 14 9-10 8 7-8 9H9Z M8 10l8 7M13 20h8"/>'],
         ['Cleanup','图片局部消除','https://cleanup.photo/magic-eraser/','#f3e4ff','#8550ae','<path d="m4 14 9-10 8 7-8 9H9Z M8 10l8 7M13 20h8"/>']
       ].map(([name,desc,url,bg,fg,icon])=>`<a class="material-tool" href="${url}" target="_blank" rel="noopener noreferrer"><span class="material-tool-icon" style="--tool-bg:${bg};--tool-fg:${fg}" aria-hidden="true"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="material-tool-copy"><strong>${name}</strong><small>${desc}</small></span><span class="material-tool-arrow" aria-hidden="true">↗</span></a>`).join('')}
       </div><small>支持范围、收费及下载限制以第三方页面为准。</small>
