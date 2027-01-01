@@ -834,7 +834,7 @@
       if(pointJob){pointJob=null;pointUI();}
       finishEdit();stopCompare();zone=panning=false;rect=null;selected=layer;
       if(next!=='erase')erase?.clear();
-      if(next==='cutout'&&!pointWorker&&!cachedCut&&!navigator.connection?.saveData&&!matchMedia('(pointer: coarse)').matches){
+      if(next==='cutout'&&!cachedCut&&!navigator.connection?.saveData&&!matchMedia('(pointer: coarse)').matches){
         try{startPointWorker();pointWorker.postMessage({warm:true});}catch{releasePoint();}
       }
       pick=null;manual=false;tool=next;q('[data-context]').hidden=true;if(tool==='blocks')blockFields();
@@ -1321,8 +1321,8 @@ function refine(mask,rgba,w,h){
 
     let pointJob=null,pointWorker=null,encoded=null,pointIdle,stopPoint,preparing=null;
     function startPointWorker(){
-      if(pointWorker)return;
-      pointWorker=new Worker(new URL('point-worker.js?v=18',document.baseURI));
+      clearTimeout(pointIdle);
+      if(!pointWorker)pointWorker=new Worker(new URL('point-worker.js?v=19',document.baseURI));
       pointWorker.onerror=releasePoint;
       pointWorker.onmessage=({data})=>{
         if(data.error)releasePoint();
@@ -1434,7 +1434,7 @@ function refine(mask,rgba,w,h){
           if(data.prepared){encoded=base;preparing=null;return;}
           if(data.progress){progress.value=data.progress;q('[data-erase-message]').textContent=data.progress<88?'分析商品轮廓…':'生成选区…';return;}
           if(data.error){finish('点选模型不可用，请检查网络或使用一键抠图。',true);return;}
-          encoded=base;
+          encoded=base;preparing=null;
           if(!data.masks){finish('未找到商品，请点在商品内部。');return;}
           Object.assign(p,{points,index:0,masks:data.masks,W:data.W,H:data.H});previewPoint();
           finish(data.uncertain?'部分点不匹配，请换选区或重新选点。':'亮区为保留范围，可补选、排除或应用。');
@@ -1506,6 +1506,7 @@ function refine(mask,rgba,w,h){
       document.removeEventListener('keydown',keydown);document.removeEventListener('paste',paste);
       window.removeEventListener('hashchange',dispose);cancelAnimationFrame(frame);
     }
+    if(!navigator.connection?.saveData&&!matchMedia('(pointer: coarse)').matches){try{startPointWorker();}catch{releasePoint();}}
     window.addEventListener('hashchange',dispose);updateButtons();
     return dispose;
   }
