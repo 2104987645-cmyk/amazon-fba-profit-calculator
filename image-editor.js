@@ -513,7 +513,7 @@
       }
       front.setTransform(cv.width/w,0,0,cv.height/h,0,0);front.clearRect(0,0,w,h);
       const active=state().layers[selected];
-      const showQuick=!!active&&!compare&&!panning&&!zone&&['blocks','text','watermark'].includes(tool);
+      const showQuick=!!active&&!active.badge&&!compare&&!panning&&!zone&&['blocks','text','watermark'].includes(tool);
       quickSize.hidden=!showQuick;quickSize.style.display=showQuick?'flex':'none';
       if(showQuick){
         const b=bounds(active),field=quickSize.querySelector('input');
