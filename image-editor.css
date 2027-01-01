@@ -276,3 +276,13 @@ html:has(.photo-editor.photo-focus),body:has(.photo-editor.photo-focus){overflow
   .photo-editor.photo-focus .photo-stage{min-width:0}
 }
 .photo-editor [data-native][aria-pressed=true],.photo-editor [data-fit][aria-pressed=true]{background:#ffe6f2;color:#942755}
+
+/* Full-screen editing reserves the viewport for the toolbar and editor. */
+.photo-editor.photo-focus .photo-external{display:none!important}
+@media(min-width:901px){
+  .photo-editor.photo-focus{height:100vh!important;height:100dvh!important;max-height:100dvh;display:grid!important;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+  .photo-editor.photo-focus .photo-layout{min-height:0;min-width:0;height:100%;grid-template-rows:minmax(0,1fr)}
+  .photo-editor.photo-focus .photo-canvas-wrap{min-height:0}
+  .photo-editor.photo-focus .photo-stage-bottom{display:block}
+  .photo-editor.photo-focus .photo-info{height:28px;margin-top:2px}
+}
