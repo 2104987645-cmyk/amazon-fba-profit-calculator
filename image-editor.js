@@ -410,14 +410,6 @@
       <span class="photo-spacer"></span><select data-format aria-label="导出格式"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select>
       <button data-export class="photo-primary">导出当前图</button><button data-zip>全部导出 ZIP</button>
     </div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0" aria-label="第三方图片工具">
-      <a href="https://www.photopea.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Photopea 图层编辑 ↗</a>
-      <a href="https://www.remove.bg/zh/upload" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">remove.bg 抠图 ↗</a>
-      <a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a>
-      <a href="https://www.canva.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 图层编辑 ↗</a>
-      <a href="https://www.tpqxb.com/imageenlarge" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">图片清晰吧 · AI 高清 ↗</a>
-      <small>第三方工具在新窗口打开，请自行上传。Canva 图层编辑可在首页选择 Magic Layers。</small>
-    </div>
     <div class="photo-layout">
       <aside class="photo-tools"><div class="photo-tabs" role="group" aria-label="编辑工具">
         ${tools.map(([k,name,d])=>`<button data-tool="${k}" ${k==='erase'?'data-erase-start':''} aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${name}</button>`).join('')}
@@ -515,8 +507,17 @@
           </div>
         </div>
       </section>
-      <aside class="photo-list"><h2>图片 <span data-count>0 / 12</span></h2><div data-thumbs></div><button data-remove>移除当前图</button></aside>
-    </div>`;
+      <aside class="photo-list"><h2>图片 <span data-count>0 / 12</span></h2><button type="button" data-remove aria-label="移除当前图片"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 10v8m4-8v8"/></svg>移除当前图</button><div data-thumbs></div></aside>
+    </div>
+    <section class="photo-external" aria-label="第三方图片工具">
+      <strong>第三方图片工具</strong>
+      <a href="https://www.photopea.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Photopea 图层编辑 ↗</a>
+      <a href="https://www.remove.bg/zh/upload" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">remove.bg 抠图 ↗</a>
+      <a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a>
+      <a href="https://www.canva.com/" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">Canva 图层编辑 ↗</a>
+      <a href="https://www.tpqxb.com/imageenlarge" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;border:1px solid #c76b98;border-radius:10px;color:#932553;font-weight:600">图片清晰吧 · AI 高清 ↗</a>
+      <small>第三方工具在新窗口打开，请自行上传。Canva 图层编辑可在首页选择 Magic Layers。</small>
+    </section>`;
     const q=sel=>host.querySelector(sel),qa=sel=>Array.from(host.querySelectorAll(sel));
     const cv=q('[data-canvas]'),overlay=q('[data-overlay]'),view=q('[data-viewport]'),surface=q('.photo-surface');
     const quickSize=document.createElement('div');
