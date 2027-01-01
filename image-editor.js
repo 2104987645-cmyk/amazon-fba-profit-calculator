@@ -10,6 +10,7 @@
   const measure=canvas(1,1).getContext('2d');
   function metrics(l){
     if(l.piece)return l.piece;
+    if(l.badge)return l.badge;
     measure.font=font(l);
     const lines=l.text.split('\n');
     return {width:lines.reduce((w,t)=>Math.max(w,measure.measureText(t).width),1),height:lines.length*l.size*1.25};
@@ -41,6 +42,13 @@
     for(const l of s.layers){
       ctx.save();ctx.translate(l.x,l.y);ctx.transform(...l.matrix,0,0);
       if(l.piece){ctx.drawImage(l.piece,0,0);ctx.restore();continue;}
+      if(l.badge){
+        ctx.globalAlpha=l.opacity/100;ctx.drawImage(l.badge,0,0);
+        ctx.font=font(l);ctx.fillStyle=l.color;ctx.textAlign='center';ctx.textBaseline='middle';
+        const maxWidth=Math.max(1,l.badge.width*.9),measured=ctx.measureText(l.text).width;
+        if(measured>maxWidth)ctx.font=(l.bold?'bold ':'')+Math.max(1,l.size*maxWidth/measured)+'px '+l.font;
+        ctx.fillText(l.text,l.badge.width/2,l.badge.height/2);ctx.restore();continue;
+      }
       ctx.globalAlpha=l.opacity/100;ctx.fillStyle=l.color;ctx.font=font(l);ctx.textBaseline='top';
       l.text.split('\n').forEach((line,i)=>ctx.fillText(line,0,i*l.size*1.25));ctx.restore();
     }
@@ -143,6 +151,38 @@
         h:Math.min(src.height,Math.ceil(b/k)+1)-Math.max(0,Math.floor(y/k)-1),type:'标签'});
     }
     return out.sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,12);
+  }
+  // Isolate light lettering from the outside of a coloured badge.
+  function badgeImages(base,b){
+    const w=Math.max(1,Math.round(b.w)),h=Math.max(1,Math.round(b.h));
+    const original=canvas(w,h),ctx=original.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(base,b.x,b.y,w,h,0,0,w,h);
+    const im=ctx.getImageData(0,0,w,h),p=im.data,seen=new Uint8Array(w*h),queue=new Int32Array(w*h);
+    let n=0;
+    function visit(i){if(i<0||i>=w*h||seen[i])return;const j=i*4;
+      if(Math.min(p[j],p[j+1],p[j+2])<175)return;seen[i]=1;queue[n++]=i;}
+    for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x);}
+    for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1);}
+    for(let k=0;k<n;k++){const i=queue[k];if(i%w)visit(i-1);if(i%w<w-1)visit(i+1);visit(i-w);visit(i+w);}
+    const read=canvas(w,h),rc=read.getContext('2d'),ri=rc.createImageData(w,h);
+    const blank=ctx.createImageData(w,h);blank.data.set(p);
+    for(let i=0;i<w*h;i++){
+      const j=i*4,light=Math.min(p[j],p[j+1],p[j+2])>=175,ink=light&&!seen[i];
+      const v=ink?0:255;ri.data.set([v,v,v,255],j);
+      if(ink){
+        let nearest=-1;
+        for(let d=1;d<Math.max(w,h);d++){
+          for(const t of [i-d*w,i+d*w,i%w>=d?i-d:-1,i%w+d<w?i+d:-1]){
+            if(t<0||t>=w*h)continue;const z=t*4;
+            if(Math.max(p[z],p[z+1],p[z+2])-Math.min(p[z],p[z+1],p[z+2])>40){nearest=t;break;}
+          }
+          if(nearest>=0)break;
+        }
+        if(nearest>=0)for(let k=0;k<3;k++)blank.data[j+k]=p[nearest*4+k];
+      }
+    }
+    rc.putImageData(ri,0,0);ctx.putImageData(blank,0,0);
+    return {blank:original,read};
   }
   // Reconstruct a smooth background from opposite edges. Preserve original glyphs as pixels.
   // Estimate foreground ink against the local background, then bridge only covered strokes.
@@ -627,22 +667,17 @@
             await ocr.setParameters({tessedit_pageseg_mode:'7'});
             for(const badge of badges){
               if(disposed||tool!=='blocks'||state()?.base!==base)break;
-              const scale=Math.min(4,Math.max(2,48/badge.h)),pad=8;
+              const same=lines.filter(l=>inside({x:l.x+l.w/2,y:l.y+l.h/2},badge)).sort((a,b)=>b.w*b.h-a.w*a.h)[0];
+              if(same){badge.label=same.label;badgesRead.push(badge);continue;}
+              const read=badgeImages(base,badge).read,scale=Math.min(4,Math.max(2,48/badge.h)),pad=12;
               const bc=canvas(Math.round(badge.w*scale)+pad*2,Math.round(badge.h*scale)+pad*2);
               const bx=bc.getContext('2d');bx.fillStyle='white';bx.fillRect(0,0,bc.width,bc.height);
-              bx.drawImage(base,badge.x,badge.y,badge.w,badge.h,pad,pad,bc.width-pad*2,bc.height-pad*2);
-              const im=bx.getImageData(0,0,bc.width,bc.height),d=im.data;
-              for(let j=0;j<d.length;j+=4){
-                const hi=Math.max(d[j],d[j+1],d[j+2]),lo=Math.min(d[j],d[j+1],d[j+2]);
-                const val=lo>185?0:255;d[j]=d[j+1]=d[j+2]=val;d[j+3]=255;
-              }
-              // White ink becomes black on white; remove the padding inversion.
-              bx.putImageData(im,0,0);bx.fillStyle='white';
-              bx.fillRect(0,0,bc.width,pad);bx.fillRect(0,bc.height-pad,bc.width,pad);
-              bx.fillRect(0,0,pad,bc.height);bx.fillRect(bc.width-pad,0,pad,bc.height);
+              bx.drawImage(read,pad,pad,bc.width-pad*2,bc.height-pad*2);
               const result=await ocr.recognize(bc),label=result.data.text.trim().replace(/\s+/g,' ');
               if(result.data.confidence>=45&&/[\p{L}\p{N}]/u.test(label)&&label.length<=60){
                 badge.label=label;badgesRead.push(badge);
+                const field=surface.querySelector('[aria-label="原图编辑文字"]');
+                if(field&&pick===badge&&!field.value){field.value=label;field.select();}
               }
             }
             await ocr.setParameters({tessedit_pageseg_mode:'11'});
@@ -726,12 +761,21 @@
       selectBlock(v.startsWith('l')?+v.slice(1):-1,v.startsWith('b')?analyze(state().base).boxes[+v.slice(1)]:null);
     };
     q('[data-block-manual]').onclick=()=>{stopCompare();zone=panning=false;selectBlock(-1);manual=true;blockFields();status('拖框圈住要独立编辑的对象。');};
+    function extractBadge(b,label){
+      const s=state(),{blank}=badgeImages(s.base,b);
+      const {copy}=liftRegion(s.base,{...b,type:'标签'},false);
+      const l={x:b.x,y:b.y,size:Math.max(1,Math.round(b.h*.63)),matrix:[1,0,0,1],opacity:100,
+        text:label,sourceText:label,font:'sans-serif',color:'#ffffff',bold:true,water:false,badge:blank};
+      save();s.base=copy;s.layers.push(l);pick=null;selected=s.layers.length-1;
+      fitLayer(l,true);choose('text',selected);commit('标签文字已更新，可继续编辑和移动。');
+    }
     function extract(convert){
       if(!pick||locked())return;
       const s=state(),b=pick,label=q('[data-block-label]').value.trim();
       if(convert&&!label){status('请先输入或校对文字。');return;}
       if(b.w*b.h>6000000){status('范围过大，请缩小选区。');return;}
       stopCompare();finishEdit();
+      if(convert&&b.type==='标签'){extractBadge(b,label);return;}
       const {copy,piece,color}=liftRegion(s.base,convert?{...b,type:'文字'}:b,q('[data-block-solid]').checked);
       const l={x:b.x,y:b.y,size:Math.max(1,Math.round(b.h*.85)),matrix:[1,0,0,1],opacity:100,text:label||b.type,font:'sans-serif',color:'#20202b',bold:false,water:false};
       l.sourceText=b.label||'';
@@ -791,7 +835,7 @@
       const s=state(),l=s.layers[selected],b=l?bounds(l):pick;
       if(!b||b.w*b.h>6000000)return;
       const input=document.createElement('input'),initial=l?(l.piece?l.sourceText:l.text):b.label;
-      input.value=initial||'';input.placeholder='输入文字';input.setAttribute('aria-label','原图编辑文字');
+      input.value=initial||'';input.placeholder=b.type==='标签'?'未识别出文字，请输入标签内容':'输入文字';input.setAttribute('aria-label','原图编辑文字');
       const left=Math.min(75,b.x/s.base.width*100),top=b.y/s.base.height*100;
       input.style.cssText='position:absolute;z-index:5;box-sizing:border-box;background:white;color:#281c30;border:2px solid #bb3576;left:'+left+'%;top:'+top+'%;width:'+Math.min(100-left,Math.max(25,b.w/s.base.width*100+3))+'%;font-size:'+clamp(b.h/unit*.8,14,48)+'px;padding:2px;user-select:text';
       surface.append(input);
