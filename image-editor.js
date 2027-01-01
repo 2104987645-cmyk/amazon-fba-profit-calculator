@@ -113,6 +113,37 @@
     return [...objects.sort((a,b)=>(b.r-b.x)*(b.b-b.y)-(a.r-a.x)*(a.b-a.y)).slice(0,10).map(o=>box(o,'商品')),
       ...rows.filter(l=>l.count>=2&&l.r-l.x>l.b-l.y).slice(0,40).map(o=>box(o,'文字'))];
   }
+  // Detect solid, saturated label backgrounds independently of OCR.
+  function scanBadges(src){
+    const k=Math.min(1,1100/Math.max(src.width,src.height)),w=Math.round(src.width*k)||1,h=Math.round(src.height*k)||1;
+    const ctx=canvas(w,h).getContext('2d');ctx.drawImage(src,0,0,w,h);
+    const p=ctx.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h),queue=new Int32Array(w*h),out=[];
+    for(let i=0;i<mask.length;i++){
+      const j=i*4,hi=Math.max(p[j],p[j+1],p[j+2]),lo=Math.min(p[j],p[j+1],p[j+2]);
+      mask[i]=p[j+3]>100&&hi-lo>48&&lo<175&&hi>55?1:0;
+    }
+    for(let i=0;i<mask.length;i++)if(mask[i]){
+      let n=1,x=w,y=h,r=0,b=0;queue[0]=i;mask[i]=0;
+      for(let t=0;t<n;t++){
+        const v=queue[t],a=v%w,z=(v/w)|0;
+        x=Math.min(x,a);r=Math.max(r,a+1);y=Math.min(y,z);b=Math.max(b,z+1);
+        for(let yy=Math.max(0,z-1);yy<=Math.min(h-1,z+1);yy++)
+          for(let q=yy*w+Math.max(0,a-1);q<=yy*w+Math.min(w-1,a+1);q++)
+            if(mask[q]){mask[q]=0;queue[n++]=q;}
+      }
+      const bw=r-x,bh=b-y,area=bw*bh;
+      if(bw<22||bh<9||bw/bh<1.65||bw/bh>18||area>w*h*.09||n/area<.38)continue;
+      let light=0;
+      for(let yy=y+2;yy<b-2;yy++)for(let xx=x+2;xx<r-2;xx++){
+        const j=(yy*w+xx)*4;if(Math.min(p[j],p[j+1],p[j+2])>195)light++;
+      }
+      if(light<area*.035||light>area*.5)continue;
+      out.push({x:Math.max(0,Math.floor(x/k)-1),y:Math.max(0,Math.floor(y/k)-1),
+        w:Math.min(src.width,Math.ceil(r/k)+1)-Math.max(0,Math.floor(x/k)-1),
+        h:Math.min(src.height,Math.ceil(b/k)+1)-Math.max(0,Math.floor(y/k)-1),type:'标签'});
+    }
+    return out.sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,12);
+  }
   // Reconstruct a smooth background from opposite edges. Preserve original glyphs as pixels.
   // Estimate foreground ink against the local background, then bridge only covered strokes.
   function recoverInk(box,p,bg,src){
@@ -202,7 +233,7 @@
     const piece=canvas(w,h),pc=piece.getContext('2d'),pixels=ctx.getImageData(x,y,w,h),p=pixels.data,fill=pc.createImageData(w,h);
     const pad=canvas(w+2,h+2).getContext('2d');pad.drawImage(base,1-x,1-y);
     const src=pad.getImageData(0,0,w+2,h+2).data;
-    const ink=!opaque&&(box.type==='文字'||box.label)&&box.type!=='商品';
+    const ink=!opaque&&box.type!=='标签'&&(box.type==='文字'||box.label)&&box.type!=='商品';
     const exterior=!opaque&&box.type==='商品'?new Uint8Array(w*h):null;
     for(let v=0;v<h;v++)for(let u=0;u<w;u++){
       const i=(v*w+u)*4,a=(v+1)*(w+2)*4,b=(u+1)*4;
@@ -558,7 +589,8 @@
     let pick=null,manual=false,ocr,ocrReady,ocrQueue=Promise.resolve(),ocrTimer;
     function analyze(base){
       if(analyses.has(base))return analyses.get(base);
-      const info={boxes:scanBlocks(base),note:'正在识别中英文…'};
+      const badges=scanBadges(base);
+      const info={boxes:[...badges,...scanBlocks(base).filter(b=>!badges.some(t=>inside({x:b.x+b.w/2,y:b.y+b.h/2},t)&&b.w*b.h<t.w*t.h*1.5))],note:'已定位 '+badges.length+' 个彩色标签，正在识别中英文…'};
       analyses.set(base,info);
       if(document.head&&window.Worker){
         ocrQueue=ocrQueue.then(async()=>{
@@ -585,9 +617,38 @@
             const {data}=await ocr.recognize(tmp);
             const lines=[];
             for(const l of data.lines||[]){
-              if(!l.text.trim()||l.confidence<40||lines.length>=80)continue;
+              if(!l.text.trim()||l.confidence<60||lines.length>=80)continue;
               const {x0,y0,x1,y1}=l.bbox,x=Math.max(0,Math.floor(x0/k)-2),y=Math.max(0,Math.floor(y0/k)-2);
               lines.push({x,y,w:Math.min(base.width,Math.ceil(x1/k)+2)-x,h:Math.min(base.height,Math.ceil(y1/k)+2)-y,type:'文字',label:l.text.trim()});
+            }
+            // Read white lettering on coloured badges separately. Keep each badge intact
+            // when extracting it, including its coloured background and border.
+            const badgesRead=[];
+            await ocr.setParameters({tessedit_pageseg_mode:'7'});
+            for(const badge of badges){
+              if(disposed||tool!=='blocks'||state()?.base!==base)break;
+              const scale=Math.min(4,Math.max(2,48/badge.h)),pad=8;
+              const bc=canvas(Math.round(badge.w*scale)+pad*2,Math.round(badge.h*scale)+pad*2);
+              const bx=bc.getContext('2d');bx.fillStyle='white';bx.fillRect(0,0,bc.width,bc.height);
+              bx.drawImage(base,badge.x,badge.y,badge.w,badge.h,pad,pad,bc.width-pad*2,bc.height-pad*2);
+              const im=bx.getImageData(0,0,bc.width,bc.height),d=im.data;
+              for(let j=0;j<d.length;j+=4){
+                const hi=Math.max(d[j],d[j+1],d[j+2]),lo=Math.min(d[j],d[j+1],d[j+2]);
+                const val=lo>185?0:255;d[j]=d[j+1]=d[j+2]=val;d[j+3]=255;
+              }
+              // White ink becomes black on white; remove the padding inversion.
+              bx.putImageData(im,0,0);bx.fillStyle='white';
+              bx.fillRect(0,0,bc.width,pad);bx.fillRect(0,bc.height-pad,bc.width,pad);
+              bx.fillRect(0,0,pad,bc.height);bx.fillRect(bc.width-pad,0,pad,bc.height);
+              const result=await ocr.recognize(bc),label=result.data.text.trim().replace(/\s+/g,' ');
+              if(result.data.confidence>=45&&/[\p{L}\p{N}]/u.test(label)&&label.length<=60){
+                badge.label=label;badgesRead.push(badge);
+              }
+            }
+            await ocr.setParameters({tessedit_pageseg_mode:'11'});
+            for(let i=lines.length-1;i>=0;i--){
+              const l=lines[i];
+              if(badges.some(b=>inside({x:l.x+l.w/2,y:l.y+l.h/2},b)&&l.h<b.h*1.5))lines.splice(i,1);
             }
             // Separate ink from slow lighting changes on product packaging.
             if(tool==='blocks'&&state()?.base===base&&(info.boxes.some(b=>b.type==='商品')||!lines.length)){
@@ -621,8 +682,8 @@
               const match=lines.find(l=>inside({x:pick.x+pick.w/2,y:pick.y+pick.h/2},l)&&pick.h<l.h*1.5);
               if(match)pick.label=match.label;
             }
-            const keep=info.boxes.filter(b=>b===pick||!lines.some(l=>inside({x:b.x+b.w/2,y:b.y+b.h/2},l)&&b.h<l.h*1.5));
-            info.boxes=keep.concat(lines);info.note='识别到 '+lines.length+' 行文字，转换前请校对。';
+            const keep=info.boxes.filter(b=>b.type==='标签'?true:b===pick||!lines.some(l=>inside({x:b.x+b.w/2,y:b.y+b.h/2},l)&&b.h<l.h*1.5));
+            info.boxes=keep.concat(lines);info.note='识别到 '+lines.length+' 行文字、'+badgesRead.length+' 个彩色标签，转换前请校对。';
           }catch{info.note='文字识别暂不可用，可按原样缩放或手动框选。';ocrReady=null;}
           finally{
             if(!disposed&&state()?.base===base&&tool==='blocks'){blockFields();schedule();}
@@ -787,7 +848,7 @@
       const s=state(),l=s.layers[selected];
       front.save();front.lineWidth=1.6*unit;
       for(const b of q('[data-show-boxes]').checked?analyze(s.base).boxes:[]){
-        front.strokeStyle=b.type==='文字'?'#007cb8':'#b92971';front.strokeRect(b.x,b.y,b.w,b.h);
+        front.strokeStyle=b.type==='文字'?'#007cb8':b.type==='标签'?'#00877f':'#b92971';front.strokeRect(b.x,b.y,b.w,b.h);
       }
       const r=l?bounds(l):pick;
       if(r){
