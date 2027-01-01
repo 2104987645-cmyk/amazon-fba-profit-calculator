@@ -7,17 +7,10 @@
   function mount(host){
     host.className='route-page material-page';
     host.innerHTML=`<header class="material-head"><small>图片与设计</small><h1>素材提取</h1><p>识别分享链接，预览和处理有权使用的图片、视频。</p></header>
-    <section class="material-card"><h2>在线素材工具</h2>
-      <p>第三方嵌入工具支持 YouTube、TikTok、Instagram、Facebook。请仅处理拥有使用权的素材。</p>
-      <div style="padding:12px 14px;margin:12px 0;background:#fff1f7;border-radius:10px;color:#57384c">
-        <strong>中文操作提示</strong>
-        <p style="margin:6px 0">Paste video URL = 粘贴视频链接　·　Quality = 清晰度　·　Best = 最佳画质</p>
-        <p style="margin:6px 0">Start download = 开始下载　·　Download = 下载</p>
-        <small>组件由第三方提供，目前未发现中文界面选项。请在下方英文框内操作。</small>
-      </div>
-      <iframe class="material-widget" title="第三方视频工具 Download Video" src="https://downloadvideo.cc"
-        loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox"></iframe>
-      <p>工具由第三方提供，链接会提交给该服务。<a href="https://downloadvideo.cc/" target="_blank" rel="noopener noreferrer">在新窗口打开</a></p>
+    <section class="material-card"><h2>第三方快捷工具</h2>
+      <p>点击入口在新窗口打开第三方工具，仅处理有权使用的素材。</p>
+      <div class="material-actions"><a href="https://downloadvideo.cc/" target="_blank" rel="noopener noreferrer">Download Video · 视频下载 ↗</a></div>
+      <small>支持平台及操作方式以第三方网站为准。</small>
     </section>
     <section class="material-card"><h2>国内平台与 X</h2>
       <p>以下入口由第三方提供，点击后在新窗口使用。站点声明支持的平台和实际可用性以其页面为准。</p>
