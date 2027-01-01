@@ -33,3 +33,5 @@ define(Set.prototype, 'intersection', function(other) {
   const result=new Set();for(const x of this)if(other.has(x))result.add(x);return result;
 });
 define(Set.prototype, 'union', function(other) {return new Set([...this,...other.keys()]);});
+
+if(typeof Response!=='undefined')define(Response.prototype,'bytes',async function(){return new Uint8Array(await this.arrayBuffer());});

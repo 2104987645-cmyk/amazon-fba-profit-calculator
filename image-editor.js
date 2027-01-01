@@ -834,6 +834,9 @@
       if(pointJob){pointJob=null;pointUI();}
       finishEdit();stopCompare();zone=panning=false;rect=null;selected=layer;
       if(next!=='erase')erase?.clear();
+      if(next==='cutout'&&!pointWorker&&!cachedCut&&!navigator.connection?.saveData&&!matchMedia('(pointer: coarse)').matches){
+        try{startPointWorker();pointWorker.postMessage({warm:true});}catch{releasePoint();}
+      }
       pick=null;manual=false;tool=next;q('[data-context]').hidden=true;if(tool==='blocks')blockFields();
       for(const b of qa('[data-tool]'))b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
       for(const el of qa('[data-panel]'))el.hidden=el.dataset.panel!==(tool==='watermark'?'text':tool);
@@ -1316,9 +1319,34 @@ function refine(mask,rgba,w,h){
   return result;
 }
 
-    let pointJob=null,pointWorker=null,encoded=null,pointIdle,stopPoint;
+    let pointJob=null,pointWorker=null,encoded=null,pointIdle,stopPoint,preparing=null;
+    function startPointWorker(){
+      if(pointWorker)return;
+      pointWorker=new Worker(new URL('point-worker.js?v=18',document.baseURI));
+      pointWorker.onerror=releasePoint;
+      pointWorker.onmessage=({data})=>{
+        if(data.error)releasePoint();
+        else if(data.prepared){encoded=preparing;preparing=null;if(pointJob)status('已就绪，点选要保留的商品。');}
+      };
+      pointIdle=setTimeout(releasePoint,90000);
+    }
+    function pointPixels(base,w,h){
+      const x=canvas(w,h).getContext('2d');x.fillStyle='white';x.fillRect(0,0,w,h);x.drawImage(base,0,0,w,h);
+      return x.getImageData(0,0,w,h).data;
+    }
+    function preparePoint(base){
+      if(encoded===base||preparing===base)return;
+      if(preparing)releasePoint();
+      try{
+        startPointWorker();preparing=base;encoded=null;
+        const k=1024/Math.max(base.width,base.height),w=Math.max(1,Math.round(base.width*k)),h=Math.max(1,Math.round(base.height*k));
+        const rgba=pointPixels(base,w,h);
+        pointWorker.postMessage({rgba,w,h},[rgba.buffer]);
+        status('正在准备商品轮廓，可直接点击目标。');
+      }catch{releasePoint();}
+    }
     function releasePoint(){
-      clearTimeout(pointIdle);pointWorker?.terminate();pointWorker=encoded=null;
+      clearTimeout(pointIdle);pointWorker?.terminate();pointWorker=encoded=preparing=null;
     }
     function pointUI(){
       const p=pointJob;updateButtons();
@@ -1368,7 +1396,7 @@ function refine(mask,rgba,w,h){
       if(locked()||!state())return;
       stopCompare();zone=panning=false;
       if(pointJob){pointJob=null;pointUI();status('已退出点选。');return;}
-      releaseCut();pointJob={base:state().base};resetPoints();
+      releaseCut();pointJob={base:state().base};resetPoints();preparePoint(pointJob.base);
     };
     q('[data-target-clear]').onclick=resetPoints;
     q('[data-target-plus]').onclick=()=>{pointJob.plus=true;pointUI();};
@@ -1400,9 +1428,10 @@ function refine(mask,rgba,w,h){
       }
       cancel.onclick=stopPoint=()=>finish('已取消，未修改图片。',true);
       try{
-        pointWorker??=new Worker(new URL('point-worker.js?v=17',document.baseURI));
+        startPointWorker();clearTimeout(pointIdle);
         pointWorker.onerror=()=>finish('模型启动失败，请重试或使用一键抠图。',true);
         pointWorker.onmessage=({data})=>{
+          if(data.prepared){encoded=base;preparing=null;return;}
           if(data.progress){progress.value=data.progress;q('[data-erase-message]').textContent=data.progress<88?'分析商品轮廓…':'生成选区…';return;}
           if(data.error){finish('点选模型不可用，请检查网络或使用一键抠图。',true);return;}
           encoded=base;
@@ -1411,10 +1440,7 @@ function refine(mask,rgba,w,h){
           finish(data.uncertain?'部分点不匹配，请换选区或重新选点。':'亮区为保留范围，可补选、排除或应用。');
         };
         let rgba;
-        if(encoded!==base){
-          const x=canvas(w,h).getContext('2d');x.fillStyle='white';x.fillRect(0,0,w,h);x.drawImage(base,0,0,w,h);
-          rgba=x.getImageData(0,0,w,h).data;
-        }
+        if(encoded!==base&&preparing!==base)rgba=pointPixels(base,w,h);
         pointWorker.postMessage({points,w,h,rgba},rgba?[rgba.buffer]:[]);
       }catch{finish('无法启动点选，原图已保留。',true);}
     }

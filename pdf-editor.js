@@ -9,8 +9,8 @@
   }
   let pdfJsPromise, pdfLibPromise;
   function pdfJs() {
-    if (!pdfJsPromise) pdfJsPromise = import('./pdf-compat.mjs').then(()=>import('./vendor/pdfjs/pdf.min.mjs')).then(lib => {
-      lib.GlobalWorkerOptions.workerSrc = new URL('pdf-editor-worker.mjs?v=1', document.baseURI).href;
+    if (!pdfJsPromise) pdfJsPromise = import('./pdf-compat.mjs?v=18').then(()=>import('./vendor/pdfjs/pdf.min.mjs')).then(lib => {
+      lib.GlobalWorkerOptions.workerSrc = new URL('pdf-editor-worker.mjs?v=18', document.baseURI).href;
       return lib;
     }).catch(e => {pdfJsPromise=null; throw e;});
     return pdfJsPromise;
@@ -105,6 +105,24 @@
     });
     return boxes;
   }
+  const crcTable=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+  function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
+  async function zip(files){
+    const parts=[],central=[];let offset=0,centralSize=0;
+    const enc=new TextEncoder();
+    for(const f of files){
+      const name=enc.encode(f.name),data=new Uint8Array(await f.blob.arrayBuffer()),crc=crc32(data);
+      const h=new Uint8Array(30+name.length),v=new DataView(h.buffer);
+      v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);
+      v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);h.set(name,30);
+      const ch=new Uint8Array(46+name.length),cv=new DataView(ch.buffer);
+      cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x800,true);
+      cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);ch.set(name,46);
+      parts.push(h,data);central.push(ch);offset+=h.length+data.length;centralSize+=ch.length;
+    }
+    const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);
+    return new Blob([...parts,...central,end],{type:'application/zip'});
+  }
   function mount(host) {
     host.innerHTML=`<section class="pe-tool">
       <dialog class="pe-import-dialog" aria-labelledby="pe-import-title"><div class="pe-import-heading"><span class="pe-spinner"></span><div><h2 id="pe-import-title">正在导入 PDF</h2><p class="pe-import-detail" aria-live="polite">准备读取文件…</p></div></div><div class="pe-import-percent">0%</div><progress class="pe-import-progress" max="100" value="0"></progress><p>文件在当前浏览器内处理，请保持页面打开。</p><button class="pe-stop-import" type="button" hidden>停止后续识别</button></dialog>
@@ -138,6 +156,7 @@
       <div class="pe-stage"><div class="pe-sheet" hidden><canvas class="pe-base"></canvas><canvas class="pe-overlay"></canvas>
         <div class="pe-inline-style" hidden><label>字号（pt）<input class="pe-inline-size" type="number" min="1" max="300" step="0.1"></label><label><input class="pe-inline-bold" type="checkbox"> 加粗</label><button type="button" class="pe-inline-done">完成</button></div></div><p class="pe-placeholder">导入 PDF 后显示页面预览</p></div></div>
       <div class="pe-panel pe-export"><div><h2>导出 PDF</h2><p>原文件保持不变。导出包含当前页面顺序和标注。</p></div><div class="pe-actions"><button data-pe="export-page">导出当前页</button><button class="pe-primary" data-pe="export">导出全部页面</button></div></div>
+      <div class="pe-panel pe-export"><div><h2>PDF 转 Word</h2><p>按当前页序导出可编辑文字，扫描页使用 OCR。图片、印章与复杂表格版式不保留。请校对识别结果。</p></div><div class="pe-actions"><button data-pe="word" class="pe-primary">导出 Word（.docx）</button></div></div>
       <p class="pe-status" role="status" aria-live="polite"></p>
     </section>`;
     const q=s=>host.querySelector(s), status=t=>{
@@ -303,7 +322,7 @@
       const page=(await doc.copyPages(src.doc,[p.index]))[0];doc.addPage(page);
       window.PdfDirect.apply(lib,doc,page,p.edits.filter(e=>e.direct));
       page.setRotation(lib.degrees(angle(page.getRotation().angle+p.rotation)));
-      const bytes=await doc.save(),renderer=await pdfJs(),js=await renderer.getDocument({data:bytes}).promise;
+      const bytes=await doc.save(),renderer=await pdfJs(),js=await renderer.getDocument({data:bytes,cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@'+renderer.version+'/cmaps/',cMapPacked:true,useWorkerFetch:true}).promise;
       try{const pg=await js.getPage(1),vp=pg.getViewport({scale}),canvas=document.createElement('canvas');
         canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
         await pg.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;return canvas;
@@ -425,7 +444,7 @@
             status('正在读取 '+file.name+'…');
             const bytes=new Uint8Array(await readFileWithProgress(file,f=>importProgress(35*(fileIndex+f*.85)/files.length,'读取 '+file.name+' · '+(fileIndex+1)+' / '+files.length)));
             importProgress(35*(fileIndex+.9)/files.length,'解析 '+file.name+'…');
-            const doc=await writer.PDFDocument.load(bytes),js=await lib.getDocument({data:bytes.slice()}).promise;
+            const doc=await writer.PDFDocument.load(bytes),js=await lib.getDocument({data:bytes.slice(),cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@'+lib.version+'/cmaps/',cMapPacked:true,useWorkerFetch:true}).promise;
             if(state.pages.length+js.numPages>500)throw Error('当前工作区最多 500 页');
             const source=state.sources.length;state.sources.push({doc,js,name:file.name});
             if(!added)snapshot();
@@ -476,7 +495,7 @@
     }
     async function searchableLines(p,raw,omitNative){
       const edits=p.edits||[],eligible=edits.filter(e=>e.type==='text'&&e.rotation===p.rotation);
-      const original=p.ocr||textBoxes(await (await pageInfo(p)).getTextContent(),raw);
+      const original=p.ocr?.length?p.ocr:textBoxes(await (await pageInfo(p)).getTextContent(),raw);
       const overlaps=(a,b)=>{const w=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)),h=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));return w*h>Math.max(.000001,a.w*a.h*.25);};
       const lines=original.flatMap(line=>{
         const edit=eligible.find(e=>e.id===line.id);if(edit)return [{...line,text:edit.text,source:edit.source}];
@@ -485,6 +504,72 @@
       });
       for(const edit of eligible)if(!lines.some(l=>l.id===edit.id))lines.push({id:edit.id,text:edit.text,source:edit.source});
       return lines.filter(l=>l.text&&!(omitNative&&eligible.some(e=>e.id===l.id)));
+    }
+    // Use native Word runs so the downloaded text remains editable without a conversion service.
+    const xmlText=value=>String(value).replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    function wordParagraphs(items,raw){
+      const rows=[];
+      for(const item of items.sort((a,b)=>a.source.y-b.source.y)){
+        const r=item.source,cy=r.y+r.h/2;
+        let row=rows.at(-1);
+        if(!row||Math.abs(row.cy-cy)>.48*Math.max(r.h,row.h)){
+          row={cy,h:r.h,items:[]};rows.push(row);
+        }
+        row.items.push(item);
+      }
+      return rows.map(row=>{
+        let prev;
+        const runs=row.items.sort((a,b)=>a.source.x-b.source.x).map(l=>{
+          const r=l.source,pt=clamp(l.size||r.h*raw.height*.82,6,72);
+          const gap=prev?(r.x-prev.x-prev.w)*raw.width:0;prev=r;
+          const sep=gap>pt*1.6?'<w:tab/>':gap>pt*.1?'<w:t xml:space="preserve"> </w:t>':'';
+          const color=/^#[0-9a-f]{6}$/i.test(l.color)?'<w:color w:val="'+l.color.slice(1)+'"/>':'';
+          const value=xmlText(l.text).split(/\r?\n/).map(v=>'<w:t xml:space="preserve">'+v+'</w:t>').join('<w:br/>');
+          return '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Microsoft YaHei"/>'+(l.bold?'<w:b/>':'')+color+'<w:sz w:val="'+Math.round(pt*2)+'"/></w:rPr>'+sep+value+'</w:r>';
+        });
+        return '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr>'+runs.join('')+'</w:p>';
+      }).join('');
+    }
+    async function exportWord(){
+      if(!state.pages.length||state.busy)return;
+      state.busy=true;let session;
+      const pages=state.pages.slice(),parts=[],empty=[];
+      try{
+        for(const [i,p] of pages.entries()){
+          status('正在转换 Word · 第 '+(i+1)+' / '+pages.length+' 页');
+          const page=await pageInfo(p),raw=viewport(page,p,1);
+          let lines=await searchableLines(p,raw,false);
+          if(!lines.length&&!p.edits?.length&&!p.ocr?.length){
+            status('正在识别第 '+(i+1)+' 页，请稍等…');
+            session??=await window.PdfSmart.createRecognizer(q('.pe-language').value,()=>{});
+            const {canvas}=await visualPage(p);
+            try{lines=await session.recognize(canvas);}finally{canvas.width=canvas.height=1;}
+          }
+          const covers=p.marks.filter(m=>m.type==='cover');
+          lines=lines.filter(({source:r})=>!covers.some(m=>r.x<m.x+m.w&&r.x+r.w>m.x&&r.y<m.y+m.h&&r.y+r.h>m.y));
+          for(const l of lines){
+            const e=p.edits?.findLast(e=>e.type==='text'&&e.id===l.id&&e.rotation===p.rotation);
+            if(e)Object.assign(l,{size:e.size,bold:e.bold,color:e.color});
+          }
+          for(const [j,m] of p.marks.entries())if(m.type==='text'&&!p.marks.slice(j+1).some(c=>c.type==='cover'&&m.x>=c.x&&m.x<=c.x+c.w&&m.y>=c.y&&m.y<=c.y+c.h)){
+            lines.push({...m,source:{x:m.x,y:m.y,w:0,h:m.size/raw.height}});
+          }
+          if(!lines.length)empty.push(i+1);
+          parts.push(wordParagraphs(lines,raw)||'<w:p/>');
+        }
+        if(empty.length===pages.length)throw Error('没有可转换的文字，请检查 OCR 语言或扫描清晰度。');
+        const head='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+        const files={
+          '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+          '_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+          'word/document.xml':'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+parts.join('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:bottom="720" w:left="720" w:right="720" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>'
+        };
+        const data=await zip(Object.entries(files).map(([name,xml])=>({name,blob:new Blob([head,xml])})));
+        const url=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+        const a=document.createElement('a');a.href=url;a.download='可编辑文档.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        status('Word 已生成，请校对文字和分页。'+(empty.length?'第 '+empty.join('、')+' 页没有提取到文字。':''));
+      }catch(e){status('Word 转换失败：'+e.message);}
+      finally{state.busy=false;await session?.close();}
     }
     async function exportPdf(one){
       if(!state.pages.length||state.busy)return;state.busy=true;status('正在生成 PDF…');
@@ -580,6 +665,7 @@
       if(b.dataset.index!==undefined){state.selected=+b.dataset.index;refresh();return;}
       if(b.dataset.mode){mode(b.dataset.mode);return;}
       const a=b.dataset.pe,p=current(),i=state.selected;if(!a)return;
+      if(a==='word'){exportWord();return;}
       if(a==='ocr'){runOcr();return;}
       if(a==='apply-edit'||a==='delete-content'){applyContent(a==='delete-content');return;}
       if(a==='cancel-edit'){clearSelection();overlay();return;}

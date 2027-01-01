@@ -3,25 +3,50 @@
 const root='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
 const repo='https://huggingface.co/Xenova/slimsam-77-uniform/resolve/main/onnx/';
 let encoder,decoder,features;
+// Fetch the losslessly compressed site copies in parallel. Only verified bytes enter the cache.
+async function asset(key,count,url,hash){
+  let cache;
+  try{cache=await caches.open('yzg-slimsam-18');}catch{}
+  async function checked(bytes){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    if(Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')!==hash)throw Error('Invalid model version');
+    return bytes;
+  }
+  try{
+    const cached=await cache?.match(url);
+    if(cached)return await checked(await cached.arrayBuffer());
+  }catch{}
+  async function get(path){
+    const r=await fetch(path,{cache:'force-cache'});
+    if(!r.ok)throw Error('Asset unavailable');
+    return r.arrayBuffer();
+  }
+  let bytes;
+  try{
+    if(!self.DecompressionStream)throw Error('No gzip support');
+    const chunks=await Promise.all(Array.from({length:count},(_,i)=>get('vendor/point18/'+key+'.gz.0'+i)));
+    const stream=new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
+    bytes=await checked(await new Response(stream).arrayBuffer());
+  }catch{bytes=await checked(await get(url));}
+  if(cache)cache.put(url,new Response(bytes)).catch(()=>{});
+  return bytes;
+}
 async function model(name,hash){
-  const res=await fetch(repo+name+'.onnx',{cache:'force-cache'});
-  if(!res.ok)throw Error('model');
-  const data=await res.arrayBuffer();
-  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
-  if(Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')!==hash)throw Error('version');
-  return new Uint8Array(data);
+  return new Uint8Array(await asset(name.replace('_quantized',''),name==='vision_encoder_quantized'?4:2,repo+name+'.onnx',hash));
 }
 async function init(){
-  const files=Promise.all([model('vision_encoder_quantized','cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971'),
+  const files=[model('vision_encoder_quantized','cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971'),
     model('prompt_encoder_mask_decoder_quantized','cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2'),
-    fetch(root+'ort-wasm-simd-threaded.wasm',{cache:'force-cache'}).then(r=>r.arrayBuffer())]);
+    asset('ort',2,root+'ort-wasm-simd-threaded.wasm','71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4')];
+  files.forEach(f=>f.catch(()=>{}));
   importScripts(root+'ort.wasm.min.js');
-  const [a,b,wasmBinary]=await files;
+  const wasmBinary=await files[2];
   Object.assign(ort.env.wasm,{numThreads:1,wasmPaths:root,wasmBinary});
   postMessage({progress:35});
   const opts={executionProviders:['wasm'],enableCpuMemArena:false};
-  encoder=await ort.InferenceSession.create(a,opts);
-  decoder=await ort.InferenceSession.create(b,opts);
+  const ready=ort.InferenceSession.create(await files[0],opts);
+  encoder=await ready;
+  decoder=await ort.InferenceSession.create(await files[1],opts);
 }
 async function encode(rgba,w,h){
   if(features)Object.values(features).forEach(t=>t.dispose());
@@ -52,10 +77,14 @@ function clean(mask,w,h,clicks){
     if(!keep&&(fg||(!border&&size<100)))for(let j=0;j<size;j++)mask[queue[j]]=fg?0:255;
   }
 }
-self.onmessage=async({data:{rgba,w,h,points}})=>{
+let queue=Promise.resolve();
+self.onmessage=({data})=>{queue=queue.then(()=>run(data));};
+async function run({rgba,w,h,points,warm}){
   try{
-    if(!encoder)await init();
+    if(!encoder||!decoder)await init();
+    if(warm)return;
     if(rgba)await encode(rgba,w,h);
+    if(!points)return postMessage({prepared:true});
     postMessage({progress:88});
     const n=points.length;
     const out=await decoder.run({...features,
