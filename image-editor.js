@@ -272,8 +272,8 @@
           <label class="photo-check"><input type="checkbox" data-white> 换成纯白背景</label>
           <label class="photo-check"><input type="checkbox" data-fine checked> 精修轮廓（600 万像素以内）</label><button class="photo-primary" data-cut>一键抠图</button>
           <div data-cut-tools hidden>
-            <button data-occ aria-pressed="false">AI 遮挡补全</button>
-            <div data-occ-panel hidden><small>透明底抠图后，拖框选缺口。生成内容为推测，请核对商品细节。首次加载约 208 MB。</small>
+            <button data-occ aria-pressed="false">遮挡补全</button>
+            <div data-occ-panel hidden><small>透明底抠图后，拖框选缺口。生成内容为推测，请核对商品细节。规则缺口优先延伸可见纹理，其他情况使用 AI，首次加载约 208 MB。</small>
             <button data-occ-run>生成补全</button><button data-occ-cancel>退出补全</button></div>
             <strong>更换背景</strong>
             <div class="photo-buttons"><button data-bg="">透明</button><button data-bg="#ffffff">白底</button><button data-bg="#171923">深色</button><label>自选 <input type="color" aria-label="自选背景色" data-tint value="#ffe3ee"></label></div>
@@ -1188,6 +1188,51 @@
         for(let x=left;x<=right;x++){const i=y*W+x;if(alpha[4*i+3]<128){mask[i]=1;count++;}}
       }
       if(!count){status('选区没有透明缺口，请先使用透明底并框选缺口。');return;}
+      // Extend a narrow, vertically aligned visible surface using its own pixels.
+      // Reject ambiguous silhouettes and leave those to the model.
+      function textureExtension(){
+        const rows=[];
+        for(let y=t;y<d;y++){
+          let a=r,z=-1;
+          for(let x=l;x<r;x++)if(alpha[4*(y*W+x)+3]>=220){a=Math.min(a,x);z=x;}
+          if(z>=a)rows.push([y,a,z]);
+        }
+        if(rows.length<8)return null;
+        let best=null;
+        for(let j=1;j<rows.length;j++){
+          const a=rows[j-1],z=rows[j],gap=z[0]-a[0]-1;
+          if(gap<4)continue;
+          const wa=a[2]-a[1]+1,wz=z[2]-z[1]+1;
+          const overlap=Math.min(a[2],z[2])-Math.max(a[1],z[1])+1;
+          if(overlap<Math.min(wa,wz)*.55||gap>Math.min(wa,wz)*3||Math.max(wa,wz)>Math.min(wa,wz)*2.2)continue;
+          if(!best||gap>best.gap)best={a,z,gap,wa,wz};
+        }
+        if(!best)return null;
+        const {a,z,gap,wa,wz}=best,patch=canvas(W,H),pc=patch.getContext('2d'),out=pc.createImageData(W,H);
+        for(let y=a[0]+1;y<z[0];y++){
+          const f=(y-a[0])/(gap+1),left=a[1]*(1-f)+z[1]*f,right=a[2]*(1-f)+z[2]*f;
+          // Reflect a short strip of the lower surface to retain its texture.
+          const step=Math.abs(((y-a[0])%16)-8);
+          const sy=Math.min(H-1,z[0]+step);
+          for(let x=Math.ceil(left);x<=Math.floor(right);x++){
+            if(x<l||x>=r||alpha[4*(y*W+x)+3]>=128)continue;
+            const u=(x-left)/Math.max(1,right-left),sx=Math.min(r-1,Math.max(l,Math.round(z[1]+u*(wz-1))));
+            let j=4*(sy*W+sx);
+            if(alpha[j+3]<220)j=4*(z[0]*W+sx);
+            if(alpha[j+3]<220)continue;
+            const k=4*(y*W+x);
+            for(let c=0;c<3;c++)out.data[k+c]=alpha[j+c];
+            out.data[k+3]=alpha[j+3];
+          }
+        }
+        pc.putImageData(out,0,0);return patch;
+      }
+      const extended=textureExtension();
+      if(extended){
+        const out=canvas(w,h),ox=out.getContext('2d');ox.drawImage(info.fg,0,0);ox.drawImage(extended,0,0,w,h);
+        save();mattes.set(out,{source:info.source,fg:out,bg:''});state().base=out;
+        resetOcc();q('[data-format]').value='png';commit('已沿可见纹理延伸缺口，请检查边缘，可撤销。');return;
+      }
       const bar=q('[data-erase-progress]'),cancel=q('[data-erase-cancel]'),old=cancel.onclick;
       setBusy(true);bar.hidden=false;bar.querySelector('progress').value=1;
       q('[data-erase-message]').textContent='加载 AI 补全模型…';
