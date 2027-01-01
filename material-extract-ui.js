@@ -8,14 +8,26 @@
     host.className='route-page material-page';
     host.innerHTML=`<header class="material-head"><small>图片与设计</small><h1>素材提取</h1><p>识别分享链接，预览和处理有权使用的图片、视频。</p></header>
     <section class="material-card"><h2>第三方快捷工具</h2>
-      <p>点击入口在新窗口打开第三方工具，仅处理有权使用的素材。</p>
-      <div class="material-actions"><a href="https://downloadvideo.cc/" target="_blank" rel="noopener noreferrer">Download Video · 视频下载 ↗</a></div>
-      <small>支持平台及操作方式以第三方网站为准。</small>
-    </section>
-    <section class="material-card"><h2>国内平台与 X</h2>
-      <p>以下入口由第三方提供，点击后在新窗口使用。站点声明支持的平台和实际可用性以其页面为准。</p>
-      <div class="material-actions"><a href="https://dyxhsdownloader.com/" target="_blank" rel="noopener noreferrer">抖音 / 小红书 / X 工具</a></div>
-      <small>该站禁止网页嵌入，无法在本站内显示。</small>
+      <p>点击卡片在新窗口打开。链接下载与画面消除的用途不同，请仅处理有权使用的素材。</p>
+      <style>
+      .material-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin:14px 0}
+      .material-tool-grid .material-tool{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #eadce5;border-radius:14px;text-decoration:none;color:inherit;background:#fffafb;transition:box-shadow .15s,transform .15s}
+      .material-tool-grid .material-tool:hover,.material-tool-grid .material-tool:focus-visible{box-shadow:0 4px 16px #a33b6626;transform:translateY(-2px);outline:2px solid #b85080}
+      .material-tool-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--tool-bg);color:var(--tool-fg)}
+      .material-tool-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .material-tool-copy{display:grid;gap:3px;min-width:0}.material-tool-copy strong{font-size:15px}.material-tool-copy small{font-size:12px;opacity:.8}.material-tool-arrow{margin-left:auto;opacity:.65}
+      @media(prefers-reduced-motion:reduce){.material-tool-grid .material-tool{transition:none}}
+      </style>
+      <div class="material-tool-grid">
+      ${[
+        ['求原图','多平台图片与视频','https://ynvan.com/','#e3f3ff','#2477b5','<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 4-5 5 7"/>'],
+        ['水印君','抖音 / 小红书等链接','https://www.mytoolset.cc/','#fce5f0','#b53570','<path d="M12 3c-2 4-7 8-7 12a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/><path d="M8 15a4 4 0 0 0 4 4"/>'],
+        ['Download Video','多平台视频下载','https://downloadvideo.cc/','#e9e5ff','#6854bc','<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>'],
+        ['SnapTik','TikTok 视频下载','https://snaptik.app/en3','#dff8f3','#087e72','<path d="M14 3v12a4 4 0 1 1-4-4m4-8c0 4 3 6 6 6"/>'],
+        ['HitPaw','视频画面水印消除','https://online.hitpaw.com/watermark-remover-online.html','#ffecd9','#b35c19','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/>'],
+        ['Cleanup','图片局部消除','https://cleanup.photo/magic-eraser/','#f3e4ff','#8550ae','<path d="m4 14 9-10 8 7-8 9H9Z M8 10l8 7M13 20h8"/>']
+      ].map(([name,desc,url,bg,fg,icon])=>`<a class="material-tool" href="${url}" target="_blank" rel="noopener noreferrer"><span class="material-tool-icon" style="--tool-bg:${bg};--tool-fg:${fg}" aria-hidden="true"><svg viewBox="0 0 24 24">${icon}</svg></span><span class="material-tool-copy"><strong>${name}</strong><small>${desc}</small></span><span class="material-tool-arrow" aria-hidden="true">↗</span></a>`).join('')}
+      </div><small>支持范围、收费及下载限制以第三方页面为准。</small>
     </section>
     <section class="material-card"><h2>上传本地素材</h2>
       <label class="material-upload">选择图片或视频<input type="file" data-file accept="image/*,video/*"></label>
