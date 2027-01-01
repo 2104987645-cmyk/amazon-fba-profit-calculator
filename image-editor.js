@@ -164,6 +164,50 @@
     }
     return found.slice(0,24);
   }
+  // Group nearby strokes into compact symbol candidates. Text is resolved by OCR below.
+  function scanCompactIcons(src){
+    const k=Math.min(1,1200/Math.max(src.width,src.height)),w=Math.max(1,Math.round(src.width*k)),h=Math.max(1,Math.round(src.height*k));
+    const ctx=canvas(w,h).getContext('2d');ctx.drawImage(src,0,0,w,h);
+    const p=ctx.getImageData(0,0,w,h).data,m=new Uint8Array(w*h),q=new Int32Array(w*h),parts=[];
+    const edges=[[],[],[]];
+    for(let y=0;y<h;y+=Math.max(1,Math.floor(h/100)))for(const x of [0,w-1])
+      for(let c=0;c<3;c++)edges[c].push(p[(y*w+x)*4+c]);
+    const bg=edges.map(a=>a.sort((a,b)=>a-b)[a.length>>1]);
+    for(let j=0;j<m.length;j++){
+      const a=j*4;
+      m[j]=p[a+3]>60&&Math.max(Math.abs(p[a]-bg[0]),Math.abs(p[a+1]-bg[1]),Math.abs(p[a+2]-bg[2]))>65?1:0;
+    }
+    for(let j=0;j<m.length;j++)if(m[j]){
+      let n=1,x=w,y=h,r=0,b=0;q[0]=j;m[j]=0;
+      for(let z=0;z<n;z++){
+        const t=q[z],u=t%w,v=(t/w)|0;x=Math.min(x,u);r=Math.max(r,u+1);y=Math.min(y,v);b=Math.max(b,v+1);
+        for(let yy=Math.max(0,v-1);yy<=Math.min(h-1,v+1);yy++)
+          for(let a=yy*w+Math.max(0,u-1);a<=yy*w+Math.min(w-1,u+1);a++)if(m[a]){m[a]=0;q[n++]=a;}
+      }
+      if(n>=3&&r-x<=110&&b-y<=110)parts.push({x,y,r,b,n});
+      if(parts.length>2500)return [];
+    }
+    const parent=parts.map((_,i)=>i);
+    function root(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;}
+    for(let a=0;a<parts.length;a++)for(let b=a+1;b<parts.length;b++){
+      const u=parts[a],v=parts[b],dx=Math.max(0,u.x-v.r,v.x-u.r),dy=Math.max(0,u.y-v.b,v.y-u.b);
+      const gap=Math.min(11,Math.max(5,Math.min(u.r-u.x+u.b-u.y,v.r-v.x+v.b-v.y)*.35));
+      if(Math.hypot(dx,dy)<=gap)parent[root(a)]=root(b);
+    }
+    const groups=new Map();
+    parts.forEach((u,i)=>{const id=root(i),g=groups.get(id);
+      if(!g)groups.set(id,{...u,count:1});
+      else{g.x=Math.min(g.x,u.x);g.y=Math.min(g.y,u.y);g.r=Math.max(g.r,u.r);g.b=Math.max(g.b,u.b);g.n+=u.n;g.count++;}
+    });
+    const out=[];
+    for(const g of groups.values()){
+      const a=g.r-g.x,b=g.b-g.y;
+      if(Math.min(a,b)<10||Math.max(a,b)>100||a/b<.5||a/b>1.9||g.n/(a*b)<.10||(g.count<2&&(Math.min(a,b)<20||g.n/(a*b)>.55)))continue;
+      const x=Math.max(0,Math.floor(g.x/k)-2),y=Math.max(0,Math.floor(g.y/k)-2);
+      out.push({x,y,w:Math.min(src.width,Math.ceil(g.r/k)+2)-x,h:Math.min(src.height,Math.ceil(g.b/k)+2)-y,type:'图标'});
+    }
+    return out.slice(0,40);
+  }
   function overlapsRegion(a,b){
     const area=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
     return area/Math.max(1,Math.min(a.w*a.h,b.w*b.h))>.35;
@@ -676,7 +720,8 @@
     let pick=null,manual=false,ocr,ocrReady,ocrQueue=Promise.resolve(),ocrTimer;
     function analyze(base){
       if(analyses.has(base))return analyses.get(base);
-      const icons=scanSignalIcons(base);
+      const signals=scanSignalIcons(base);
+      const icons=[...signals,...scanCompactIcons(base).filter(b=>!signals.some(s=>overlapsRegion(s,b)))];
       const badges=scanBadges(base).filter(b=>!icons.some(i=>overlapsRegion(i,b)));
       const info={boxes:[...icons,...badges,...scanBlocks(base).filter(b=>!icons.some(i=>overlapsRegion(i,b))).filter(b=>!badges.some(t=>inside({x:b.x+b.w/2,y:b.y+b.h/2},t)&&b.w*b.h<t.w*t.h*1.5))],note:'已定位 '+badges.length+' 个彩色标签、'+icons.length+' 个图标，正在识别中英文…'};
       analyses.set(base,info);
@@ -764,6 +809,28 @@
             if(state()?.base===base&&pick&&!pick.label){
               const match=lines.find(l=>inside({x:pick.x+pick.w/2,y:pick.y+pick.h/2},l)&&pick.h<l.h*1.5);
               if(match)pick.label=match.label;
+            }
+            for(let i=lines.length-1;i>=0;i--){
+              if(signals.some(icon=>overlapsRegion(icon,lines[i])))lines.splice(i,1);
+            }
+            for(const icon of icons.slice()){
+              if(signals.includes(icon))continue;
+              let textHit=false;
+              for(let j=lines.length-1;j>=0;j--){
+                const l=lines[j];if(!overlapsRegion(icon,l))continue;
+                const right=icon.x+icon.w,lr=l.x+l.w;
+                // OCR may join a leading icon to the adjacent caption.
+                if(lr>right+icon.w*.4&&l.x<right&&l.x>=icon.x-icon.w*.5){
+                  const words=l.label.split(/\s+/);
+                  if(words.length>1)l.label=words.slice(1).join(' ');
+                  l.x=right+1;l.w=lr-l.x;
+                }else if(l.label.length>=3&&l.w>l.h*1.45){textHit=true;}
+                else lines.splice(j,1);
+              }
+              if(textHit){
+                icons.splice(icons.indexOf(icon),1);
+                const at=info.boxes.indexOf(icon);if(at>=0)info.boxes.splice(at,1);
+              }
             }
             for(let i=lines.length-1;i>=0;i--)if(icons.some(icon=>overlapsRegion(icon,lines[i])))lines.splice(i,1);
             const keep=info.boxes.filter(b=>b.type==='图标'||b.type==='标签'?true:b===pick||!lines.some(l=>inside({x:b.x+b.w/2,y:b.y+b.h/2},l)&&b.h<l.h*1.5));
