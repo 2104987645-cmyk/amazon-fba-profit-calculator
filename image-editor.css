@@ -211,3 +211,14 @@ html:has(.photo-editor.photo-focus),body:has(.photo-editor.photo-focus){overflow
 .photo-editor [data-block-list]{min-width:0;text-overflow:ellipsis}
 .photo-editor [data-panel=blocks] input{min-width:0}
 .photo-editor [data-panel=blocks] [data-block-scale]{width:100%}
+.photo-editor [data-context]{display:flex;gap:4px;flex:none;margin-left:auto}
+.photo-editor [data-context] button{padding:5px 9px}
+.photo-editor [data-context] [data-quick-edit]{color:#922051;background:#fff1f7}
+.photo-editor [data-context] [data-quick-delete]{color:#ad304a}
+.photo-editor .block-open[aria-pressed=true]{background:#982755;color:white}
+.photo-editor [data-panel=blocks] .photo-buttons:has([data-inline]){position:sticky;top:0;background:white;padding:4px 0;z-index:1}
+@media(max-width:1050px){
+.photo-editor .photo-stage-head:has([data-context]:not([hidden])) [data-dim]{display:none}
+.photo-editor [data-context]{margin:0;gap:2px}
+.photo-editor [data-context] button{padding:4px;font-size:12px}
+}

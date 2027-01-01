@@ -114,12 +114,95 @@
       ...rows.filter(l=>l.count>=2&&l.r-l.x>l.b-l.y).slice(0,40).map(o=>box(o,'文字'))];
   }
   // Reconstruct a smooth background from opposite edges. Preserve original glyphs as pixels.
+  // Estimate foreground ink against the local background, then bridge only covered strokes.
+  function recoverInk(box,p,bg,src){
+    const {w,h}=box,n=w*h;
+    if(n>800000||h<5||w<6)return;
+    const dist=(a,i,b,j)=>Math.max(Math.abs(a[i]-b[j]),Math.abs(a[i+1]-b[j+1]),Math.abs(a[i+2]-b[j+2]));
+    const bins=new Map();
+    for(let i=0;i<4*n;i+=4){
+      const d=dist(p,i,bg,i);if(d<28||p[i+3]<160)continue;
+      const key=(p[i]>>4)*256+(p[i+1]>>4)*16+(p[i+2]>>4);
+      const bin=bins.get(key)||[0,0,0,0];
+      bin[0]+=d*d;for(let c=0;c<3;c++)bin[c+1]+=p[i+c]*d*d;
+      bins.set(key,bin);
+    }
+    const best=[...bins.values()].sort((a,b)=>b[0]-a[0])[0];if(!best)return;
+    const rgb=best.slice(1).map(v=>Math.round(v/best[0])),mask=new Uint8Array(n);
+    let count=0;
+    for(let j=0;j<n;j++){
+      const i=j*4,d=dist(bg,i,rgb,0);
+      if(d>18&&dist(p,i,rgb,0)<Math.max(14,d*.55)){mask[j]=1;count++;}
+    }
+    if(count<5||count>n*.72)return;
+    const stride=w+2,holes=new Uint8Array(stride*(h+2));
+    for(let j=0;j<n;j++)if(mask[j]){
+      const k=(1+Math.floor(j/w))*stride+1+j%w;
+      for(let v=-stride;v<=stride;v+=stride)for(let u=-1;u<=1;u++){
+        const t=k+v+u;if(t>=stride&&t<stride*(h+1)&&t%stride>0&&t%stride<=w)holes[t]=1;
+      }
+    }
+    for(let j=0;j<n;j++){
+      const i=j*4,k=(1+Math.floor(j/w))*stride+1+j%w;
+      if(!holes[k]){bg.set(p.subarray(i,i+4),i);p[i+3]=0;continue;}
+      let score=Infinity;
+      for(const step of [1,stride,stride-1,stride+1]){
+        let a=1,b=1;
+        while(a<64&&holes[k-step*a])a++;
+        while(b<64&&holes[k+step*b])b++;
+        const l=(k-step*a)*4,r=(k+step*b)*4;
+        if(a===64||b===64||!src[l+3]||!src[r+3])continue;
+        const loss=dist(src,l,src,r)+2*(a+b);
+        if(loss>=score)continue;
+        score=loss;
+        for(let c=0;c<4;c++)bg[i+c]=(src[l+c]*b+src[r+c]*a)/(a+b);
+      }
+      let dot=0,len=0;
+      for(let c=0;c<3;c++){const v=rgb[c]-bg[i+c];dot+=v*(p[i+c]-bg[i+c]);len+=v*v;}
+      const alpha=clamp(dot/Math.max(1,len),0,1);
+      p[i+3]=alpha<.055?0:255*alpha;
+      for(let c=0;c<3;c++)p[i+c]=rgb[c];
+    }
+    return '#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+  }
+  function matchInk(l,piece,label,color){
+    if(color)l.color=color;
+    if(label?.length>160)return;
+    const w=160,h=48,ctx=canvas(w,h).getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(piece,0,0,w,h);
+    const target=ctx.getImageData(0,0,w,h).data;
+    if(!label){
+      if(color){
+        let area=0;
+        for(let i=3;i<target.length;i+=4)area+=target[i]/255;
+        l.bold=area/(w*h)>.285;
+        l.size=Math.max(1,Math.round((piece.height-4)*1.34));
+      }
+      return;
+    }
+    let best=Infinity;
+    for(const family of ['sans-serif','serif','monospace'])for(const bold of [false,true]){
+      ctx.font=(bold?'bold ':'')+'100px '+family;
+      const m=ctx.measureText(label),height=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+      if(!height||!m.width)continue;
+      const size=Math.max(1,Math.round((piece.height-4)*100/height));
+      const ratio=m.width*size/100/piece.width;
+      ctx.clearRect(0,0,w,h);ctx.save();ctx.scale(w/m.width,h/height);
+      ctx.fillText(label,0,m.actualBoundingBoxAscent);ctx.restore();
+      const data=ctx.getImageData(0,0,w,h).data;
+      let err=0;
+      for(let i=3;i<data.length;i+=4)err+=Math.abs(data[i]-target[i]);
+      const score=err/(255*w*h)+.55*Math.abs(Math.log(ratio));
+      if(score<best){best=score;Object.assign(l,{font:family,bold,size});}
+    }
+  }
   function liftRegion(base,box,opaque){
     const {x,y,w,h}=box;
     const copy=canvas(base.width,base.height),ctx=copy.getContext('2d');ctx.drawImage(base,0,0);
     const piece=canvas(w,h),pc=piece.getContext('2d'),pixels=ctx.getImageData(x,y,w,h),p=pixels.data,fill=pc.createImageData(w,h);
     const pad=canvas(w+2,h+2).getContext('2d');pad.drawImage(base,1-x,1-y);
     const src=pad.getImageData(0,0,w+2,h+2).data;
+    const ink=!opaque&&(box.type==='文字'||box.label)&&box.type!=='商品';
     const exterior=!opaque&&box.type==='商品'?new Uint8Array(w*h):null;
     for(let v=0;v<h;v++)for(let u=0;u<w;u++){
       const i=(v*w+u)*4,a=(v+1)*(w+2)*4,b=(u+1)*4;
@@ -130,7 +213,7 @@
         const bg=fill.data[i+c]=(src[a+c]*weights[0]+src[a+4*(w+1)+c]*weights[1]+src[b+c]*weights[2]+src[b+4*(w+2)*(h+1)+c]*weights[3])/sum;
         delta=Math.max(delta,Math.abs(p[i+c]-bg));
       }
-      if(!opaque&&delta<24){
+      if(!opaque&&!ink&&delta<24){
         if(exterior)exterior[i/4]=1;
         else p[i+3]=Math.round(p[i+3]*clamp((delta-4)/20,0,1));
       }
@@ -146,15 +229,22 @@
         if(i%w)visit(i-1);if(i%w<w-1)visit(i+1);visit(i-w);visit(i+w);
       }
     }
+    let color;
+    if(ink){
+      color=recoverInk(box,p,fill.data,src);
+      if(!color)for(let i=0;i<p.length;i+=4){
+        if(Math.max(...[0,1,2].map(c=>Math.abs(p[i+c]-fill.data[i+c])))<18)p[i+3]=0;
+      }
+    }
     ctx.putImageData(fill,x,y);pc.putImageData(pixels,0,0);
-    return {copy,piece};
+    return {copy,piece,color};
   }
   function mount(host){
     host.className='route-page photo-editor';
     host.innerHTML=`<header class="photo-header"><div><h1>图片编辑</h1><p>本地编辑 · 图片不会上传到本站服务器</p></div><a href="https://www.yiketu.com/photo.html" target="_blank" rel="noopener noreferrer">易可图高级工具 ↗</a></header>
     <div class="photo-toolbar">
       <button data-focus aria-pressed="false">⛶ 大图编辑</button><button data-pick class="photo-primary">＋ 添加图片</button><input type="file" data-files accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
-      <button data-undo title="Ctrl / ⌘ Z">撤销</button><button data-redo title="Ctrl / ⌘ Shift Z">重做</button><button data-reset>恢复原图</button>
+      <button data-undo title="Ctrl / ⌘ Z">↶ 撤销</button><button data-redo title="Ctrl / ⌘ Shift Z">↷ 重做</button><button data-reset>恢复原图</button>
       <span class="photo-spacer"></span><select data-format aria-label="导出格式"><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select>
       <button data-export class="photo-primary">导出当前图</button><button data-zip>全部导出 ZIP</button>
     </div>
@@ -162,13 +252,13 @@
       <aside class="photo-tools"><div class="photo-tabs" role="group" aria-label="编辑工具">
         ${tools.map(([k,name,d])=>`<button data-tool="${k}" ${k==='erase'?'data-erase-start':''} aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${name}</button>`).join('')}
       </div>
-      <div class="photo-buttons" style="flex:none"><button data-tool="blocks" class="block-open" aria-pressed="false">识别与拆分图层</button><button data-tool="cutout" class="block-open" aria-pressed="false">AI 抠图</button></div>
+      <div class="photo-buttons" style="flex:none"><button data-tool="blocks" class="block-open" aria-pressed="false">图层编辑</button><button data-tool="cutout" class="block-open" aria-pressed="false">AI 抠图</button></div>
       <div class="photo-panels">
         <div data-panel="cutout" hidden>
           <b>提取商品主体</b>
           <p>默认透明底，保留原图尺寸和附加图层。首次使用需下载模型，图片在本机处理。</p>
           <label class="photo-check"><input type="checkbox" data-white> 换成纯白背景</label>
-          <button class="photo-primary" data-cut>一键抠图</button>
+          <label class="photo-check"><input type="checkbox" data-fine checked> 精修轮廓（600 万像素以内）</label><button class="photo-primary" data-cut>一键抠图</button>
           <div data-cut-tools hidden>
             <label class="photo-field">边缘修整<select data-cut-mode><option value="erase">擦除多余背景</option><option value="restore">恢复误删主体</option></select></label>
             <label class="photo-range">笔刷直径<input type="range" data-cut-size value="22" min="2" max="100"></label>
@@ -185,11 +275,11 @@
           <div class="photo-buttons"><button data-block-manual>手动框选</button><button data-inline>原图改字</button></div>
           <input data-block-label aria-label="校对识别文字" placeholder="校对文字或输入图层名称" hidden>
           <label class="photo-check"><input type="checkbox" data-block-solid>保留框内背景</label>
-          <button data-block-lift class="photo-primary">原样拆分并缩放</button>
-          <button data-block-text>转为可编辑文字</button>
+          <button data-block-lift class="photo-primary">提取为独立图层</button>
+          <button data-block-text>匹配字体并编辑</button>
           <label class="photo-range">等比缩放<output data-block-out></output><input type="range" min="5" max="400" value="100" data-block-scale></label>
           <div class="photo-buttons"><button data-center-block>画布居中</button><button data-delete-block>删除图层</button></div>
-          <p>直接拖动识别框，双击改字。方向键移动 1 像素，按住 Shift 移动 10 像素。拖四角缩放。适合纯色背景。复杂底图可能留痕，文字转换会替换字体，可撤销。</p>
+          <p>直接拖动识别框，双击改字。方向键移动 1 像素，按住 Shift 移动 10 像素。拖四角缩放。移动文字时自动补绘背景。字体为近似匹配，复杂纹理建议放大检查。</p>
         </div>
         <div data-panel="idle"><h2>编辑工具</h2><p>选好图片后，点选工具开始编辑。拖动文字或水印可调整位置。</p><button data-sample>用示例图试试消除笔</button></div>
         <div data-panel="erase" hidden>${window.PhotoInpaint?.markup||''}</div>
@@ -223,7 +313,7 @@
         </div>
       </div></aside>
       <section class="photo-stage" data-drop>
-        <div class="photo-stage-head"><strong data-dim>图片画布</strong><button data-compare aria-pressed="false">对比原图</button></div>
+        <div class="photo-stage-head"><strong data-dim>图片画布</strong><div data-context hidden><button data-quick-edit>改字</button><button data-style>字体</button><button data-quick-center>居中</button><button data-quick-delete>删除</button></div><button data-compare aria-pressed="false">对比原图</button></div>
         <div class="photo-canvas-wrap" data-viewport>
           <button data-empty><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="5"/><circle cx="17" cy="19" r="3"/><path d="m6 34 11-9 6 5 9-10 11 12"/></svg><strong>拖入商品图或点击添加</strong><span>最多 12 张 · 单张 1600 万像素以内</span></button>
           <div data-ruler hidden><input aria-label="旋转微调" type="range" min="-45" max="45" value="0" step="0.1" data-tilt><span>45°</span><span>30°</span><span>15°</span><span>0°</span><span>−15°</span><span>−30°</span><span>−45°</span></div>
@@ -497,6 +587,10 @@
     function blockFields(){
       if(tool!=='blocks'||!state())return;
       const s=state(),info=analyze(s.base),l=s.layers[selected];
+      q('[data-context]').hidden=!pick&&!l;
+      q('[data-style]').hidden=!l||!!l.piece;
+      q('[data-quick-center]').hidden=q('[data-quick-delete]').hidden=!l;
+      q('[data-quick-edit]').hidden=false;
       blockList.replaceChildren();
       function add(value,label){const o=document.createElement('option');o.value=value;o.textContent=label;blockList.append(o);}
       add('','点击画面或从这里选择');
@@ -529,10 +623,12 @@
       if(convert&&!label){status('请先输入或校对文字。');return;}
       if(b.w*b.h>6000000){status('范围过大，请缩小选区。');return;}
       stopCompare();finishEdit();
-      const {copy,piece}=liftRegion(s.base,b,q('[data-block-solid]').checked);
+      const {copy,piece,color}=liftRegion(s.base,convert?{...b,type:'文字'}:b,q('[data-block-solid]').checked);
       const l={x:b.x,y:b.y,size:Math.max(1,Math.round(b.h*.85)),matrix:[1,0,0,1],opacity:100,text:label||b.type,font:'sans-serif',color:'#20202b',bold:false,water:false};
+      l.sourceText=b.label||'';
+      matchInk(l,piece,b.label||label,color);
       if(!convert)l.piece=piece;
-      else l.size=Math.max(1,Math.floor(l.size*Math.min(1,b.w/metrics(l).width)));
+      else l.size=Math.max(1,Math.floor(l.size*Math.min(1,(s.base.width-b.x)/metrics(l).width)));
       save();s.base=copy;s.layers.push(l);pick=null;selected=s.layers.length-1;
       if(convert){fitLayer(l,true);choose('text',selected);}else blockFields();
       commit(convert?'已转换为可编辑文字，请核对字体与内容。':'已拆分，拖动图层可移动，拖角可缩放。');
@@ -565,9 +661,9 @@
     };
     blockScale.onchange=blockScale.onblur=finishEdit;
     function movable(b){
-      const {piece,copy}=liftRegion(state().base,b,q('[data-block-solid]').checked);
+      const {piece,copy,color}=liftRegion(state().base,b,q('[data-block-solid]').checked);
       const l={piece,x:b.x,y:b.y,matrix:[1,0,0,1],text:b.label||b.type,sourceText:b.label||'',opacity:100,size:b.h*.85,font:'sans-serif',color:'#20202b',bold:false};
-      state().base=copy;state().layers.push(l);selected=state().layers.length-1;pick=null;
+      matchInk(l,piece,b.label,color);state().base=copy;state().layers.push(l);selected=state().layers.length-1;pick=null;
       return l;
     }
     function inlineEdit(){
@@ -588,11 +684,15 @@
         if(!value||value===(initial||'')||s!==state()||locked())return;
         if(!l){q('[data-block-label]').value=value;extract(true);choose('blocks',selected);return;}
         save();
-        if(l.piece){delete l.piece;l.x=b.x;l.y=b.y;l.matrix=[1,0,0,1];l.size=Math.max(1,b.h*.82);}
+        if(l.piece){const originalHeight=l.piece.height;delete l.piece;l.x=b.x;l.y=b.y;l.matrix=[1,0,0,1];l.size=Math.max(1,Math.round(l.size*b.h/originalHeight));}
         l.text=value;fitLayer(l,true);blockFields();commit('文字已更新，可直接拖动。');
       };
       input.focus({preventScroll:true});input.select();
     }
+    q('[data-quick-edit]').onclick=inlineEdit;
+    q('[data-style]').onclick=()=>choose('text',selected);
+    q('[data-quick-center]').onclick=()=>q('[data-center-block]').click();
+    q('[data-quick-delete]').onclick=()=>q('[data-delete-block]').click();
     cv.ondblclick=inlineEdit;
     q('[data-inline]').onclick=inlineEdit;
     function blockDown(p){
@@ -724,7 +824,7 @@
       if(tool==='erase'&&next!==tool&&pending())return;
       finishEdit();stopCompare();zone=panning=false;rect=null;selected=layer;
       if(next!=='erase')erase?.clear();
-      pick=null;manual=false;tool=next;if(tool==='blocks')blockFields();
+      pick=null;manual=false;tool=next;q('[data-context]').hidden=true;if(tool==='blocks')blockFields();
       for(const b of qa('[data-tool]'))b.setAttribute('aria-pressed',String(b.dataset.tool===tool));
       for(const el of qa('[data-panel]'))el.hidden=el.dataset.panel!==(tool==='watermark'?'text':tool);
       if(tool==='text'||tool==='watermark')textFields();
@@ -1119,6 +1219,10 @@
       if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();historyStep(e.shiftKey||e.key.toLowerCase()==='y');return;}
       if(e.shiftKey&&e.key.toLowerCase()==='e'){e.preventDefault();choose('erase');return;}
       if(compare)return;
+      if(tool==='blocks'&&e.target.tagName!=='BUTTON'){
+        if(e.key==='Enter'&&(pick||selected>=0)){e.preventDefault();inlineEdit();return;}
+        if(e.key==='Delete'&&selected>=0){e.preventDefault();q('[data-delete-block]').click();return;}
+      }
       const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
       if(d){
         if(selected<0&&(tool!=='blocks'||!pick||pick.w*pick.h>6000000))return;
@@ -1176,7 +1280,22 @@ function refine(mask,rgba,w,h){
       const weight=1/(1+(dr*dr+dg*dg+db*db)/900);
       sum+=mask[j]*weight;weights+=weight;
     }
-    result[i]=((.7*sum/weights+.3*a)-22)*255/211;
+    // Estimate foreground and background colours separately across the contour.
+    let fg=0,bg=0;
+    for(const scale of [1,2])for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const u=x+dx*radius*scale,v=y+dy*radius*scale;
+      if(u<0||v<0||u>=w||v>=h)continue;
+      const j=v*w+u,t=j*4;
+      if(mask[j]>40&&mask[j]<215)continue;
+      const d=Math.abs(rgba[k]-rgba[t])+Math.abs(rgba[k+1]-rgba[t+1])+Math.abs(rgba[k+2]-rgba[t+2]);
+      const similarity=1/(1+d*d/1024)/scale;
+      if(mask[j]>=215)fg+=similarity;else bg+=similarity;
+    }
+    const prior=(.7*sum/weights+.3*a)/255;
+    const confidence=Math.min(.78,Math.abs(fg-bg)/(fg+bg+.5))*4*prior*(1-prior);
+    const alpha=prior+confidence*(fg/(fg+bg+.001)-prior);
+    result[i]=(alpha*255-22)*255/211;
+
   }
   return result;
 }
@@ -1217,7 +1336,7 @@ function refine(mask,rgba,w,h){
             for(let i=0;i<data.mask.length;i++)pixels.data[4*i+3]=data.mask[i];
             ctx.putImageData(pixels,0,0);
             const {width:w,height:h}=base,out=canvas(w,h),x=out.getContext('2d');
-            const fine=w*h<=6000000;
+            const fine=w*h<=6000000&&q('[data-fine]').checked;
             x.imageSmoothingQuality='high';x.drawImage(sample,0,0,w,h);
             if(fine){
               const matte=x.getImageData(0,0,w,h),alpha=new Uint8ClampedArray(w*h);
