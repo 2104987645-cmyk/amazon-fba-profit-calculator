@@ -7,13 +7,16 @@
   function mount(host){
     host.className='route-page material-page';
     host.innerHTML=`<header class="material-head"><small>图片与设计</small><h1>素材提取</h1><p>识别分享链接，预览和处理有权使用的图片、视频。</p></header>
-    <section class="material-card"><h2>分享链接</h2>
-      <label>粘贴链接或分享文字<textarea data-link rows="3" placeholder="支持 YouTube、TikTok、抖音、小红书、X、Instagram、B站"></textarea></label>
-      <p data-platform role="status">等待输入链接</p>
-      <label class="material-check"><input type="checkbox" data-rights> 我拥有该素材或已获得使用及保存授权</label>
-      <div data-admin hidden><label>解析服务访问令牌<input type="password" data-token autocomplete="off"></label></div>
-      <button data-parse disabled>解析并预览</button>
-      <p data-status role="status" aria-live="polite"></p><div data-results class="material-results"></div>
+    <section class="material-card"><h2>在线素材工具</h2>
+      <p>第三方嵌入工具支持 YouTube、TikTok、Instagram、Facebook。请仅处理拥有使用权的素材。</p>
+      <iframe class="material-widget" title="第三方视频工具 Download Video" src="https://downloadvideo.cc"
+        loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox"></iframe>
+      <p>工具由第三方提供，链接会提交给该服务。<a href="https://downloadvideo.cc/" target="_blank" rel="noopener noreferrer">在新窗口打开</a></p>
+    </section>
+    <section class="material-card"><h2>国内平台与 X</h2>
+      <p>以下入口由第三方提供，点击后在新窗口使用。站点声明支持的平台和实际可用性以其页面为准。</p>
+      <div class="material-actions"><a href="https://dyxhsdownloader.com/" target="_blank" rel="noopener noreferrer">抖音 / 小红书 / X 工具</a></div>
+      <small>该站禁止网页嵌入，无法在本站内显示。</small>
     </section>
     <section class="material-card"><h2>上传本地素材</h2>
       <label class="material-upload">选择图片或视频<input type="file" data-file accept="image/*,video/*"></label>
@@ -27,48 +30,15 @@
       <p data-local-status role="status"></p>
     </section>
     <section class="material-card"><h2>iPhone 快捷指令</h2>
-      <p>在快捷指令中接收分享的 URL，编码后打开本站。链接会填入上方，解析需手动确认。</p>
+      <p>在快捷指令中接收分享的 URL，编码后打开本站。链接会填入本站，可复制后粘贴到第三方工具。</p>
       <details><summary>查看设置方法</summary><ol>
         <li>新建快捷指令，开启「在共享表单中显示」，输入类型选 URL 和文本。</li>
         <li>从输入提取 URL，使用「URL 编码」动作编码该链接。</li>
         <li>用「文本」动作填入下方地址，把编码结果插在末尾，再使用「打开 URL」。</li>
       </ol><input data-shortcut readonly aria-label="快捷指令网址前缀"><button data-copy>复制网址前缀</button><p data-copy-status></p></details>
     </section>`;
-    const q=s=>host.querySelector(s),link=q('[data-link]'),status=q('[data-status]'),localStatus=q('[data-local-status]');
-    const extract=()=>{const match=link.value.match(/https:\/\/[^\s<>"'，。]+/i);return match?MaterialHandoff.identify(match[0]):null;};
+    const q=s=>host.querySelector(s),localStatus=q('[data-local-status]');
     let file=null,objectUrl=null,recording=null;
-    const staticSite=location.hostname.endsWith('.github.io');
-    function update(){
-      const info=extract();
-      q('[data-platform]').textContent=info?'已识别 · '+info.platform:'请输入支持平台的 HTTPS 分享链接';
-      q('[data-parse]').disabled=!info||!q('[data-rights]').checked||staticSite;
-    }
-    if(!staticSite)q('[data-admin]').hidden=false;
-    else status.textContent='当前为静态页面。链接解析需要配置后端；本地上传和编辑仍可使用。';
-    link.oninput=update;q('[data-rights]').onchange=update;
-    const query=new URLSearchParams(location.hash.split('?')[1]||'');
-    if(query.has('url'))link.value=query.get('url');
-    update();
-    q('[data-parse]').onclick=async()=>{
-      const info=extract(),token=q('[data-token]').value.trim();
-      if(!info||!q('[data-rights]').checked||!token){status.textContent='请确认授权并填写访问令牌。';return;}
-      if(!confirm('解析会将链接发送给 EasyDown，可能产生费用。继续吗？'))return;
-      const button=q('[data-parse]');button.disabled=true;q('[data-results]').replaceChildren();status.textContent='正在解析…';
-      try{
-        const r=await fetch('api/material/parse',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({url:info.url,authorized:true})});
-        if(!r.headers.get('content-type')?.includes('application/json'))throw Error('解析后端未连接。');
-        const data=await r.json();if(!r.ok)throw Error(data.error||'解析失败');
-        for(const item of data.media||[]){
-          let url;try{url=new URL(item.url);if(url.protocol!=='https:'||url.username||url.password)continue;}catch{continue;}
-          const card=document.createElement('div'),media=document.createElement(item.type==='video'?'video':'img');
-          media.src=url.href;media.referrerPolicy='no-referrer';if(item.type==='video'){media.controls=true;media.preload='metadata';}else media.alt='素材预览';
-          const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='打开素材以保存';
-          card.append(media,a);q('[data-results]').append(card);
-        }
-        status.textContent=q('[data-results]').childElementCount?'预览已返回。打开素材后可按浏览器提示保存。':'未返回可用的图片或视频。';
-      }catch(e){status.textContent=e.message+' 请先核对账单再重试。';}
-      finally{update();}
-    };
     q('[data-file]').onchange=()=>{
       const next=q('[data-file]').files[0];if(!next)return;
       if(!/^(image|video)\//.test(next.type)){localStatus.textContent='请选择图片或视频。';return;}
@@ -113,6 +83,15 @@
       }catch(e){localStatus.textContent='裁剪失败：'+e.message;}
       finally{clearInterval(timer);video.pause();if(recording&&recording.state!=='inactive')recording.stop();recording=null;stream?.getTracks().forEach(t=>t.stop());button.disabled=false;}
     };
+    const shared=new URLSearchParams(location.hash.split('?')[1]||'').get('url');
+    if(shared&&MaterialHandoff.identify(shared)){
+      const box=document.createElement('div');box.className='material-card';
+      const p=document.createElement('p');p.textContent='收到分享链接，可复制到上方工具。';
+      const button=document.createElement('button');button.textContent='复制分享链接';
+      button.onclick=async()=>{try{await navigator.clipboard.writeText(shared);button.textContent='已复制';}catch{button.textContent='复制失败，请手动复制';}};
+      const input=document.createElement('input');input.readOnly=true;input.value=shared;
+      box.append(p,input,button);host.querySelector('.material-head').after(box);
+    }
     const prefix=location.origin+location.pathname+'#/material?url=';
     q('[data-shortcut]').value=prefix;
     q('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(prefix);q('[data-copy-status]').textContent='已复制。';}catch{q('[data-copy-status]').textContent='请手动复制上方地址。';}};
