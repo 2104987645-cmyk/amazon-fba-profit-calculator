@@ -255,6 +255,8 @@
       <div class="photo-buttons" style="flex:none"><button data-tool="blocks" class="block-open" aria-pressed="false">图层编辑</button><button data-tool="cutout" class="block-open" aria-pressed="false">AI 抠图</button></div>
       <div class="photo-panels">
         <div data-panel="cutout" hidden>
+          <a href="https://www.canva.cn/features/remove-background/" target="_blank" rel="noopener noreferrer" style="display:block;padding:9px;text-align:center;border:1px solid #dfb8ce;border-radius:10px;color:#932553;font-weight:600">Canva 可画抠图 ↗</a>
+          <small>在新窗口登录并上传。本站不会自动发送图片。</small>
           <button data-target aria-pressed="false">点选商品 · 多件分离</button>
           <div data-target-panel hidden>
             <small>点商品内部，避开标志。漏选就点“补选”，多选就点“排除”后再点画面。亮区将保留。遮挡部分不会自动生成。</small>
@@ -267,13 +269,17 @@
           <label class="photo-check"><input type="checkbox" data-white> 换成纯白背景</label>
           <label class="photo-check"><input type="checkbox" data-fine checked> 精修轮廓（600 万像素以内）</label><button class="photo-primary" data-cut>一键抠图</button>
           <div data-cut-tools hidden>
+            <strong>更换背景</strong>
+            <div class="photo-buttons"><button data-bg="">透明</button><button data-bg="#ffffff">白底</button><button data-bg="#171923">深色</button><label>自选 <input type="color" aria-label="自选背景色" data-tint value="#ffe3ee"></label></div>
+            <small>底色随图片导出，透明底请选 PNG。</small>
+            <label class="photo-check"><input type="checkbox" data-ghost> 淡显原图辅助修边（不导出）</label>
             <label class="photo-field">边缘修整<select data-cut-mode><option value="erase">擦除多余背景</option><option value="restore">恢复误删主体</option></select></label>
             <label class="photo-range">笔刷直径<input type="range" data-cut-size value="22" min="2" max="100"></label>
             <small>在图上涂抹，每笔可撤销。放大后可精修细节。</small>
           </div><small>细线、透明材质可能漏选，请放大检查。</small>
           <hr>
           <a href="https://www.remove.bg/zh/upload" target="_blank" rel="noopener noreferrer">打开 remove.bg ↗</a>
-          <small>需自行上传到第三方。免费版限个人低分辨率使用，商用需付费。</small>
+          <small>需自行上传到第三方。使用条件以第三方页面为准。</small>
         </div>
         <div data-panel="blocks" hidden>
           <p><b style="color:#007cb8">蓝框 · 文字</b>　<b style="color:#b92971">粉框 · 商品候选</b></p>
@@ -427,6 +433,9 @@
       }
       if(compare)return;
       if(tool==='cutout'&&pointJob){drawPoint();return;}
+      if(tool==='cutout'&&mattes.has(state().base)&&q('[data-ghost]').checked){
+        front.save();front.globalAlpha=.28;front.drawImage(mattes.get(state().base).source,0,0);front.restore();
+      }
       if(tool==='blocks'){drawBlocks();return;}
       if(tool==='erase'){erase.draw(front,unit);return;}
       const crop=tool==='crop',r=crop?rect:selected>=0?bounds(state().layers[selected]):null;
@@ -1113,8 +1122,25 @@
       return {x:clamp((e.clientX-b.left)/b.width*c.width,0,c.width),y:clamp((e.clientY-b.top)/b.height*c.height,0,c.height)};
     }
     const mattes=new WeakMap();
+    function composeCut(fg,bg){
+      if(!bg)return fg;
+      const out=canvas(fg.width,fg.height),x=out.getContext('2d');
+      x.fillStyle=bg;x.fillRect(0,0,out.width,out.height);x.drawImage(fg,0,0);return out;
+    }
+    function tint(bg){
+      if(locked()||!state()||pointJob)return;
+      const info=mattes.get(state().base);
+      if(!info||info.bg===bg)return;
+      const out=composeCut(info.fg,bg);
+      save();mattes.set(out,{...info,bg});state().base=out;
+      if(!bg)q('[data-format]').value='png';
+      commit(bg?'底色已更新，可撤销。':'已恢复透明背景。');
+    }
+    for(const b of qa('[data-bg]'))b.onclick=()=>tint(b.dataset.bg);
+    q('[data-tint]').onchange=e=>tint(e.target.value);
+    q('[data-ghost]').onchange=()=>schedule(true);
     function strokeCut(p){
-      const {base}=state(),ctx=base.getContext('2d'),{source,white}=mattes.get(base);
+      const {base}=state(),{source,fg,bg}=mattes.get(base),ctx=fg.getContext('2d');
       const a=drag.last,r=+q('[data-cut-size]').value*unit/2;
       ctx.save();ctx.beginPath();
       const n=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)/r*2));
@@ -1123,9 +1149,15 @@
         ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,Math.PI*2);
       }
       ctx.clip();ctx.clearRect(0,0,base.width,base.height);
-      if(white){ctx.fillStyle='#fff';ctx.fillRect(0,0,base.width,base.height);}
+
       if(q('[data-cut-mode]').value==='restore')ctx.drawImage(source,0,0);
-      ctx.restore();drag.last=p;schedule(true);
+      ctx.restore();
+      if(bg){
+        const x=base.getContext('2d'),left=Math.floor(Math.min(p.x,a.x)-r-2),top=Math.floor(Math.min(p.y,a.y)-r-2);
+        x.save();x.beginPath();x.rect(left,top,Math.ceil(Math.abs(p.x-a.x)+2*r+5),Math.ceil(Math.abs(p.y-a.y)+2*r+5));x.clip();
+        x.fillStyle=bg;x.fillRect(0,0,base.width,base.height);x.drawImage(fg,0,0);x.restore();
+      }
+      drag.last=p;schedule(true);
     }
     function pointerDown(e){
       if(locked()||!state()||e.isPrimary===false||e.button>0)return;
@@ -1142,8 +1174,9 @@
         }
         const base=state().base,info=mattes.get(base);
         if(!info)return;
-        const copy=canvas(base.width,base.height);copy.getContext('2d').drawImage(base,0,0);
-        mattes.set(copy,info);drag={type:'trim',before:snapshot(state()),last:p};
+        const fg=canvas(base.width,base.height);fg.getContext('2d').drawImage(info.fg,0,0);
+        const copy=composeCut(fg,info.bg);
+        mattes.set(copy,{...info,fg});drag={type:'trim',before:snapshot(state()),last:p};
         state().base=copy;strokeCut(p);
       }
       else if(tool==='blocks'){blockDown(p);}
@@ -1456,8 +1489,24 @@ function refine(mask,rgba,w,h){
               x.putImageData(matte,0,0);
             }
             x.globalCompositeOperation='source-in';x.drawImage(base,0,0);
-            if(white){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,w,h);}
-            mattes.set(out,{source:base,white});return out;
+            x.globalCompositeOperation='source-over';
+            // Reduce colour spill only on translucent edges with nearby opaque foreground.
+            if(fine){
+              const pixels=x.getImageData(0,0,w,h),d=pixels.data;
+              for(let i=0;i<w*h;i++){
+                const k=i*4,a=d[k+3];if(!a||a>240)continue;
+                let best=180,src=-1;
+                for(const r of [1,2,4])for(const j of [i-w*r,i+w*r,i%w>=r?i-r:-1,i%w+r<w?i+r:-1]){
+                  const t=j*4;if(d[t+3]!==255)continue;
+                  const delta=Math.abs(d[t]-d[k])+Math.abs(d[t+1]-d[k+1])+Math.abs(d[t+2]-d[k+2])+r*5;
+                  if(delta<best){best=delta;src=t;}
+                }
+                if(src>=0)for(let c=0;c<3;c++)d[k+c]+=(d[src+c]-d[k+c])*.65*(1-a/255);
+              }
+              x.putImageData(pixels,0,0);
+            }
+            const bg=white?'#ffffff':'',result=composeCut(out,bg);
+            mattes.set(result,{source:base,fg:out,bg});return result;
     }
     let cancelCut=null,cachedCut,cutIdle;
     function releaseCut(){clearTimeout(cutIdle);cachedCut?.terminate();cachedCut=null;}
