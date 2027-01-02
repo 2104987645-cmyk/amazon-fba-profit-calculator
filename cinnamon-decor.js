@@ -80,6 +80,10 @@ function placeArtwork(host,layer){
 }
 function apply(){
  const path=(location.hash.slice(1)||'/').split('?')[0];
+ if(path==='/'){
+  document.querySelectorAll('.cinna-blended-host').forEach(e=>{e.classList.remove('cinna-blended-host','cinna-needs-space');e.querySelector(':scope > .cinna-blended-art')?.remove();});
+  return;
+ }
  const key=variants[scenes[path]]||'friends';
  const view=document.querySelector('#workbenchView');
  if(!view)return;
