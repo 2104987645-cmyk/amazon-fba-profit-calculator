@@ -67,8 +67,8 @@
       btn.setAttribute('aria-expanded',String(expanded));btn.textContent=expanded?'收起详情':'节日详情';
       el.querySelector('.mc-details').hidden=!expanded;
     });
-    const tasks=root.document.querySelector('.dashboard-page .yzg-tasks');
-    if(tasks)tasks.before(el);else intro.after(el);lastDay='';tick();
+    const fx=root.document.querySelector('.dashboard-page [data-home-fx]');
+    if(fx)fx.after(el);else intro.after(el);lastDay='';tick();
   }
   function renderClockDigits(t,value) {
     t.dataset.motionClock='1';
@@ -122,6 +122,7 @@
     const note=root.document.createElement('p');note.textContent='倒计时按北京时间自然日计算。活动日期和法定调休以平台或当地公告为准。春节日期参考香港天文台，覆盖至 2034 年。';details.append(note);
   }
   root.addEventListener('hashchange',mount);
+  root.addEventListener('workbench:route-ready',mount);
   if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',mount);else mount();
   root.setInterval(tick,1000);
 })(typeof window!=='undefined'?window:globalThis);
