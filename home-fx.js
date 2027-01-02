@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const currencies=[['USD','美元'],['EUR','欧元'],['GBP','英镑'],['JPY','日元'],['CAD','加元'],['MYR','马来西亚林吉特'],['SGD','新加坡元'],['THB','泰铢'],['MXN','墨西哥比索'],['BRL','巴西雷亚尔']];
+const currencies=[['USD','美元'],['EUR','欧元'],['GBP','英镑'],['CAD','加元'],['MYR','马来西亚林吉特'],['SGD','新加坡元'],['THB','泰铢'],['MXN','墨西哥比索'],['BRL','巴西雷亚尔']];
 const key='workbench.home.fx.v1',ttl=30*60*1000,endpoint='https://api.frankfurter.dev/v2/rates?base=CNY&quotes='+currencies.map(c=>c[0]).join(',');
 let cache=null,pending=null;
 function read(){
@@ -55,7 +55,7 @@ function mount(){
  for(const [code,name] of currencies){
   const item=document.createElement('div');item.className='home-fx-item';item.dataset.code=code;
   const label=document.createElement('span');label.textContent=name+' '+code;
-  const value=document.createElement('div'),number=document.createElement('strong');number.textContent='—';value.append('1 '+code+' = ',number,' CNY');item.append(label,value);list.append(item);
+  const value=document.createElement('div'),number=document.createElement('strong');number.textContent='—';value.append('1 '+name+' = ',number,' 元');item.append(value);list.append(item);
  }
  const clock=page.querySelector('#marketCalendar');if(clock)clock.before(host);else intro.after(host);host.querySelector('[data-fx-refresh]').onclick=()=>refresh(true);refresh();
 }
