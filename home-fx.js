@@ -57,7 +57,7 @@ function mount(){
   const label=document.createElement('span');label.textContent=name+' '+code;
   const value=document.createElement('div'),number=document.createElement('strong');number.textContent='—';value.append('1 '+code+' = ',number,' CNY');item.append(label,value);list.append(item);
  }
- intro.after(host);host.querySelector('[data-fx-refresh]').onclick=()=>refresh(true);refresh();
+ const clock=page.querySelector('#marketCalendar');if(clock)clock.before(host);else intro.after(host);host.querySelector('[data-fx-refresh]').onclick=()=>refresh(true);refresh();
 }
 window.addEventListener('workbench:route-ready',mount);
 window.addEventListener('hashchange',mount);
