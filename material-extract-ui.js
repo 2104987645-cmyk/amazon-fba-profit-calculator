@@ -6,7 +6,7 @@
   }
   function mount(host){
     host.className='route-page material-page';
-    host.innerHTML=`<header class="material-head"><small>图片与设计</small><h1>素材提取</h1><p>识别分享链接，预览和处理有权使用的图片、视频。</p></header>
+    host.innerHTML=`<header class="material-head"><small>图片与创作</small><h1>素材处理工具</h1><p>识别分享链接，预览和处理有权使用的图片、视频。</p></header>
     <section class="material-card"><h2>第三方快捷工具</h2>
       <p>点击卡片在新窗口打开。链接下载与画面消除的用途不同，请仅处理有权使用的素材。</p>
       <style>
@@ -37,7 +37,7 @@
     <section class="material-card"><h2>上传本地素材</h2>
       <label class="material-upload">选择图片或视频<input type="file" data-file accept="image/*,video/*"></label>
       <div data-local hidden><div data-preview></div><p data-name></p>
-        <div class="material-actions"><button data-save>保存原文件</button><button data-edit hidden>在图片编辑中打开</button></div>
+        <div class="material-actions"><button data-save>保存原文件</button><button data-edit hidden>在图片编辑器中打开</button></div>
         <div data-trim hidden><h3>视频裁剪</h3><div class="material-actions">
           <label>开始（秒）<input type="number" data-start min="0" step="0.1" value="0"></label>
           <label>结束（秒）<input type="number" data-end min="0" step="0.1"></label>
@@ -74,7 +74,7 @@
     q('[data-edit]').onclick=async()=>{
       if(!file)return;
       try{await MaterialHandoff.put(file);location.hash='#/photo-editor';}
-      catch{localStatus.textContent='本地交接失败，请在图片编辑中手动添加。';}
+      catch{localStatus.textContent='本地交接失败，请在图片编辑器中手动添加。';}
     };
     q('[data-clip]').onclick=async()=>{
       const video=q('[data-preview] video'),start=Number(q('[data-start]').value),end=Number(q('[data-end]').value);
