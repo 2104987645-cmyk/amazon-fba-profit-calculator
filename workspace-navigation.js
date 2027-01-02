@@ -8,6 +8,7 @@
   const all=[...nav.querySelectorAll('a')],groups=[...nav.querySelectorAll('.nav-group')];
   const groupNames=groups.map(g=>g.querySelector('.nav-group-toggle')?.textContent.trim()||'工具');
   const paths={
+    '图片与创作':'M3 4h18v16H3zM5 17l5-5 4 4 3-4 4 5M15 8h2',
     '利润与定价':'M12 3v18M16 7c-5-4-12 2-5 5s6 9-3 6M3 21h18',
     '广告分析':'M4 20h16M7 16v-5m5 5V6m5 10V9',
     '库存与物流':'M3 6h12v11H3zM15 10h4l3 4v3h-7M7 17a2 2 0 1 0 4 0M17 17a2 2 0 1 0 4 0',
