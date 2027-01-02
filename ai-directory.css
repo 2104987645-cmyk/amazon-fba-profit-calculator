@@ -10,3 +10,8 @@
 .aid-copy{display:grid;gap:3px;flex:1}.aid-tag{font-size:11px;color:#92335f;font-weight:600}.aid-name{font-size:18px;font-weight:700}.aid-company,.aid-desc{font-size:13px;color:#68586b;line-height:1.5}.aid-arrow{color:#91637d}
 @media(max-width:600px){.aid-hero{padding:15px}.aid-controls input{margin-left:0;width:100%}}
 @media(prefers-reduced-motion:reduce){.aid-card{transition:none}}
+
+/* Product marks are kept on a neutral surface to preserve their brand colors. */
+.aid-icon{width:48px;height:48px;background:#fff;border:1px solid #e9dfe8;overflow:hidden;border-radius:12px}
+.aid-icon img{display:block;width:42px;height:42px;object-fit:contain}
+.aid-icon.aid-icon-fallback{background:var(--aid-color);color:white}
