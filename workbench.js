@@ -30,18 +30,18 @@
     '/tools/translate': { type: 'seller-tools', tool: 'translate', title: '跨境翻译工具', context: 'Translation Tool' },
     '/tools/restock': { type: 'seller-tools', tool: 'restock', title: '补货模拟', context: 'Restock Simulator' },
     '/resources': { type: 'resources', title: '跨境资源导航', topbar: '跨境资源导航', context: 'Cross-Border Resources' },
-    '/product-images': { type:'product-images', title:'商品图片采集', topbar:'商品图片采集', context:'图片与设计' },
-    '/ai-directory': { type:'ai-directory', title:'AI 模块', topbar:'AI 模块', context:'图片与设计' },
-    '/photo-editor': { type: 'photo-editor', title: '图片编辑', topbar: '图片编辑', context: '图片与设计' },
-    '/material': { type: 'material', title: '素材提取', topbar: '素材提取', context: '图片与设计' },
-    '/ai-image': { type: 'ai-image', title: 'AI 商品作图', topbar: 'AI 商品作图', context: '图片与设计' },
+    '/product-images': { type:'product-images', title:'商品图片采集', topbar:'商品图片采集', context:'图片与创作' },
+    '/ai-directory': { type:'ai-directory', title:'全球 AI 导航', topbar:'全球 AI 导航', context:'图片与创作' },
+    '/photo-editor': { type: 'photo-editor', title: '图片编辑器', topbar: '图片编辑器', context: '图片与创作' },
+    '/material': { type: 'material', title: '素材处理工具', topbar: '素材处理工具', context: '图片与创作' },
+    '/ai-image': { type: 'ai-image', title: 'AI 商品图生成', topbar: 'AI 商品图生成', context: '图片与创作' },
     '/life-guide': { type: 'life-guide', title: '高性价比人生指南', topbar: '高性价比人生指南', context: '生活指南' },
     '/decision': { title: '决策中心', description: '未来汇总市场、竞争、VOC、利润和风险信息，形成统一选品决策。' },
     '/data/import': { title: '数据导入', description: '未来用于导入产品、市场和经营数据，并映射到统一 ProductRecord。' }
   };
 
   const navigationCategories = {
-    '图片与设计':['/photo-editor','/ai-directory','/product-images','/ai-image','/material'],
+    '图片与创作':['/photo-editor','/product-images','/ai-image','/material','/ai-directory'],
     '利润与定价':['/profit','/roi','/promotion'],
     '广告分析':['/ad-reports','/profitability'],
     '库存与物流':['/inventory','/shipping'],
@@ -80,18 +80,19 @@
     ['12','竞品 / ASIN 分析','Competitor & ASIN Analysis','计划整理竞品价格、评论和产品表现。','/products/competitors',false,4],
     ['13','VOC 评论分析','Voice of Customer','计划分析评论中的痛点与购买动机。','/products/voc',false,2],
     ['14','生命周期分析','Lifecycle Analysis','计划结合销量、BSR和趋势观察产品生命周期。','/products/lifecycle',false,5],
-    ['ai-directory','AI 模块','AI Directory','按地区和用途打开美国及中国 AI 产品官网。','/ai-directory',true,13],
+    ['ai-directory','全球 AI 导航','AI Directory','按地区和用途打开美国及中国 AI 产品官网。','/ai-directory',true,13],
     ['product-images','商品图片采集','Product Images','识别淘宝、拼多多商品链接，快捷打开采集工具并继续编辑图片。','/product-images',true,13],
-    ['28','素材提取','Media Extractor','识别分享链接，预览授权素材，处理本地图片和视频。','/material',true,13],
-    ['27','AI 商品作图','AI Product Studio','通过已配置的 AI 接口生成商品场景图。','/ai-image',true,13],
-    ['26','图片编辑','Photo Studio','本地裁剪、调色、添加文字水印及批量导出商品图。','/photo-editor',true,13],
+    ['28','素材处理工具','Media Extractor','识别分享链接，预览授权素材，处理本地图片和视频。','/material',true,13],
+    ['27','AI 商品图生成','AI Product Studio','通过已配置的 AI 接口生成商品场景图。','/ai-image',true,13],
+    ['26','图片编辑器','Photo Studio','本地裁剪、调色、添加文字水印及批量导出商品图。','/photo-editor',true,13],
     ['25','高性价比人生指南','Life Guide','浏览生活、健康、时间与金钱相关的指南，按成本和证据等级筛选。','/life-guide',true,10],
     ['15','决策中心','Decision Center','计划汇总市场、竞争、利润和风险信息。','/decision',false,8]
   ];
 
   const categoryOrder=Object.values(navigationCategories);
   const categoryRank=path=>{const i=categoryOrder.findIndex(paths=>paths.includes(path));return i<0?categoryOrder.length:i;};
-  modules.sort((a,b)=>categoryRank(a[4])-categoryRank(b[4]));
+  const creativeOrder=['/photo-editor','/product-images','/ai-image','/material','/ai-directory'];
+  modules.sort((a,b)=>categoryRank(a[4])-categoryRank(b[4])||(creativeOrder.includes(a[4])&&creativeOrder.includes(b[4])?creativeOrder.indexOf(a[4])-creativeOrder.indexOf(b[4]):0));
 
   function brandMark() {
     return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#ef9bc0"/><path d="M9 15.5 20 9l11 6.5v12L20 34 9 27.5z" fill="#673654"/><path d="m9 15.5 11 6.4 11-6.4M20 22v12M14 12.1l11 6.5" fill="none" stroke="#ef9bc0" stroke-width="1.7" stroke-linejoin="round"/></svg>';
@@ -126,7 +127,7 @@
         <div class="nav-group" data-planned="true"><p>选品与市场</p><a href="#/research/batch" data-route="/research/batch">批量选品分析<em>待上线</em></a><a href="#/research/market" data-route="/research/market">市场研究<em>待上线</em></a><a href="#/products" data-route="/products">候选产品库<em>待上线</em></a><a href="#/products/competitors" data-route="/products/competitors">竞品 / ASIN<em>待上线</em></a><a href="#/products/voc" data-route="/products/voc">VOC 评论分析<em>待上线</em></a><a href="#/products/lifecycle" data-route="/products/lifecycle">生命周期分析<em>待上线</em></a></div>
         <div class="nav-group" data-planned="true"><p>数据与决策</p><a href="#/data/import" data-route="/data/import">数据导入<em>待上线</em></a><a href="#/decision" data-route="/decision"><b>05</b><span>决策中心</span><em>待上线</em></a></div>
         <div class="nav-group"><p>生活指南</p><a href="#/life-guide" data-route="/life-guide">高性价比人生指南<span class="available-dot">可用</span></a></div>
-        <div class="nav-group"><p>图片与设计</p><a href="#/ai-directory" data-route="/ai-directory">AI 模块<span class="available-dot">可用</span></a><a href="#/product-images" data-route="/product-images">商品图片采集<span class="available-dot">可用</span></a><a href="#/photo-editor" data-route="/photo-editor">图片编辑<span class="available-dot">可用</span></a><a href="#/ai-image" data-route="/ai-image">AI 商品作图<span class="available-dot">试验</span></a><a href="#/material" data-route="/material">素材提取<span class="available-dot">可用</span></a></div>
+        <div class="nav-group"><p>图片与创作</p><a href="#/photo-editor" data-route="/photo-editor">图片编辑器<span class="available-dot">可用</span></a><a href="#/product-images" data-route="/product-images">商品图片采集<span class="available-dot">可用</span></a><a href="#/ai-image" data-route="/ai-image">AI 商品图生成<span class="available-dot">试验</span></a><a href="#/material" data-route="/material">素材处理工具<span class="available-dot">可用</span></a><a href="#/ai-directory" data-route="/ai-directory">全球 AI 导航<span class="available-dot">可用</span></a></div>
       </nav>
     </aside>
     <button class="sidebar-overlay" id="sidebarOverlay" aria-label="关闭菜单"></button>
@@ -476,7 +477,7 @@
     }
     else if (route.type === 'ai-image') {
       const host=document.createElement('section');host.className='route-page ai-image-page';view.prepend(host);
-      host.innerHTML='<header class="ai-image-heading"><span>图片与设计 · AI</span><h1>AI 商品作图</h1><p>选择供应商，描述商品画面，生成商品场景图。</p></header>';
+      host.innerHTML='<header class="ai-image-heading"><span>图片与创作 · AI</span><h1>AI 商品图生成</h1><p>选择供应商，描述商品画面，生成商品场景图。</p></header>';
       window.AiImagePilot.attach(host);
     }
     else if (route.type === 'photo-editor') {
