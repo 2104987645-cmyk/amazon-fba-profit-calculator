@@ -338,3 +338,10 @@ body,.workbench-view{background:var(--paper);color:var(--ink)}
 .workbench-sidebar .workbench-nav .available-dot{background:#f4eaf6;color:#65446e}
 .workbench-sidebar .workbench-nav a.active .available-dot{background:#f6d5e6;color:#76224d}
 .workbench-sidebar .workbench-nav a.nav-subitem{border-left-color:#ecdbe6}
+
+/* Desktop: collapse the entire sidebar, including the shortcut rail. */
+@media(min-width:1101px){
+  body.sidebar-collapsed{--sidebar-width:0px}
+  body.sidebar-collapsed #workbenchSidebar{display:none!important}
+  body.sidebar-collapsed .workbench-content{margin-left:0!important}
+}
