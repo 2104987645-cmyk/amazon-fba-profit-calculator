@@ -41,3 +41,35 @@
  color:#593b76!important;-webkit-text-fill-color:currentColor!important
  }
 }
+
+/* Navigation motion remains available on every workspace page. */
+@keyframes wb-nav-flow{0%,100%{background-position:0% 15%}50%{background-position:100% 85%}}
+.workbench-sidebar{
+ background:linear-gradient(155deg,#f9dce9 0%,#eee0f8 28%,#dcecfb 52%,#e3f1ef 75%,#f9dce9 100%)!important;
+ background-size:250% 250%!important;
+ animation:wb-nav-flow 12s ease-in-out infinite!important;
+}
+.workbench-sidebar .workbench-nav a.active,
+.workbench-sidebar .workbench-nav a.active:hover,
+.workbench-sidebar .workspace-rail button[aria-expanded=true],
+.workbench-sidebar .workspace-rail a:hover,
+.workbench-sidebar .workspace-rail button:hover{
+ background:linear-gradient(115deg,#f4c6dc,#e5d9f7,#cfe8f6,#f4c6dc)!important;
+ background-size:300% 100%!important;
+ color:#782349!important;
+ animation:wb-nav-flow 12s ease-in-out infinite!important;
+}
+.workbench-sidebar .workbench-nav a:focus-visible,.workbench-sidebar .workspace-rail :focus-visible{
+ outline:2px solid #97416d;outline-offset:2px
+}
+.workspace-flyout:not([hidden]){
+ background:linear-gradient(115deg,#fff4f9,#eee4f8,#e3f1fa,#fff4f9)!important;
+ background-size:300% 100%!important;
+ animation:wb-nav-flow 12s ease-in-out infinite!important
+}
+@media(prefers-reduced-motion:reduce){
+ .workbench-sidebar,.workbench-sidebar .workbench-nav a.active,
+ .workbench-sidebar .workspace-rail button[aria-expanded=true],
+ .workbench-sidebar .workspace-rail a:hover,.workbench-sidebar .workspace-rail button:hover,
+ .workspace-flyout:not([hidden]){animation:none!important}
+}
