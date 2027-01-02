@@ -5,7 +5,7 @@ const services=[
  ['US','Claude','Anthropic','https://claude.ai/','通用对话','长文阅读、写作与代码协作。','CL','#a45432'],
  ['US','Gemini','Google','https://gemini.google.com/','通用对话','多模态问答及 Google 生态相关任务。','GE','#446cc5'],
  ['US','Grok','xAI','https://grok.com/','通用对话','联网问答与信息探索。','GK','#424653'],
- ['US','Perplexity','Perplexity AI','https://www.perplexity.ai/','搜索研究','搜索资料并查看回答引用。','PX','#247a89'],
+ ['US','Muse','Meta','https://muse.ai/','智能体','Meta 的个人 AI 智能体，可协助研究与执行多步骤任务。','MU','#4767ba'],
  ['US','Midjourney','Midjourney','https://www.midjourney.com/','图片设计','生成视觉概念、商品场景与风格图。','MJ','#6756aa'],
  ['US','Adobe Firefly','Adobe','https://firefly.adobe.com/','图片设计','生成与编辑图像，也提供视频创作功能。','AF','#a7415e'],
  ['US','Runway','Runway','https://app.runwayml.com/','视频创作','视频生成、镜头编辑与广告素材创作。','RW','#397092'],
@@ -21,7 +21,7 @@ const services=[
 ];
 function mount(host){
  host.className='route-page ai-directory';
- host.innerHTML='<header class="aid-hero"><span>图片与设计</span><h1>AI 模块</h1><p>按地区和用途打开 AI 产品官网，用于商品图片、视频、文案与资料研究。</p></header><div class="aid-controls"><div class="aid-tabs" role="group" aria-label="地区"><button data-region="all" aria-pressed="true">全部</button><button data-region="US" aria-pressed="false">美国 AI</button><button data-region="CN" aria-pressed="false">中国 AI</button></div><label>用途 <select data-purpose><option value="all">全部用途</option><option>通用对话</option><option>搜索研究</option><option>图片设计</option><option>视频创作</option></select></label><input data-search type="search" placeholder="搜索 AI 名称或用途" aria-label="搜索 AI"></div><div data-results></div><p class="aid-note">快捷入口打开第三方官网。登录、地区限制、价格和可用功能以各产品页面为准。此列表为代表性产品，未作能力排名。</p>';
+ host.innerHTML='<header class="aid-hero"><span>图片与设计</span><h1>AI 模块</h1><p>按地区和用途打开 AI 产品官网，用于商品图片、视频、文案与资料研究。</p></header><div class="aid-controls"><div class="aid-tabs" role="group" aria-label="地区"><button data-region="all" aria-pressed="true">全部</button><button data-region="US" aria-pressed="false">美国 AI</button><button data-region="CN" aria-pressed="false">中国 AI</button></div><label>用途 <select data-purpose><option value="all">全部用途</option><option>通用对话</option><option>搜索研究</option><option>图片设计</option><option>视频创作</option><option>智能体</option></select></label><input data-search type="search" placeholder="搜索 AI 名称或用途" aria-label="搜索 AI"></div><div data-results></div><p class="aid-note">快捷入口打开第三方官网。登录、地区限制、价格和可用功能以各产品页面为准。此列表为代表性产品，未作能力排名。</p>';
  const q=s=>host.querySelector(s),buttons=[...host.querySelectorAll('[data-region]')];let region='all';
  function render(){
   const purpose=q('[data-purpose]').value,term=q('[data-search]').value.trim().toLowerCase(),out=q('[data-results]');out.replaceChildren();
