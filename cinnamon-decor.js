@@ -100,10 +100,8 @@ function apply(){
 }
 let pending=false;
 function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;apply();});}
-window.addEventListener('hashchange',schedule);
+window.addEventListener('workbench:route-ready',schedule);
 window.addEventListener('resize',schedule);
 if(document.fonts)document.fonts.ready.then(schedule);
-const view=document.querySelector('#workbenchView');
-if(view)new MutationObserver(schedule).observe(view,{childList:true,subtree:true});
 apply();
 })();
