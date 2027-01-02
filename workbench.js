@@ -40,6 +40,7 @@
   };
 
   const navigationCategories = {
+    '图片与设计':['/photo-editor','/product-images','/ai-image','/material'],
     '利润与定价':['/profit','/roi','/promotion'],
     '广告分析':['/ad-reports','/profitability'],
     '库存与物流':['/inventory','/shipping'],
@@ -48,8 +49,7 @@
     '运营知识库':['/knowledge','/knowledge/experience','/knowledge/training','/knowledge/fba-flow','/resources'],
     '选品与市场':['/research/batch','/research/market','/products','/products/competitors','/products/voc','/products/lifecycle'],
     '数据与决策':['/data/import','/decision'],
-    '生活指南':['/life-guide'],
-    '图片与设计':['/photo-editor','/product-images','/ai-image','/material']
+    '生活指南':['/life-guide']
   };
   for(const [category,paths] of Object.entries(navigationCategories)){
     for(const path of paths)if(routes[path]){routes[path].topbar=routes[path].title;routes[path].category=category;}
@@ -88,7 +88,7 @@
   ];
 
   const categoryOrder=Object.values(navigationCategories);
-  const categoryRank=path=>{if(path==='/photo-editor')return -2;if(path==='/ai-image')return -1;if(path==='/material')return -0.5;if(path==='/life-guide')return Number.MAX_SAFE_INTEGER;const i=categoryOrder.findIndex(paths=>paths.includes(path));return i<0?categoryOrder.length:i;};
+  const categoryRank=path=>{const i=categoryOrder.findIndex(paths=>paths.includes(path));return i<0?categoryOrder.length:i;};
   modules.sort((a,b)=>categoryRank(a[4])-categoryRank(b[4]));
 
   function brandMark() {
