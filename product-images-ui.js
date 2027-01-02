@@ -1,6 +1,8 @@
 (function(root){
   'use strict';
   const tools=[
+    {name:'妙手 ERP',type:'跨境 ERP',scope:'支持淘宝商品采集；拼多多采集方式及图片单独导出需在账户内确认。',url:'https://erp.91miaoshou.com/',icon:'images'},
+    {name:'店小秘 ERP',type:'跨境 ERP',scope:'提供商品采集和刊登功能；淘宝、拼多多的图片及 SKU 导出能力需实测。',url:'https://www.dianxiaomi.com/',icon:'link'},
     {name:'甩手工具箱 · 图片复制',type:'电脑软件',scope:'淘宝等平台的商品图片导出，拼多多适配请在软件内确认。',url:'https://shuaishou.com/services/Service.aspx?id=39',icon:'download'},
     {name:'鸿思特电商图片下载',type:'电脑软件',scope:'厂商标注支持淘宝、拼多多主图、SKU 图和详情图。',url:'https://niutou.net/down/',icon:'images'},
     {name:'拼多多图片下载 · AiPrice',type:'Chrome 扩展',scope:'扩展介绍标注支持淘宝、拼多多图片及视频下载。',url:'https://chromewebstore.google.com/detail/paohignjnappoilokieoalpjdfmjhdka?hl=zh-CN',icon:'puzzle'},
@@ -31,7 +33,7 @@
       <p data-status role="status" aria-live="polite"></p>
     </section>
     <section class="pi-card"><h2>第三方采集工具</h2><p>软件和扩展在各自页面使用。扩展安装后打开商品页，再点击扩展下载。</p>
-      <div class="pi-grid">${tools.map((t,i)=>`<a class="pi-tool" href="${t.url}" target="_blank" rel="noopener noreferrer"><span class="pi-icon pi-color-${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[t.icon]}</svg></span><span class="pi-tool-copy"><small>${t.type}</small><strong>${t.name}</strong><span>${t.scope}</span></span><span class="pi-arrow" aria-hidden="true">↗</span></a>`).join('')}</div>
+      <div class="pi-grid">${tools.map((t,i)=>`<a class="pi-tool" href="${t.url}" target="_blank" rel="noopener noreferrer"><span class="pi-icon pi-color-${i%4}"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[t.icon]}</svg></span><span class="pi-tool-copy"><small>${t.type}</small><strong>${t.name}</strong><span>${t.scope}</span></span><span class="pi-arrow" aria-hidden="true">↗</span></a>`).join('')}</div>
       <p class="pi-note">工具支持范围、收费和登录要求以第三方页面为准。本站不会自动抓取图片，也不会向第三方发送你粘贴的链接。</p>
     </section>
     <section class="pi-card"><h2>下载后继续编辑</h2><p>选择已保存到本地的图片，直接转入工作台图片编辑器。</p>
