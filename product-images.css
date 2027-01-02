@@ -1,0 +1,27 @@
+.product-images-page{width:min(1200px,calc(100% - 32px));margin:16px auto 30px;color:#34263e}
+.product-images-page *{box-sizing:border-box}
+.pi-hero,.pi-card{border:1px solid #e7dce5;border-radius:16px}
+.pi-hero{padding:22px 26px;background:linear-gradient(115deg,#fceaf2,#eeeafa)}
+.pi-hero>span,.pi-tool-copy small{color:#94345d;font-weight:600;font-size:13px}
+.pi-hero h1{margin:5px 0;font-size:clamp(24px,3vw,34px)}
+.pi-hero p,.pi-card p{margin:6px 0;color:#665469;line-height:1.6}
+.pi-card{margin-top:14px;padding:20px;background:#fffcfe}
+.pi-card h2{margin:0 0 5px;font-size:20px}
+.pi-card form{margin-top:14px}
+.pi-card label{font-weight:600}
+.pi-input,.pi-result{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.pi-input input{flex:1;min-width:min(100%,220px);padding:11px;border:1px solid #ddccd8;border-radius:9px;font:inherit;background:white;color:inherit}
+.pi-card button,.pi-result a,.pi-file{border:1px solid #bf7396;background:#fff1f7;color:#922653;border-radius:9px;padding:10px 15px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.pi-input button{background:#a52e62;color:white}
+.pi-result{padding:10px;background:#f8eff5;border-radius:10px}
+.pi-result[hidden]{display:none}
+.pi-result strong{margin-right:auto}
+.pi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px;margin:14px 0}
+.pi-tool{display:flex;align-items:flex-start;gap:12px;padding:15px;border:1px solid #e5d8e2;border-radius:13px;text-decoration:none;color:inherit;background:#fffafd;transition:box-shadow .15s,border-color .15s}
+.pi-tool:hover,.pi-tool:focus-visible{border-color:#b24d7b;box-shadow:0 3px 12px #92345d20}
+.pi-icon{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:11px;background:#f8dfeb;color:#a82d64}
+.pi-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pi-color-1{background:#dff3eb;color:#287956}.pi-color-2{background:#e3edff;color:#3567ae}.pi-color-3{background:#eee3ff;color:#7152a7}
+.pi-tool-copy{display:grid;gap:4px;flex:1}.pi-tool-copy strong{font-size:16px}.pi-tool-copy>span,.pi-note{font-size:13px;line-height:1.5;color:#68566a}.pi-arrow{color:#98647e}
+.pi-file{display:inline-block;margin-top:10px}.pi-file input{display:block;max-width:100%;margin-top:7px;font-size:12px}
+@media(max-width:600px){.pi-card,.pi-hero{padding:14px}.pi-input button{width:100%}}
