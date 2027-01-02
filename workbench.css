@@ -84,3 +84,15 @@
 .life-guide-notice a{color:#713d66;text-decoration:underline}
 .life-guide-frame{display:block;width:100%;height:78vh;min-height:520px;border:1px solid #e4d5e0;border-radius:14px;background:white;box-sizing:border-box}
 @media(max-width:650px){.life-guide-header{padding:16px}.life-guide-header>a{width:100%;text-align:center;box-sizing:border-box}.life-guide-frame{height:75dvh;min-height:400px}}
+
+/* Keep the navigation action visible next to its icon. */
+#menuButton.menu-button{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
+ width:auto!important;height:38px;min-height:38px;padding:0 10px;flex:0 0 auto;
+ border:1px solid #dfbcd0;border-radius:10px;background:#fff7fb;color:#8b315d;
+}
+#menuButton .menu-panel-icon{width:21px;height:21px;flex:none}
+#menuButton .menu-button-label{display:inline;font-size:13px;font-weight:650;white-space:nowrap}
+#menuButton:hover,#menuButton:focus-visible{background:#f8dfec;color:#76224d}
+#menuButton:focus-visible{outline:2px solid #a53670;outline-offset:2px}
+@media(max-width:760px){#menuButton.menu-button{min-height:44px;height:44px;padding:0 8px;gap:5px}#menuButton .menu-button-label{font-size:12px}}
