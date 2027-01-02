@@ -26,7 +26,7 @@
   }
   function mount(host){
     host.className='route-page product-images-page';
-    host.innerHTML=`<header class="pi-hero"><span>图片与设计</span><h1>商品图片采集</h1><p>整理淘宝、拼多多商品链接，选择第三方工具下载有授权的商品图片。</p></header>
+    host.innerHTML=`<header class="pi-hero"><span>图片与创作</span><h1>商品图片采集</h1><p>整理淘宝、拼多多商品链接，选择第三方工具下载有授权的商品图片。</p></header>
     <section class="pi-card"><h2>准备商品链接</h2><p>粘贴商品网址，识别平台后可打开商品页或复制链接。</p>
       <form data-form><label for="pi-url">商品链接</label><div class="pi-input"><input id="pi-url" type="url" placeholder="https://item.taobao.com/… 或拼多多商品链接" required><button type="submit">识别链接</button></div></form>
       <div class="pi-result" data-result hidden><strong data-platform></strong><a data-open target="_blank" rel="noopener noreferrer">打开商品页 ↗</a><button type="button" data-copy>复制链接</button></div>
