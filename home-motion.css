@@ -73,3 +73,61 @@
  .workbench-sidebar .workspace-rail a:hover,.workbench-sidebar .workspace-rail button:hover,
  .workspace-flyout:not([hidden]){animation:none!important}
 }
+
+/* Keep the navigation motion visible on both desktop and the mobile drawer. */
+@keyframes wb-sidebar-drift{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+@keyframes wb-nav-indicator{
+  0%,100%{background-position:50% 0%}
+  50%{background-position:50% 100%}
+}
+#workbenchSidebar.workbench-sidebar{
+  background:linear-gradient(100deg,#f6d7e8 0%,#e4daf6 28%,#d5e9fa 50%,#dcefe9 72%,#f6d7e8 100%)!important;
+  background-size:240% 100%!important;
+  animation:wb-sidebar-drift 8s ease-in-out infinite!important;
+  border-right-color:#d7bedb;
+}
+#workbenchSidebar .workbench-brand{
+  background:linear-gradient(110deg,#f5c7df,#dfd2f3,#cde7f7,#f5c7df)!important;
+  background-size:260% 100%!important;
+  animation:wb-sidebar-drift 8s ease-in-out infinite!important;
+}
+#workbenchSidebar .workbench-nav a .nav-symbol,
+#workbenchSidebar .workspace-rail button svg{
+  background:linear-gradient(120deg,#f6c5de,#d9caf2,#c6e6f6,#f6c5de)!important;
+  background-size:260% 100%!important;
+  animation:wb-sidebar-drift 8s ease-in-out infinite!important;
+}
+#workbenchSidebar .workbench-nav a.active,
+#workbenchSidebar .workbench-nav a.active:hover,
+#workbenchSidebar .workspace-rail button[aria-expanded=true]{
+  position:relative;
+  background:linear-gradient(110deg,#f4b9d5,#d9c5f1,#bfe2f5,#f4b9d5)!important;
+  background-size:260% 100%!important;
+  animation:wb-sidebar-drift 8s ease-in-out infinite!important;
+  border-left-color:#ad3874!important;
+  color:#6e2050!important;
+}
+#workbenchSidebar .workbench-nav a.active::after{
+  content:"";position:absolute;left:0;top:5px;bottom:5px;width:3px;border-radius:3px;
+  background:linear-gradient(180deg,#a52b70,#6b58b6,#237b9b,#a52b70);
+  background-size:100% 250%;animation:wb-nav-indicator 4s ease-in-out infinite;
+  pointer-events:none;
+}
+#workbenchSidebar .workbench-nav a:hover:not(.active),
+#workbenchSidebar .nav-group-toggle:hover,
+#workbenchSidebar .workspace-rail button:hover{
+  background:linear-gradient(110deg,#f6cbe0,#d9cef4,#c9e7f7,#f6cbe0)!important;
+  background-size:260% 100%!important;
+  animation:wb-sidebar-drift 8s ease-in-out infinite!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #workbenchSidebar.workbench-sidebar,#workbenchSidebar .workbench-brand,
+  #workbenchSidebar .workbench-nav a .nav-symbol,#workbenchSidebar .workspace-rail button svg,
+  #workbenchSidebar .workbench-nav a.active,#workbenchSidebar .workbench-nav a.active:hover,
+  #workbenchSidebar .workbench-nav a.active::after,#workbenchSidebar .workspace-rail button[aria-expanded=true],
+  #workbenchSidebar .workbench-nav a:hover:not(.active),#workbenchSidebar .nav-group-toggle:hover,
+  #workbenchSidebar .workspace-rail button:hover{animation:none!important}
+}
