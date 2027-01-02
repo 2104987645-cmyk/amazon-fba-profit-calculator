@@ -2,7 +2,7 @@
 const selector='.dashboard-intro,.home-fx,.home-fx-item,.mc-clock,.yzg-task,.workspace-quick-card,.module-card,.planned-modules';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'), seen=new WeakSet(), pages=new WeakSet();
 let observer, pending=false;
-function phase(){return -(performance.now()%18000)+'ms';}
+function phase(){return -(performance.now()%12000)+'ms';}
 function scan(){
  pending=false;
  const page=document.querySelector('.dashboard-page');if(!page)return;
