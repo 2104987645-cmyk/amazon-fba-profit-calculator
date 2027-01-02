@@ -34,7 +34,10 @@ function mount(host){
    const grid=document.createElement('div');grid.className='aid-grid';
    for(const [,name,company,url,tag,desc,mark,color] of rows){
     const a=document.createElement('a');a.className='aid-card';a.href=url;a.target='_blank';a.rel='noopener noreferrer';
-    const icon=document.createElement('span');icon.className='aid-icon';icon.style.setProperty('--aid-color',color);icon.textContent=mark;icon.setAttribute('aria-hidden','true');
+    const icon=document.createElement('span');icon.className='aid-icon';icon.style.setProperty('--aid-color',color);icon.setAttribute('aria-hidden','true');
+    const logo=root.AiBrandIcons?.[name];
+    if(logo){const img=document.createElement('img');img.src=logo;img.alt='';img.decoding='async';icon.append(img);}
+    else{icon.classList.add('aid-icon-fallback');icon.textContent=mark;}
     const copy=document.createElement('span');copy.className='aid-copy';
     for(const [cls,value] of [['aid-tag',tag],['aid-name',name],['aid-company',company],['aid-desc',desc]]){const el=document.createElement('span');el.className=cls;el.textContent=value;copy.append(el);}
     const arrow=document.createElement('span');arrow.textContent='↗';arrow.className='aid-arrow';arrow.setAttribute('aria-hidden','true');a.append(icon,copy,arrow);grid.append(a);
