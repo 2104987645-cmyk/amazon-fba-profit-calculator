@@ -65,7 +65,7 @@ function scheduleDecor(){
  clearTimeout(decorTimer);
  decorTimer=setTimeout(()=>{
   const start=()=>{if(decorStarted||document.hidden)return;decorStarted=true;
-   script("cinnamon-decor.js?v=6").catch(()=>{decorStarted=false;});};
+   script("cinnamon-decor.js?v=7").catch(()=>{decorStarted=false;});};
   if('requestIdleCallback' in root)root.requestIdleCallback(start,{timeout:5000});
   else setTimeout(start,250);
  },1800);
