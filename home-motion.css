@@ -131,3 +131,32 @@
   #workbenchSidebar .workbench-nav a:hover:not(.active),#workbenchSidebar .nav-group-toggle:hover,
   #workbenchSidebar .workspace-rail button:hover{animation:none!important}
 }
+
+/* The homepage owns its artwork. Keep it visible from the first paint. */
+@keyframes wb-home-hero-color{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes wb-friends-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-5px) rotate(.5deg)}}
+.dashboard-page .dashboard-intro{
+ display:flex;align-items:center;justify-content:space-between;gap:16px;
+ background:linear-gradient(110deg,#f8dce9 0%,#e9dcf7 30%,#d7eafa 58%,#e5e2fa 80%,#f8dce9 100%)!important;
+ background-size:250% 100%!important;
+ animation:wb-home-hero-color 12s ease-in-out infinite!important;
+ min-height:clamp(145px,11vw,220px);padding:clamp(16px,2vw,36px)!important;
+}
+.dashboard-page .dashboard-intro .home-welcome{position:relative;z-index:1;min-width:0;flex:1}
+.dashboard-page .dashboard-intro .dashboard-artwork{
+ display:block!important;position:relative;z-index:1;flex:0 1 auto;
+ width:clamp(185px,32vw,480px)!important;height:auto!important;aspect-ratio:640/226!important;
+ background:none!important;box-shadow:none!important;overflow:visible!important;
+ opacity:1!important;animation:none!important;transform:none!important;
+}
+.dashboard-page .dashboard-intro .homepage-mascot{
+ display:block;width:100%;height:auto;object-fit:contain;
+ transform-origin:50% 80%;animation:wb-friends-float 4.8s ease-in-out infinite;
+}
+@media(max-width:600px){
+ .dashboard-page .dashboard-intro{gap:7px;min-height:112px;padding:12px!important}
+ .dashboard-page .dashboard-intro .dashboard-artwork{width:clamp(100px,27vw,160px)!important;flex-shrink:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .dashboard-page .dashboard-intro,.dashboard-page .dashboard-intro .homepage-mascot{animation:none!important}
+}
