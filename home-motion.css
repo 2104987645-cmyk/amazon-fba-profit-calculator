@@ -1,15 +1,43 @@
-/* Shared, restrained color movement on the workbench homepage. */
-@keyframes home-sweep{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
-@keyframes home-hero-flow{0%,100%{transform:translateX(-3%) rotate(0deg)}50%{transform:translateX(3%) rotate(2deg)}}
-.dashboard-page .dashboard-intro::before{animation:home-hero-flow 18s ease-in-out infinite!important;animation-delay:var(--home-phase,0ms)!important}
-.dashboard-page :is(.home-fx,.home-fx-item,.yzg-task,.workspace-quick-card,.module-card,.planned-modules){
- background-image:linear-gradient(115deg,rgba(240,197,221,.18),rgba(210,221,249,.24),rgba(211,238,235,.18),rgba(240,197,221,.18))!important;
- background-size:240% 240%!important;
+/* Homepage motion uses one 12-second cycle. */
+@keyframes wb-color-flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes wb-hero-flow{0%,100%{transform:translateX(-4%) rotate(-2deg)}50%{transform:translateX(4%) rotate(2deg)}}
+.dashboard-page .dashboard-intro::before{
+ animation:wb-hero-flow 12s ease-in-out infinite!important;
+ animation-delay:var(--home-phase,0ms)!important
 }
-.dashboard-page .mc-clock{animation:none!important}
-.dashboard-page :is(.home-fx,.home-fx-item,.mc-clock,.yzg-task,.workspace-quick-card,.module-card,.planned-modules).home-motion-visible{
- animation:home-sweep 18s ease-in-out infinite!important;animation-delay:var(--home-phase,0ms)!important;
+.dashboard-page .home-fx{
+ background-image:linear-gradient(110deg,#f9dfeb 0%,#e7e1fa 25%,#d8edf9 50%,#e2f3ed 75%,#f9dfeb 100%)!important;
+ background-size:300% 100%!important;
+ animation:wb-color-flow 12s ease-in-out infinite!important;
+ animation-delay:var(--home-phase,0ms)!important
+}
+.dashboard-page .market-calendar .mc-clock{
+ background-image:linear-gradient(110deg,hsl(var(--mc-hue,315) 65% 91%),#d2ebfa,#e7d4f6,hsl(var(--mc-hue,315) 65% 91%))!important;
+ background-size:300% 100%!important;
+ animation:wb-color-flow 12s ease-in-out infinite!important;
+ animation-delay:var(--home-phase,0ms)!important
+}
+.dashboard-page .home-fx-item strong,.dashboard-page .market-calendar .mc-clock time{
+ background-image:linear-gradient(105deg,#873454,#533e9b,#126777,#873454)!important;
+ background-size:300% 100%!important;
+ background-clip:text!important;-webkit-background-clip:text!important;
+ color:transparent!important;-webkit-text-fill-color:transparent!important;
+ animation:wb-color-flow 12s ease-in-out infinite!important;
+ animation-delay:var(--home-phase,0ms)!important
+}
+.dashboard-page :is(.yzg-task,.workspace-quick-card,.module-card,.planned-modules){
+ background-image:linear-gradient(110deg,#fff8fb,#ece6fa,#e2f1fb,#fff8fb)!important;
+ background-size:300% 100%!important
+}
+.dashboard-page :is(.yzg-task,.workspace-quick-card,.module-card,.planned-modules).home-motion-visible{
+ animation:wb-color-flow 12s ease-in-out infinite!important;
+ animation-delay:var(--home-phase,0ms)!important
 }
 @media(prefers-reduced-motion:reduce){
- .dashboard-page .dashboard-intro::before,.dashboard-page .home-motion-visible{animation:none!important}
+ .dashboard-page .dashboard-intro::before,.dashboard-page .home-fx,
+ .dashboard-page .market-calendar .mc-clock,.dashboard-page .home-fx-item strong,
+ .dashboard-page .market-calendar .mc-clock time,.dashboard-page .home-motion-visible{animation:none!important}
+ .dashboard-page .home-fx-item strong,.dashboard-page .market-calendar .mc-clock time{
+ color:#593b76!important;-webkit-text-fill-color:currentColor!important
+ }
 }
