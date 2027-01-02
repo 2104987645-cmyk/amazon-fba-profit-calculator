@@ -375,7 +375,7 @@
     update();
   }
 
-  let routeRequest=0, routeStatus=null;
+  let routeRequest=0, routeStatus=null, routeController=null;
   function statusMessage(message,retry){
     routeStatus?.remove();routeStatus=null;
     if(!message)return;
@@ -387,15 +387,18 @@
   }
   async function renderRoute(){
     const request=++routeRequest,path=currentPath(),type=routes[path].type;
+    routeController?.abort();routeController=new AbortController();
+    const signal=routeController.signal;
     const assets=window.WorkbenchAssets;
     if(!assets){renderLoadedRoute();window.dispatchEvent(new Event('workbench:route-ready'));return;}
     try{
       if(!assets.ready(type))statusMessage('正在加载工具…');
-      await assets.ensure(type);
+      await assets.ensure(type,signal);
       if(request!==routeRequest||path!==currentPath())return;
       statusMessage();renderLoadedRoute();
       window.dispatchEvent(new Event('workbench:route-ready'));
     }catch(error){
+      if(signal.aborted)return;
       if(request===routeRequest)statusMessage('工具加载失败，请检查网络。',true);
       console.error(error);
     }
@@ -611,6 +614,20 @@
   sidebar.querySelector('.mobile-nav-close').addEventListener('click',()=>{closeMenu();menuButton.focus();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('sidebar-open')){closeMenu();menuButton.focus();}});
   window.addEventListener('resize',()=>{if(desktopNav())closeMenu();});
+  // Warm only links the user deliberately points at or focuses.
+  let warmTimer, warmPath='';
+  function cancelWarm(){clearTimeout(warmTimer);warmPath='';}
+  function intentLink(event){
+    const link=event.target.closest?.('a[href^="#/"]');if(!link)return;
+    const path=link.getAttribute('href').slice(1).split('?')[0];
+    if(!routes[path]||path===currentPath()||path===warmPath)return;
+    cancelWarm();warmPath=path;
+    warmTimer=setTimeout(()=>window.WorkbenchAssets?.warm(routes[path].type),250);
+  }
+  document.addEventListener('pointerover',intentLink,{passive:true});
+  document.addEventListener('focusin',intentLink);
+  document.addEventListener('pointerout',e=>{if(!e.relatedTarget?.closest?.('a[href^="#/"]'))cancelWarm();},{passive:true});
+  document.addEventListener('focusout',cancelWarm);
   window.addEventListener('hashchange', renderRoute);
   if (!location.hash) history.replaceState(null, '', '#/');
   renderRoute();
