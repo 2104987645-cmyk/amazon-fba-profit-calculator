@@ -1,0 +1,15 @@
+/* Shared, restrained color movement on the workbench homepage. */
+@keyframes home-sweep{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes home-hero-flow{0%,100%{transform:translateX(-3%) rotate(0deg)}50%{transform:translateX(3%) rotate(2deg)}}
+.dashboard-page .dashboard-intro::before{animation:home-hero-flow 18s ease-in-out infinite!important;animation-delay:var(--home-phase,0ms)!important}
+.dashboard-page :is(.home-fx,.home-fx-item,.yzg-task,.workspace-quick-card,.module-card,.planned-modules){
+ background-image:linear-gradient(115deg,rgba(240,197,221,.18),rgba(210,221,249,.24),rgba(211,238,235,.18),rgba(240,197,221,.18))!important;
+ background-size:240% 240%!important;
+}
+.dashboard-page .mc-clock{animation:none!important}
+.dashboard-page :is(.home-fx,.home-fx-item,.mc-clock,.yzg-task,.workspace-quick-card,.module-card,.planned-modules).home-motion-visible{
+ animation:home-sweep 18s ease-in-out infinite!important;animation-delay:var(--home-phase,0ms)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .dashboard-page .dashboard-intro::before,.dashboard-page .home-motion-visible{animation:none!important}
+}
